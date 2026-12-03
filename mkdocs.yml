@@ -1,6 +1,6 @@
 site_name: WFHeaven
 site_description: Daily remote job picks that match your CV and where you can work from.
-repo_url: https://github.com/YOUR-USERNAME/remote-radar
+repo_url: https://github.com/hajdigergely/WFHeaven
 edit_uri: edit/main/docs/
 
 theme:
