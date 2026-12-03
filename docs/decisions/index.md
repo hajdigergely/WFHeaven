@@ -9,7 +9,7 @@ consequences.
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-job-feeds-not-scraping.md) | Use job feeds, not scraping | Accepted |
 | [0003](0003-location-eligibility.md) | Label where a job can be done | Proposed |
-| [0004](0004-daily-collection-without-storage.md) | Collect daily without keeping the job file | Proposed |
+| [0004](0004-daily-collection-without-storage.md) | Collect daily without keeping the job file | Accepted |
 
 ## Writing a new ADR
 

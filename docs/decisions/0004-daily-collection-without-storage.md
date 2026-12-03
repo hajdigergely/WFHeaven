@@ -1,6 +1,6 @@
 # 0004 Collect daily without keeping the job file
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-03
 
 ## Context
