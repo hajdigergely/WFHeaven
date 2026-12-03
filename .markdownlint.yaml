@@ -1,0 +1,8 @@
+yaml
+default: true
+# Long lines are fine in prose and tables.
+MD013: false
+# MkDocs admonitions and nested lists use 4-space indents.
+MD007:
+  indent: 4
+MD046: false
