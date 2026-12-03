@@ -67,10 +67,15 @@ Read `docs/sources.md` before touching the collector. In short:
   `data/jobs-YYYY-MM-DD.json`. Standard library only.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
+- `.github/workflows/collect.yml`: runs the collector daily at 06:17 UTC as a
+  health check. It doesn't keep the job file (ADR 0004). Don't start it by hand
+  to test it, because each run reads Himalayas.
 - `data/` is not committed.
 
 ## Next steps
 
-1. A scheduled GitHub Actions workflow that runs the collector daily.
-2. Location labelling beyond the sources' own fields (ADR 0003).
+1. Location labelling beyond the sources' own fields (ADR 0003). Start with a
+   hand-labelled test set of real postings.
+2. Choose where collected jobs are stored (a new ADR). The email step needs
+   this to avoid sending the same job twice.
 3. Ranking against a profile and a daily email (Milestone 1).
