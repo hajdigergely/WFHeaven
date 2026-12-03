@@ -59,8 +59,7 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
 2. **Normalizes.** Turns each posting into the same shape, whatever its source.
    Descriptions become plain text and dates become UTC.
 3. **Labels the location.** Sets `location_scope` to one of:
-    - `worldwide`: Himalayas lists no country limits, or Jobicy says "Anywhere".
-    - `restricted`: the job is limited to the countries in `allowed_locations`.
+- `worldwide`: Himalayas lists no country limits, or Jobicy's location is `Anywhere`.    - `restricted`: the job is limited to the countries in `allowed_locations`.
     - `unclear`: the source gave no location.
 4. **Filters.** Drops jobs that are older than `--days`, already expired, or not
    `worldwide` (unless you use `--include-restricted`).
