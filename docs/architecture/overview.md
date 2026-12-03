@@ -4,7 +4,7 @@
     This page describes the design before it's built. When a part ships, its
     section is updated to match the code and the note is removed.
 
-Remote Radar has four parts: profiles, job collection, matching, and delivery.
+WFHeaven has four parts: profiles, job collection, matching, and delivery.
 A scheduled job runs collection, matching, and delivery once a day.
 
 ```mermaid

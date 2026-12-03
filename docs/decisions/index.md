@@ -1,6 +1,6 @@
 # Decisions
 
-Architecture decision records (ADRs) explain why Remote Radar is built the way
+Architecture decision records (ADRs) explain why WFHeaven is built the way
 it is. Each record covers one decision, the options considered, and the
 consequences.
 

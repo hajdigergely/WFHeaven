@@ -1,6 +1,6 @@
-# Remote Radar
+# WFHeaven
 
-Remote Radar sends you a short daily list of remote jobs that match your CV and
+WFHeaven sends you a short daily list of remote jobs that match your CV and
 where you can actually work from.
 
 !!! note "Status: planning"

@@ -1,6 +1,6 @@
 # Roadmap
 
-Remote Radar is a side project with a budget of 30 to 60 minutes a day. Each
+WFHeaven is a side project with a budget of 30 to 60 minutes a day. Each
 milestone ends with something that works and documentation that describes it.
 
 ## Milestone 1: docs foundation and single-user version

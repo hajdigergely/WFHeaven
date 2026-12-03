@@ -1,6 +1,6 @@
-# Remote Radar
+# WFHeaven
 
-Remote Radar sends job seekers a short daily list of remote jobs that match
+WFHeaven sends job seekers a short daily list of remote jobs that match
 their CV and where they can actually work from.
 
 > **Status:** planning. Nothing is built yet. This repository starts with the
@@ -9,15 +9,15 @@ their CV and where they can actually work from.
 ## Why this exists
 
 Remote job boards label many jobs "work from anywhere" that turn out to be
-limited to one country or region. Remote Radar reads each posting, decides
+limited to one country or region. WFHeaven reads each posting, decides
 where the job can really be done from, and only sends jobs that fit both the
 person's CV and their location.
 
 ## How it works
 
-1. You upload your CV and confirm the profile Remote Radar builds from it.
+1. You upload your CV and confirm the profile WFHeaven builds from it.
 2. You choose where you want to work from and the kinds of roles you want.
-3. Every morning, Remote Radar collects new postings from public job feeds.
+3. Every morning, WFHeaven collects new postings from public job feeds.
 4. It ranks them against your profile and emails you the best 10 to 15, with
    one line on why each job fits.
 

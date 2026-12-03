@@ -5,7 +5,7 @@
 
 ## Context
 
-Remote Radar needs a steady daily supply of remote job postings. There are two
+WFHeaven needs a steady daily supply of remote job postings. There are two
 ways to get them:
 
 - **Feeds and APIs.** Some remote job boards publish their listings as an API
@@ -23,7 +23,7 @@ the source list.
 
 ## Consequences
 
-- Remote Radar won't include jobs from the largest general job sites.
+- WFHeaven won't include jobs from the largest general job sites.
 - Sources are stable and legal to use, so the daily job breaks less often.
 - Adding a source needs a terms check, which is noted in its pull request.
 - If a source changes its terms, it's removed. The

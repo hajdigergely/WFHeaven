@@ -9,7 +9,7 @@ What the person sees, in their own words. Include exact error messages.
 
 ## Environment
 
-Where it happens: which part of Remote Radar, which job source, which
+Where it happens: which part of WFHeaven, which job source, which
 version. Leave out anything that doesn't change the answer.
 
 ## Resolution

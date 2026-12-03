@@ -2,9 +2,9 @@
 
 !!! warning "Draft"
     This is a working draft written before anything is built. It is not legal
-    advice and must be reviewed before Remote Radar accepts real users.
+    advice and must be reviewed before WFHeaven accepts real users.
 
-Remote Radar handles CVs, which contain personal data. Because it's run from
+WFHeaven handles CVs, which contain personal data. Because it's run from
 the EU, the General Data Protection Regulation (GDPR) applies.
 
 ## What's stored

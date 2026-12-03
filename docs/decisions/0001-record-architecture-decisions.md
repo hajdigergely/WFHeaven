@@ -5,7 +5,7 @@
 
 ## Context
 
-Remote Radar is built in short daily sessions over several months. Without a
+WFHeaven is built in short daily sessions over several months. Without a
 record, the reasons behind early choices get lost, and later work either
 repeats old debates or breaks assumptions nobody wrote down.
 

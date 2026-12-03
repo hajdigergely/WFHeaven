@@ -5,7 +5,7 @@
 
 ## Context
 
-The main promise of Remote Radar is that "anywhere" means anywhere. Job boards
+The main promise of WFHeaven is that "anywhere" means anywhere. Job boards
 make this hard:
 
 - A posting tagged "Anywhere in the World" may say "must reside in Europe" in
