@@ -1,0 +1,3 @@
+# Settings for the markdownlint-cli2 command.
+# Skip files that .gitignore excludes, such as .venv/ and site/.
+gitignore: true
