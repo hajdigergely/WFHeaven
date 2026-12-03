@@ -21,6 +21,7 @@ you get.
 A job is only sent to you if you're allowed to do it from where you want to
 work. If you choose **anywhere**, you only get jobs open worldwide. If you choose
 a list of countries, you only get jobs open in all of them.
+
 WFHeaven reads the whole posting, not just the label at the top, because
 many "work from anywhere" jobs say "must live in Europe" further down.
 
