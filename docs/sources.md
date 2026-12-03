@@ -1,15 +1,12 @@
 # Job sources
 
 WFHeaven only collects jobs from boards that publish a feed or API and whose
-terms allow WFHeaven's use (see [ADR 0002](decisions/0002-job-feeds-not-scraping.md)).
+terms allow WFHeaven's use (please see [ADR 0002](decisions/0002-job-feeds-not-scraping.md)).
 This page records which sources are used, what their terms require, and which
 sources were considered and rejected.
 
-!!! warning "Terms change"
-    Each source's terms were checked on the date shown. Check them again before
-    each milestone and before WFHeaven accepts real users. If a source changes
-    its terms, follow the [knowledge base article](kb/source-returns-no-jobs.md)
-    on removing a source.
+Terms May Change, therefore terms of used sites are often revised, and pulled or kept accordingly to [knowledge base article](kb/source-returns-no-jobs.md)
+  
 
 ## Sources in use
 
