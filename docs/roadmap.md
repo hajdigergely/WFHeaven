@@ -10,7 +10,7 @@ Target: before mid-January 2027.
 - [x] Repository on GitHub with this docs site published on GitHub Pages
 - [x] Style, formatting, and link checks running on every pull request
 - [x] A script that collects jobs from two public feeds
-- [ ] Run the script automatically once a day
+- [x] Run the script automatically once a day ([ADR 0004](decisions/0004-daily-collection-without-storage.md))
 - [ ] Location labelling for each job ([ADR 0003](decisions/0003-location-eligibility.md))
 - [ ] Ranking against one hard-coded profile, with a daily email
 - [ ] Docs: architecture overview updated to match what was built, first

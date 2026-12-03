@@ -7,6 +7,8 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- Daily collection: a scheduled workflow runs the collector every day and
+  fails if a job source stops working. The jobs aren't kept yet (ADR 0004).
 - Collector script that fetches worldwide jobs from Himalayas and Jobicy,
   with tests and a guide to running it.
 - Tests run automatically on every pull request.
