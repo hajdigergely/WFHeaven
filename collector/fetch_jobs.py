@@ -1,0 +1,294 @@
+"""Fetch today's remote jobs from WFHeaven's job sources.
+
+Reads the public Himalayas and Jobicy feeds, turns every posting into the same
+shape, keeps the jobs that can be done from anywhere, removes duplicates, and
+saves the result as a JSON file.
+
+Run it from the repository root:
+
+    python collector/fetch_jobs.py
+
+See docs/developer/run-the-collector.md for all options.
+Uses only Python's standard library, so there is nothing to install.
+"""
+
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+USER_AGENT = "WFHeaven/0.1 (+https://github.com/hajdigergely/WFHeaven)"
+TIMEOUT_SECONDS = 30
+
+HIMALAYAS_SEARCH_URL = "https://himalayas.app/jobs/api/search"
+JOBICY_URL = "https://jobicy.com/api/v2/remote-jobs"
+
+# Shown next to every job, as each source's terms require (docs/sources.md).
+CREDITS = {
+    "himalayas": {"name": "Himalayas", "url": "https://himalayas.app"},
+    "jobicy": {"name": "Jobicy", "url": "https://jobicy.com"},
+}
+
+WORLDWIDE = "worldwide"
+RESTRICTED = "restricted"
+UNCLEAR = "unclear"
+
+
+@dataclass
+class Job:
+    """One job posting, in the same shape whichever source it came from."""
+
+    id: str
+    source: str
+    title: str
+    company: str
+    apply_url: str  # The link every "Apply" button must use (source terms).
+    posted_at: str  # ISO 8601, UTC.
+    expires_at: str | None
+    location_scope: str  # WORLDWIDE, RESTRICTED or UNCLEAR.
+    allowed_locations: list[str] = field(default_factory=list)
+    salary_min: float | None = None
+    salary_max: float | None = None
+    salary_currency: str | None = None
+    salary_period: str | None = None
+    categories: list[str] = field(default_factory=list)
+    description: str = ""
+
+
+# ---------------------------------------------------------------------------
+# Small helpers
+# ---------------------------------------------------------------------------
+
+
+def get_json(url: str, params: dict | None = None, retries: int = 1) -> dict:
+    """Download a URL and return its JSON. Retries once on a network error."""
+    if params:
+        url = f"{url}?{urllib.parse.urlencode(params)}"
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    for attempt in range(retries + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                return json.load(response)
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == retries:
+                raise
+            time.sleep(5)
+    raise RuntimeError("unreachable")
+
+
+def html_to_text(raw: str | None) -> str:
+    """Turn an HTML job description into plain text."""
+    if not raw:
+        return ""
+    text = re.sub(r"<(br|/p|/li|/h\d)\s*/?>", "\n", raw, flags=re.IGNORECASE)
+    text = re.sub(r"<[^>]+>", "", text)
+    text = html.unescape(text)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n\s*\n+", "\n\n", text)
+    return text.strip()
+
+
+def to_iso(value: int | float | str | None) -> str | None:
+    """Convert a Unix timestamp or an ISO date string to ISO 8601 in UTC."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, (int, float)):
+        moment = datetime.fromtimestamp(value, tz=timezone.utc)
+    else:
+        moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
+
+
+def is_recent(job: Job, since: datetime) -> bool:
+    return datetime.fromisoformat(job.posted_at) >= since
+
+
+def is_expired(job: Job, now: datetime) -> bool:
+    return job.expires_at is not None and datetime.fromisoformat(job.expires_at) < now
+
+
+# ---------------------------------------------------------------------------
+# Himalayas
+# ---------------------------------------------------------------------------
+
+
+def himalayas_to_job(raw: dict) -> Job:
+    restrictions = raw.get("locationRestrictions") or []
+    allowed = [
+        place.get("name", "") if isinstance(place, dict) else str(place)
+        for place in restrictions
+    ]
+    return Job(
+        id=f"himalayas:{raw['guid']}",
+        source="himalayas",
+        title=raw["title"].strip(),
+        company=raw["companyName"].strip(),
+        apply_url=raw["applicationLink"],
+        posted_at=to_iso(raw["pubDate"]),
+        expires_at=to_iso(raw.get("expiryDate")),
+        # Himalayas: an empty list means the job is open worldwide.
+        location_scope=RESTRICTED if allowed else WORLDWIDE,
+        allowed_locations=allowed,
+        salary_min=raw.get("minSalary"),
+        salary_max=raw.get("maxSalary"),
+        salary_currency=raw.get("currency"),
+        salary_period=raw.get("salaryPeriod"),
+        categories=raw.get("parentCategories") or [],
+        description=html_to_text(raw.get("description")),
+    )
+
+
+def fetch_himalayas(since: datetime, max_pages: int) -> list[Job]:
+    """Read the newest worldwide jobs, page by page, until they get too old."""
+    jobs: list[Job] = []
+    for page in range(1, max_pages + 1):
+        data = get_json(
+            HIMALAYAS_SEARCH_URL,
+            {"worldwide": "true", "sort": "recent", "page": page},
+        )
+        page_jobs = [himalayas_to_job(raw) for raw in data.get("jobs", [])]
+        jobs.extend(page_jobs)
+        if not page_jobs or not any(is_recent(job, since) for job in page_jobs):
+            break
+        time.sleep(1)  # Be gentle with the free API.
+    return jobs
+
+
+# ---------------------------------------------------------------------------
+# Jobicy
+# ---------------------------------------------------------------------------
+
+
+def jobicy_scope(job_geo: str | None) -> tuple[str, list[str]]:
+    """Read Jobicy's free-text jobGeo field, such as "Anywhere" or "Canada, USA"."""
+    if not job_geo or not job_geo.strip():
+        return UNCLEAR, []
+    places = [place.strip() for place in job_geo.split(",") if place.strip()]
+    if any(place.lower() in {"anywhere", "worldwide"} for place in places):
+        return WORLDWIDE, []
+    return RESTRICTED, places
+
+
+def jobicy_to_job(raw: dict) -> Job:
+    scope, allowed = jobicy_scope(raw.get("jobGeo"))
+    return Job(
+        id=f"jobicy:{raw['id']}",
+        source="jobicy",
+        title=html.unescape(raw["jobTitle"]).strip(),
+        company=html.unescape(raw["companyName"]).strip(),
+        apply_url=raw["url"],  # Jobicy terms: apply links go to the Jobicy page.
+        posted_at=to_iso(raw["pubDate"]),
+        expires_at=to_iso(raw.get("expiryDate")),
+        location_scope=scope,
+        allowed_locations=allowed,
+        salary_min=raw.get("salaryMin"),
+        salary_max=raw.get("salaryMax"),
+        salary_currency=raw.get("salaryCurrency"),
+        salary_period=raw.get("salaryPeriod"),
+        categories=raw.get("jobIndustry") or [],
+        description=html_to_text(raw.get("jobDescription")),
+    )
+
+
+def fetch_jobicy(count: int) -> list[Job]:
+    data = get_json(JOBICY_URL, {"count": count})
+    return [jobicy_to_job(raw) for raw in data.get("jobs", [])]
+
+
+# ---------------------------------------------------------------------------
+# Combining sources
+# ---------------------------------------------------------------------------
+
+
+def dedupe_key(job: Job) -> tuple[str, str]:
+    """Two postings are the same job if company and title match, ignoring case."""
+
+    def simplify(text: str) -> str:
+        return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+    return simplify(job.company), simplify(job.title)
+
+
+def select_jobs(
+    jobs: list[Job], since: datetime, now: datetime, include_restricted: bool
+) -> list[Job]:
+    """Keep recent, open jobs; drop duplicates; newest first."""
+    kept: dict[tuple[str, str], Job] = {}
+    for job in sorted(jobs, key=lambda j: j.posted_at, reverse=True):
+        if not is_recent(job, since) or is_expired(job, now):
+            continue
+        if job.location_scope != WORLDWIDE and not include_restricted:
+            continue
+        kept.setdefault(dedupe_key(job), job)  # The newest copy wins.
+    return list(kept.values())
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--days", type=int, default=2, help="how many days back to look (default: 2)")
+    parser.add_argument("--out", type=Path, default=Path("data"), help="folder for the output file (default: data)")
+    parser.add_argument("--himalayas-pages", type=int, default=10, help="most Himalayas pages to read, 20 jobs each (default: 10)")
+    parser.add_argument("--jobicy-count", type=int, default=100, help="newest Jobicy jobs to read (default: 100)")
+    parser.add_argument("--include-restricted", action="store_true", help="also keep jobs limited to some countries")
+    args = parser.parse_args(argv)
+
+    now = datetime.now(timezone.utc)
+    since = now - timedelta(days=args.days)
+
+    fetched: list[Job] = []
+    source_counts: dict[str, int | str] = {}
+    fetchers = {
+        "himalayas": lambda: fetch_himalayas(since, args.himalayas_pages),
+        "jobicy": lambda: fetch_jobicy(args.jobicy_count),
+    }
+    for name, fetch in fetchers.items():
+        try:
+            jobs = fetch()
+        except Exception as error:  # One broken source must not stop the other.
+            print(f"[{name}] failed: {error}", file=sys.stderr)
+            source_counts[name] = "failed"
+            continue
+        print(f"[{name}] fetched {len(jobs)} postings")
+        source_counts[name] = len(jobs)
+        fetched.extend(jobs)
+
+    if all(count == "failed" for count in source_counts.values()):
+        print("Every source failed. Nothing was saved.", file=sys.stderr)
+        return 1
+
+    selected = select_jobs(fetched, since, now, args.include_restricted)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    out_file = args.out / f"jobs-{now:%Y-%m-%d}.json"
+    out_file.write_text(
+        json.dumps(
+            {
+                "fetched_at": now.isoformat(timespec="seconds"),
+                "since": since.isoformat(timespec="seconds"),
+                "include_restricted": args.include_restricted,
+                "sources": source_counts,
+                "credits": CREDITS,
+                "job_count": len(selected),
+                "jobs": [asdict(job) for job in selected],
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    print(f"Saved {len(selected)} jobs to {out_file}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

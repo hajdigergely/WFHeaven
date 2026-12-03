@@ -10,3 +10,6 @@ lychee
 KCS
 ADRs?
 runbook
+Jobicy
+Remotive
+CVs?

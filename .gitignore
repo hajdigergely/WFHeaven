@@ -4,3 +4,4 @@ __pycache__/
 .env
 .github/styles/*
 !.github/styles/config/
+data/
