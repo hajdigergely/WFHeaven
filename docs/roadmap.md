@@ -7,8 +7,8 @@ milestone ends with something that works and documentation that describes it.
 
 Target: before mid-January 2027.
 
-- [ ] Repository on GitHub with this docs site published on GitHub Pages
-- [ ] Style, formatting, and link checks running on every pull request
+- [x] Repository on GitHub with this docs site published on GitHub Pages
+- [x] Style, formatting, and link checks running on every pull request
 - [ ] A script that collects jobs from two public feeds once a day
 - [ ] Location labelling for each job ([ADR 0003](decisions/0003-location-eligibility.md))
 - [ ] Ranking against one hard-coded profile, with a daily email
