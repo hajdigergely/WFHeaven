@@ -6,7 +6,6 @@ This page records which sources are used, what their terms require, and which
 sources were considered and rejected.
 
 Terms may change, therefore terms of used sites are often revised, and pulled or kept according to the [knowledge base article](kb/source-returns-no-jobs.md)
-  
 
 ## Sources in use
 
