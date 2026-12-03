@@ -1,0 +1,76 @@
+# CLAUDE.md
+
+Context for Claude Code when working in this repository.
+
+## The project
+
+WFHeaven is a planned service that emails people a daily list of remote jobs
+matching their CV and where they can actually work from. Its main purpose is a
+docs-as-code portfolio project for Gergely Hajdi, who is moving into technical
+writing and knowledge management. The documentation matters as much as the code.
+
+- Live docs: <https://hajdigergely.github.io/WFHeaven/>
+- Roadmap and status: `docs/roadmap.md`
+- Design: `docs/architecture/overview.md` and the ADRs in `docs/decisions/`
+- Job sources and their terms: `docs/sources.md`
+
+## How we work
+
+- Gergely reviews and merges every pull request. Never push to `main` directly.
+- Branch names: `docs/<topic>` for documentation, `feature/<topic>` for code.
+- Commit messages: short, start with a verb ("Add collector tests").
+- Explain changes in plain language in the pull request description. Gergely
+  is learning; he must be able to explain every page and decision in an
+  interview.
+- Every code change comes with its documentation in the same pull request.
+- Record significant decisions as a new ADR in `docs/decisions/`.
+
+## Checks (run all of them before pushing)
+
+```bash
+markdownlint-cli2 "**/*.md"
+vale sync && vale --minAlertLevel=error docs
+lychee --no-progress "./**/*.md"
+mkdocs build --strict
+python3 -m unittest discover tests
+```
+
+CI fails Vale only on errors (`vale_flags: "--minAlertLevel=error"`), but read
+the warnings and fix the reasonable ones.
+
+## Writing style
+
+Google developer documentation style, enforced by Vale.
+
+- Short sentences, active voice, "you" for the reader. No "please".
+- Periods and commas go inside quotation marks. Put literal values in
+  backticks instead of quotes: `Anywhere`, `worldwide`.
+- Nested list items under a numbered item are indented with 4 spaces.
+- One blank line between blocks, never two.
+- Add new product names to
+  `.github/styles/config/vocabularies/Project/accept.txt`.
+
+## Job source rules
+
+Read `docs/sources.md` before touching the collector. In short:
+
+- Only Himalayas and Jobicy. No scraping (ADR 0002).
+- Apply links: Himalayas `applicationLink`, Jobicy job page URL.
+- Always show the source credit next to a job.
+- Never republish jobs to public feeds, other boards, or structured data.
+- Himalayas: read at most once a day. Jobicy: at most once an hour, never at
+  minute 00.
+
+## Code
+
+- `collector/fetch_jobs.py`: fetches, normalizes, filters, and saves jobs to
+  `data/jobs-YYYY-MM-DD.json`. Standard library only.
+- `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
+  API responses. Keep them runnable without internet access.
+- `data/` is not committed.
+
+## Next steps
+
+1. A scheduled GitHub Actions workflow that runs the collector daily.
+2. Location labelling beyond the sources' own fields (ADR 0003).
+3. Ranking against a profile and a daily email (Milestone 1).
