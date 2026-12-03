@@ -19,7 +19,7 @@ block it. Scrapers also break whenever a site changes its page layout.
 
 Collect jobs only from sources that publish a feed or API and whose terms allow
 this use. Check each source's terms before adding it, and record the result in
-the source list.
+the [job sources](../sources.md) page.
 
 ## Consequences
 

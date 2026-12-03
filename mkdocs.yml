@@ -50,6 +50,7 @@ nav:
       - kb/index.md
       - Article template: kb/_template.md
       - "A source returns no jobs": kb/source-returns-no-jobs.md
+  - Job sources: sources.md
   - Privacy: privacy.md
   - Contributing: contributing.md
   - Changelog: changelog.md
