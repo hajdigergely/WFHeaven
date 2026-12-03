@@ -13,3 +13,5 @@ runbook
 Jobicy
 Remotive
 CVs?
+Gergely
+Hajdi

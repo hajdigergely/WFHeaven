@@ -42,7 +42,7 @@ the warnings and fix the reasonable ones.
 
 Google developer documentation style, enforced by Vale.
 
-- Short sentences, active voice, "you" for the reader. No "please".
+- Short sentences, active voice, "you" for the reader. Don't write `please`.
 - Periods and commas go inside quotation marks. Put literal values in
   backticks instead of quotes: `Anywhere`, `worldwide`.
 - Nested list items under a numbered item are indented with 4 spaces.
