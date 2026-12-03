@@ -5,8 +5,9 @@
 
 ## Issue
 
-The daily job log shows `0 postings collected` for one source, while other
-sources return jobs as usual.
+The [daily collection](../developer/daily-collection.md) run fails, and its
+summary shows `0` or `failed` for one source, while other sources return jobs
+as usual.
 
 ## Environment
 

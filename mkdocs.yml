@@ -46,6 +46,7 @@ nav:
       - "0001 Record architecture decisions": decisions/0001-record-architecture-decisions.md
       - "0002 Use job feeds, not scraping": decisions/0002-job-feeds-not-scraping.md
       - "0003 Label where a job can be done": decisions/0003-location-eligibility.md
+      - "0004 Collect daily without keeping the job file": decisions/0004-daily-collection-without-storage.md
   - Knowledge base:
       - kb/index.md
       - Article template: kb/_template.md
@@ -53,6 +54,7 @@ nav:
   - Job sources: sources.md
   - Developer guide:
       - Run the collector: developer/run-the-collector.md
+      - Daily collection: developer/daily-collection.md
   - Privacy: privacy.md
   - Contributing: contributing.md
   - Changelog: changelog.md

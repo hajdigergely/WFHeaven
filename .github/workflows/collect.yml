@@ -1,0 +1,66 @@
+name: Daily collection
+
+# Runs the collector once a day to check that every job source still works.
+# The job file isn't kept anywhere. See ADR 0004:
+# docs/decisions/0004-daily-collection-without-storage.md
+
+on:
+  schedule:
+    # 06:17 UTC every day. Himalayas may be read at most once a day, and
+    # Jobicy never at minute 00 (docs/sources.md).
+    - cron: "17 6 * * *"
+  # Adds a "Run workflow" button on GitHub. A manual run also reads Himalayas,
+  # so use it only when that day's scheduled run failed.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never run two collections at the same time.
+concurrency:
+  group: daily-collection
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The file goes to the runner's temporary folder, which is deleted
+      # with the runner when the job ends.
+      - name: Collect jobs
+        run: python collector/fetch_jobs.py --out "$RUNNER_TEMP/data"
+
+      # Shows counts only, never job details: logs and summaries of a public
+      # repository are public. Fails the run if any source failed or returned
+      # nothing, so GitHub sends an email.
+      - name: Summarize and check sources
+        run: |
+          python - <<'EOF'
+          import json, os, pathlib, sys
+
+          folder = pathlib.Path(os.environ["RUNNER_TEMP"], "data")
+          result = json.loads(next(folder.glob("jobs-*.json")).read_text())
+
+          lines = ["## Daily collection", "", "| Source | Postings fetched |", "| --- | --- |"]
+          problems = []
+          for source, count in result["sources"].items():
+              name = result["credits"][source]["name"]
+              lines.append(f"| {name} | {count} |")
+              if count == "failed" or count == 0:
+                  problems.append(name)
+          lines += ["", f"Jobs kept after filtering: {result['job_count']}"]
+          if problems:
+              lines += ["", "Problem with: " + ", ".join(problems) + ". See the knowledge base article "
+                        "[A job source returns no jobs](https://hajdigergely.github.io/WFHeaven/kb/source-returns-no-jobs/)."]
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          sys.exit(1 if problems else 0)
+          EOF
