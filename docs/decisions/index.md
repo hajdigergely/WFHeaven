@@ -1,0 +1,21 @@
+# Decisions
+
+Architecture decision records (ADRs) explain why Remote Radar is built the way
+it is. Each record covers one decision, the options considered, and the
+consequences.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-job-feeds-not-scraping.md) | Use job feeds, not scraping | Accepted |
+| [0003](0003-location-eligibility.md) | Label where a job can be done | Proposed |
+
+## Writing a new ADR
+
+1. Copy the most recent ADR and give it the next number.
+2. Fill in Context, Decision, and Consequences.
+3. Set the status to **Proposed** and open a pull request.
+4. Change it to **Accepted** when the pull request is merged.
+
+Don't edit an accepted ADR to change the decision. Write a new ADR that
+replaces it and set the old one to **Superseded by ADR NNNN**.

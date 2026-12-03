@@ -1,0 +1,33 @@
+# Roadmap
+
+Remote Radar is a side project with a budget of 30 to 60 minutes a day. Each
+milestone ends with something that works and documentation that describes it.
+
+## Milestone 1: docs foundation and single-user version
+
+Target: before mid-January 2027.
+
+- [ ] Repository on GitHub with this docs site published on GitHub Pages
+- [ ] Style, formatting, and link checks running on every pull request
+- [ ] A script that collects jobs from two public feeds once a day
+- [ ] Location labelling for each job ([ADR 0003](decisions/0003-location-eligibility.md))
+- [ ] Ranking against one hard-coded profile, with a daily email
+- [ ] Docs: architecture overview updated to match what was built, first
+      knowledge base articles, runbook for a broken job source
+
+## Milestone 2: CV upload and preferences
+
+- [ ] Upload a CV and turn it into an editable profile
+- [ ] Choose locations, role types, minimum salary
+- [ ] Docs: user guide, generated API reference, privacy page finished
+
+## Milestone 3: more than one user (optional)
+
+- [ ] Sign-up, login, unsubscribe, delete-my-data
+- [ ] Usage limits to keep AI costs predictable
+- [ ] Docs: operations guide, cost notes, public launch checklist
+
+## Not planned
+
+- Scraping sites whose terms forbid it ([ADR 0002](decisions/0002-job-feeds-not-scraping.md))
+- Applying to jobs on the user's behalf

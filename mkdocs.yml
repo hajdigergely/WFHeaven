@@ -1,0 +1,55 @@
+site_name: Remote Radar
+site_description: Daily remote job picks that match your CV and where you can work from.
+repo_url: https://github.com/YOUR-USERNAME/remote-radar
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.action.edit
+    - content.code.copy
+    - search.highlight
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Roadmap: roadmap.md
+  - User guide:
+      - How matching works: user-guide/how-matching-works.md
+  - Architecture:
+      - Overview: architecture/overview.md
+  - Decisions:
+      - decisions/index.md
+      - "0001 Record architecture decisions": decisions/0001-record-architecture-decisions.md
+      - "0002 Use job feeds, not scraping": decisions/0002-job-feeds-not-scraping.md
+      - "0003 Label where a job can be done": decisions/0003-location-eligibility.md
+  - Knowledge base:
+      - kb/index.md
+      - Article template: kb/_template.md
+      - "A source returns no jobs": kb/source-returns-no-jobs.md
+  - Privacy: privacy.md
+  - Contributing: contributing.md
+  - Changelog: changelog.md
