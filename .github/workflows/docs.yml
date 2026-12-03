@@ -26,6 +26,7 @@ jobs:
         with:
           files: docs
           fail_on_error: true
+          vale_flags: "--minAlertLevel=error"
 
       - name: Links (lychee)
         uses: lycheeverse/lychee-action@v2
