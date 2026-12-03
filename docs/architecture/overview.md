@@ -34,6 +34,11 @@ The user's corrections always win over what the model extracted.
 
 ## Job collection
 
+!!! success "Built"
+    The first version of the collector exists. See
+    [Run the collector](../developer/run-the-collector.md). It runs by hand
+    for now; running it once a day is the next step.
+
 Once a day, the collector reads new postings from job boards that publish feeds
 or APIs (see [ADR 0002](../decisions/0002-job-feeds-not-scraping.md)). For each
 posting it:

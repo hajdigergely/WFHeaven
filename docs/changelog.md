@@ -7,6 +7,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- Collector script that fetches worldwide jobs from Himalayas and Jobicy,
+  with tests and a guide to running it.
+- Tests run automatically on every pull request.
 - Job sources page: Himalayas and Jobicy chosen, with their terms and the
   sources that were rejected.
 - Documentation site with architecture overview, decision records, knowledge
