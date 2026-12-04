@@ -8,12 +8,17 @@ The workflow is defined in `.github/workflows/collect.yml`.
 
 ## When it runs
 
-Every day at 06:17 UTC. The time follows the [source rules](../sources.md):
+Every day at 10:37 UTC. The time follows the [source rules](../sources.md):
 
 - Himalayas may be read at most once a day.
 - Jobicy must not be read at minute 00.
 
-GitHub may start a scheduled run a few minutes late when its servers are busy.
+GitHub can start a scheduled run late, or drop it, when its servers are busy.
+The busiest times are the top of each hour and, in practice, the early
+morning in UTC: the first run, scheduled for 06:17 UTC, started over two hours
+late. The time is outside 00:00 to 08:00 UTC and away from the top of the hour
+to make delays less likely. If a run is late, see
+[The daily collection didn't run on time](../kb/daily-collection-late.md).
 
 ## Check a run
 
@@ -38,8 +43,9 @@ To find the cause, follow
 1. Click **Actions**, and then click **Daily collection**.
 2. Click **Run workflow**, and then click the green **Run workflow** button.
 
-A manual run reads Himalayas again, so use it only when that day's scheduled
-run failed. Running the collector on your computer reads Himalayas too. While
+A manual run reads Himalayas again. Use it only if no scheduled run has
+appeared by 16:00 UTC, or to rerun after that day's scheduled run failed and
+you fixed the cause. Running the collector on your computer reads Himalayas too. While
 you work on the collector, run the tests instead: they don't use the internet.
 
 ## If the schedule stops

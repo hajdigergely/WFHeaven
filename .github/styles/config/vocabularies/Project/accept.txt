@@ -15,3 +15,5 @@ Remotive
 CVs?
 Gergely
 Hajdi
+Alignerr
+micro1

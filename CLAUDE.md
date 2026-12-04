@@ -67,7 +67,7 @@ Read `docs/sources.md` before touching the collector. In short:
   `data/jobs-YYYY-MM-DD.json`. Standard library only.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
-- `.github/workflows/collect.yml`: runs the collector daily at 06:17 UTC as a
+- `.github/workflows/collect.yml`: runs the collector daily at 10:37 UTC as a
   health check. It doesn't keep the job file (ADR 0004). Don't start it by hand
   to test it, because each run reads Himalayas.
 - `data/` is not committed.

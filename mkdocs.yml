@@ -51,6 +51,7 @@ nav:
       - kb/index.md
       - Article template: kb/_template.md
       - "A source returns no jobs": kb/source-returns-no-jobs.md
+      - "The daily collection didn't run on time": kb/daily-collection-late.md
   - Job sources: sources.md
   - Developer guide:
       - Run the collector: developer/run-the-collector.md

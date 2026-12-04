@@ -24,3 +24,4 @@ each time someone uses them.
 | Article | State |
 | --- | --- |
 | [A job source returns no jobs](source-returns-no-jobs.md) | Not validated |
+| [The daily collection didn't run on time](daily-collection-late.md) | Not validated |
