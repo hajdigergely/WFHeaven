@@ -95,6 +95,12 @@ First, the source field gives a starting label:
   `Remote` means `worldwide`. A place means `restricted`. An empty field means
   `unclear`.
 
+Source fields follow the same place rules as the description. `Remote` and
+similar words are never places: `Remote, Japan` is `restricted` to Japan. A
+place the table doesn't know, such as `San Francisco, CA`, makes the job
+`unclear`, wherever it appears. A city followed by its country means the
+city: `Taipei, Taiwan` is `restricted` to Taipei.
+
 A timezone note in a source field is taken out first, in brackets or as its
 own comma-separated part: `Worldwide (US timezones)` and `Anywhere (UTC)` are
 `worldwide`, `Americas (EST)` is `restricted` to the Americas, and
@@ -132,7 +138,10 @@ The labeller then decides:
 
 1. Any uncertain sentence makes the job `unclear`.
 2. A sentence that limits where you must live or work makes the job
-   `restricted` to the places it names. It wins over the source field.
+   `restricted` to the places it names. It may narrow the source's places,
+   but never widen them: a source of `Germany` with `Candidates based in
+   Europe are welcome` is a conflict, so the job is `unclear`, with both as
+   evidence.
    Examples:
     - `Candidates must reside in the United States`, `you're based in the EU`
     - `eligible to work in Germany`, `must be a citizen of Canada`
@@ -150,6 +159,10 @@ The labeller then decides:
 6. A source with no location and a `work from anywhere` sentence make the job
    `worldwide`.
 
+Only `restricted` jobs keep places in `allowed_locations`. An `unclear` job's
+list is always empty, even when the source named places, so later code can't
+treat unconfirmed places as true. The evidence still quotes them.
+
 The first sentence that asks for working hours in a timezone, such as `At
 least 4 hours overlap with CET` or `UTC-5 to UTC+1`, becomes
 `timezone_requirement`. It never changes the scope.
@@ -157,10 +170,22 @@ least 4 hours overlap with CET` or `UTC-5 to UTC+1`, becomes
 Known country and region names, with the countries each region covers, are in
 `collector/places.py`. Sub-regions follow the United Nations geoscheme, so
 `Southeast Asia` covers Singapore and Vietnam but not Japan, and
-`Western Europe` covers Germany and France but not Hungary. A compass word in
-front of a known name makes a different place (`North Korea`,
-`Northeast Asia`), so it's treated as unknown. To teach the labeller a new
-place, add it there and add a test.
+`Western Europe` covers Germany and France but not Hungary.
+
+- **Cities.** Major cities are known, including Budapest, Tokyo, Osaka, and
+  Taipei. A city is its own, narrower place: a job open only in Budapest
+  doesn't count as open in Hungary.
+- **Greater China** means mainland China, Hong Kong, and Taiwan, as job
+  postings use it in business. It counts for Taiwan, never for Japan.
+- **Names inside longer names.** A compass word or `New` in front of a known
+  name makes a different place: `North Korea`, `New Mexico`, and
+  `Northeast Asia` are unknown, not South Korea, Mexico, or Asia.
+- **`America` on its own** isn't read as a place, because postings use it for
+  the United States, for the Americas, and in company names.
+- **Middle East and MENA** don't include Kenya, Nigeria, or South Africa.
+  EMEA does.
+
+To teach the labeller a new place, add it there and add a test.
 
 ## The output file
 
@@ -226,8 +251,15 @@ The tests also run automatically on every pull request.
   `US-based candidates preferred` is `unclear`, even if the rest of the
   posting says the job is US-only. These jobs can't be picks, but they may
   take a place in Worth checking.
-- Cities and states, such as `San Francisco` or `California`, aren't in the
-  place table. A restriction naming one makes the job `unclear`.
+- Only major cities are in the place table, and no states or provinces. A
+  restriction naming one that isn't there, such as `Pécs` or `California`,
+  makes the job `unclear`.
+- A job open only in a city can never be a pick, because a city doesn't cover
+  a whole country in `can_work_from`.
+- Greater China is a choice: some postings may mean mainland China and Hong
+  Kong only. A job open to `Greater China` counts for Taiwan.
+- `America` on its own is never read as the United States, so `US-only`
+  wording that says only `America` makes the job `unclear` or is missed.
 - A list that names a region and then examples, such as `LATAM, including
   Colombia and Mexico`, keeps only the region.
 - Sub-regions follow the United Nations geoscheme. An employer may mean

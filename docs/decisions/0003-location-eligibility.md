@@ -64,12 +64,15 @@ The rules:
    timezones are ignored: `our customers in Europe`, `EU-only data
    regulations`, `US time zones`, `work in English`.
 3. A restriction written in the description wins over the source field, because
-   the employer wrote it and it's more specific. Restrictions are phrases such
+   the employer wrote it and it's more specific. It may narrow the source's
+   places but never widen them. A source of `Germany` and a description of
+   `based in Europe` is a conflict, so the job is `unclear`. Restrictions are phrases such
    as `must reside in`, `based in`, `eligible to work in`, `must be a citizen
    of`, `remote within`, and `US only`, followed by a known country or region.
    A list before `only` keeps every place: `Hungary, Japan only`.
 4. If a restriction names a place the place table doesn't know, the job is
-   `unclear`.
+   `unclear`. Source fields follow the same rule, and `Remote` is never a
+   place. Major cities are known, as their own narrower places.
 5. If two restriction sentences name different places, or a restriction meets
    a `work from anywhere` sentence, the job is `unclear`, with both as
    evidence.
@@ -77,7 +80,9 @@ The rules:
    anywhere`, the job is `unclear`, with both as evidence.
 7. If the source gives no location, a `work from anywhere` sentence makes the
    job `worldwide`. Otherwise it stays `unclear`.
-8. A timezone requirement never decides the scope. Timezone notes are taken
+8. Only `restricted` jobs keep places. An `unclear` job never carries places,
+   so later code can't treat unconfirmed ones as true.
+9. A timezone requirement never decides the scope. Timezone notes are taken
    out of source fields first, so `Anywhere (UTC)` is `worldwide`.
 
 The ranker then checks each job against the profile's `can_work_from` list. A
@@ -85,7 +90,8 @@ job passes if it's worldwide, or if its allowed places cover every country in
 the list, directly or through a region: Europe, EU, or EMEA cover Hungary, and
 APAC or Asia cover Japan and Taiwan. Sub-regions follow the United Nations
 geoscheme and cover only their own countries: `Southeast Asia` doesn't cover
-Japan.
+Japan. A city never covers its whole country. `Greater China` means mainland
+China, Hong Kong, and Taiwan, as job postings use it.
 
 - Jobs restricted to places that don't cover every country are excluded.
 - A timezone requirement never excludes a job. The email shows it as a

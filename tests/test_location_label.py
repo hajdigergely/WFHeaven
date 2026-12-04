@@ -136,6 +136,136 @@ class RestrictionInDescriptionTests(unittest.TestCase):
         self.assertIn('"You must reside in Ruritania."', result.evidence)
 
 
+class CityTests(unittest.TestCase):
+    """L1: major cities are known places, narrower than their country."""
+
+    def test_cities_of_the_profile_countries(self):
+        for city, country in (("Budapest", "Hungary"), ("Tokyo", "Japan"), ("Osaka", "Japan"),
+                              ("Taipei", "Taiwan"), ("New Taipei City", "Taiwan")):
+            with self.subTest(city=city):
+                found = places.find_places(city)
+                self.assertEqual(len(found), 1)
+                self.assertEqual(places.CITIES[found[0]][1], country)
+
+    def test_city_in_a_description_is_restricted_to_the_city(self):
+        result = label("You must live in Osaka, Japan.")
+        self.assertEqual((result.scope, result.allowed), (ll.RESTRICTED, ["Osaka"]))
+
+    def test_city_never_covers_its_whole_country(self):
+        self.assertFalse(places.covers(["Budapest"], "Hungary"))
+        self.assertTrue(places.contained_in("Budapest", ["Hungary"]))
+        self.assertFalse(places.contained_in("Hungary", ["Budapest"]))
+
+    def test_greater_china_is_china_hong_kong_and_taiwan(self):
+        self.assertEqual(places.find_places("Greater China"), ["Greater China"])
+        for country in ("China", "Hong Kong", "Taiwan"):
+            self.assertTrue(places.covers(["Greater China"], country))
+        self.assertFalse(places.covers(["Greater China"], "Japan"))
+
+
+class PartialMatchTests(unittest.TestCase):
+    """L2: a known name inside a longer, different name isn't that place."""
+
+    def test_names_that_contain_a_known_name(self):
+        for text in ("North Korea", "New Mexico", "New South Wales", "Northeast Asia", "America",
+                     "Bank of America"):
+            with self.subTest(text=text):
+                self.assertEqual(places.find_places(text), [])
+
+    def test_real_names_still_match(self):
+        self.assertEqual(places.find_places("New Zealand"), ["New Zealand"])
+        self.assertEqual(places.find_places("the Americas"), ["Americas"])
+        self.assertEqual(places.find_places("Latin America"), ["Latin America"])
+        self.assertEqual(places.find_places("United States of America"), ["United States"])
+
+    def test_middle_east_has_no_sub_saharan_countries(self):
+        for region in ("Middle East", "MENA"):
+            for country in ("Kenya", "Nigeria", "South Africa"):
+                with self.subTest(region=region, country=country):
+                    self.assertFalse(places.covers([region], country))
+        self.assertTrue(places.covers(["MENA"], "Morocco"))
+        self.assertTrue(places.covers(["EMEA"], "Kenya"))
+
+
+class SourceFieldTests(unittest.TestCase):
+    """M6: source fields follow the same rules as the description."""
+
+    def remoteok(self, location):
+        return fetch_jobs.remoteok_to_job(remoteok_raw(location=location))
+
+    def test_unknown_place_in_a_source_field_is_unclear(self):
+        for location in ("Ruritania", "San Francisco, CA", "New Mexico", "North Korea", "America"):
+            with self.subTest(location=location):
+                job = self.remoteok(location)
+                self.assertEqual((job.location_scope, job.allowed_locations), ("unclear", []))
+                self.assertIn("doesn't know the place", job.location_evidence)
+
+    def test_same_unknown_place_same_label_everywhere(self):
+        in_description = label("You must reside in Ruritania.")
+        in_source = self.remoteok("Ruritania")
+        self.assertEqual(in_description.scope, in_source.location_scope)
+
+    def test_remote_is_never_a_place(self):
+        job = self.remoteok("Remote, Japan")
+        self.assertEqual((job.location_scope, job.allowed_locations), ("restricted", ["Japan"]))
+        job = self.remoteok("Remote - Hungary")
+        self.assertEqual(job.allowed_locations, ["Hungary"])
+
+    def test_city_in_a_source_field(self):
+        self.assertEqual(self.remoteok("Tokyo").allowed_locations, ["Tokyo"])
+        self.assertEqual(self.remoteok("Taipei, Taiwan").allowed_locations, ["Taipei"])
+
+    def test_exception_in_a_jobicy_field(self):
+        job = fetch_jobs.jobicy_to_job(jobicy_raw(jobGeo="Anywhere, except US"))
+        self.assertEqual((job.location_scope, job.allowed_locations), ("unclear", []))
+
+
+class NarrowerSourceTests(unittest.TestCase):
+    """M4: the description may narrow the source's places, never widen them."""
+
+    def test_wider_description_is_a_conflict(self):
+        result = label("Candidates based in Europe are welcome.", scope="restricted", allowed=["Germany"],
+                       evidence="Himalayas location restrictions: Germany")
+        self.assertEqual((result.scope, result.allowed), (ll.UNCLEAR, []))
+        self.assertIn("Himalayas location restrictions: Germany", result.evidence)
+        self.assertIn('"Candidates based in Europe are welcome."', result.evidence)
+
+    def test_different_country_is_a_conflict(self):
+        result = label("You must reside in Hungary.", scope="restricted", allowed=["Germany"])
+        self.assertEqual(result.scope, ll.UNCLEAR)
+
+    def test_narrower_description_is_kept(self):
+        for allowed, sentence, expected in (
+            (["Europe"], "Candidates must be based in Germany.", ["Germany"]),
+            (["EMEA"], "You must reside in the EU.", ["EU"]),
+            (["Hungary"], "You must reside in Budapest.", ["Budapest"]),
+        ):
+            with self.subTest(sentence=sentence):
+                result = label(sentence, scope="restricted", allowed=allowed)
+                self.assertEqual((result.scope, result.allowed), (ll.RESTRICTED, expected))
+
+
+class UnclearHasNoPlacesTests(unittest.TestCase):
+    """L3: an unclear label never carries places, so nothing later can treat
+    unconfirmed places as true."""
+
+    def test_source_and_description_disagree(self):
+        result = label("Work from anywhere in the world!", scope="restricted", allowed=["United States"],
+                       evidence='Remote OK location field: "US"')
+        self.assertEqual((result.scope, result.allowed), (ll.UNCLEAR, []))
+
+    def test_every_unclear_label_is_empty(self):
+        for description, scope, allowed in (
+            ("We cannot hire in Hungary.", "restricted", ["Hungary"]),
+            ("You must reside in Ruritania.", "restricted", ["Germany"]),
+            ("Candidates based in Europe are welcome.", "restricted", ["Germany"]),
+            ("Write docs.", "restricted", ["Ruritania"]),
+        ):
+            with self.subTest(description=description):
+                result = label(description, scope=scope, allowed=allowed)
+                self.assertEqual((result.scope, result.allowed), (ll.UNCLEAR, []))
+
+
 class SafetyPrincipleTests(unittest.TestCase):
     """When a sentence mentions location but the rules can't read it with
     confidence, the job is unclear, with that sentence as evidence."""
@@ -410,6 +540,17 @@ class EligibilityTests(unittest.TestCase):
             with self.subTest(allowed=allowed):
                 result = self.assess_location(location_scope="restricted", allowed_locations=allowed)
                 self.assertEqual(result.excluded, "location not open to you")
+
+    def test_cities_never_pass(self):
+        result = self.assess_location(location_scope="restricted", allowed_locations=["Budapest", "Tokyo", "Taipei"])
+        self.assertEqual(result.excluded, "location not open to you")
+
+    def test_greater_china_counts_for_taiwan_only(self):
+        passes = self.assess_location(location_scope="restricted",
+                                      allowed_locations=["Greater China", "Hungary", "Japan"])
+        self.assertIsNone(passes.excluded)
+        fails = self.assess_location(location_scope="restricted", allowed_locations=["Greater China", "Hungary"])
+        self.assertEqual(fails.excluded, "location not open to you")
 
     def test_empty_can_work_from_means_worldwide_only(self):
         job = make_job(location_scope="restricted", allowed_locations=["EMEA", "APAC"])

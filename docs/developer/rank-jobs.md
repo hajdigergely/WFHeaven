@@ -128,7 +128,8 @@ The ranker compares the label with `can_work_from`:
 - `restricted` jobs pass only if their places cover every country in
   `can_work_from`, directly or through a region. Regions and the countries
   they cover are listed in `collector/places.py`. For example, `EMEA` covers
-  Hungary, and `APAC` covers Japan and Taiwan.
+  Hungary, and `APAC` covers Japan and Taiwan. A city never covers its
+  country: a job open only in Budapest doesn't pass for Hungary.
 - `unclear` jobs never pass. See [Worth checking](#worth-checking).
 
 With an empty `can_work_from`, only `worldwide` jobs pass.

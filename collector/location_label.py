@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from places import find_places, place_spans
+from places import contained_in, find_places, narrowest, place_spans
 
 WORLDWIDE = "worldwide"
 RESTRICTED = "restricted"
@@ -392,14 +392,47 @@ def split_source_timezone(text: str | None) -> tuple[str, str | None]:
 # ---------------------------------------------------------------------------
 
 
-def normalize_places(raw_places: list[str]) -> list[str]:
-    """Known names become canonical ("USA" -> "United States"). Unknown ones are kept as written."""
-    result: list[str] = []
+# Words in a source's location field that aren't places: "Remote, Japan",
+# "US Only", "Anywhere in the world".
+FILLER_WORDS = {
+    "remote", "worldwide", "anywhere", "global", "globally", "fully", "only", "hybrid", "in", "the",
+    "world", "work", "from", "and", "or", "of", "based", "position", "location", "locations",
+}
+WORLDWIDE_WORDS = {"worldwide", "anywhere", "global", "globally"}
+
+
+@dataclass
+class SourcePlaces:
+    known: list[str]    # Canonical names of known places.
+    unknown: list[str]  # Parts that name a place WFHeaven doesn't know, as written.
+    worldwide: bool     # A part says nothing but "Worldwide" or "Anywhere".
+
+
+def read_source_places(raw_places: list[str]) -> SourcePlaces:
+    """Read a source's list of places with the same rules as the description:
+    known names become canonical ("USA" -> "United States"), filler such as
+    "Remote" is dropped, and anything else is an unknown place."""
+    result = SourcePlaces([], [], False)
     for raw in raw_places:
-        for place in find_places(raw) or [raw.strip()]:
-            if place and place not in result:
-                result.append(place)
+        rest = raw
+        for start, end, _ in reversed(place_spans(raw)):
+            rest = rest[:start] + " " + rest[end:]
+        names = [name for _, _, name in place_spans(raw)]
+        for name in names:
+            if name not in result.known:
+                result.known.append(name)
+        words = [w for w in re.findall(r"[A-Za-z][A-Za-z'’.-]*", rest)]
+        leftover = [w for w in words if w.lower().strip(".") not in FILLER_WORDS]
+        if leftover:
+            result.unknown.append(raw.strip())
+        elif not names and {w.lower() for w in words} & WORLDWIDE_WORDS:
+            result.worldwide = True
     return result
+
+
+def normalize_places(raw_places: list[str]) -> list[str]:
+    """Known places in a source's list, as canonical names."""
+    return read_source_places(raw_places).known
 
 
 def _quote(sentence: str) -> str:
@@ -411,45 +444,61 @@ def label_location(source_scope: str, source_places: list[str], source_evidence:
     """Combine the source's location label with every sentence of the description.
 
     The safety principle: when the rules can't read a location sentence with
-    confidence (a negation, an exception, a preference, or two sentences that
-    disagree), the job is `unclear`, with that sentence as evidence. The rules
-    never guess that a job is open to you.
+    confidence (a negation, an exception, a preference, an unknown place, or
+    two parts of the posting that disagree), the job is `unclear`, with that
+    text as evidence. The rules never guess that a job is open to you.
+
+    Only `restricted` labels carry places. An `unclear` label never does, so
+    no later code can treat unconfirmed places as true.
     """
-    reading = read_description(description)
     timezone = find_timezone(description)
     timezone = shorten(timezone) if timezone else source_timezone
-    source_text = " ".join(source_places)
+    label = _decide(source_scope, source_places, source_evidence, read_description(description))
+    scope, allowed, evidence = label
+    return Label(scope, allowed if scope == RESTRICTED else [], timezone, evidence)
 
+
+def _decide(source_scope: str, source_places: list[str], source_evidence: str,
+            reading: Reading) -> tuple[str, list[str], str]:
+    source_text = " ".join(source_places)
     if is_uncertain(mask_other_places(source_text)) or EXCEPTION.search(source_text):
-        return Label(UNCLEAR, [], timezone, f"{source_evidence}: the rules can't read this safely")
+        return UNCLEAR, [], f"{source_evidence}: the rules can't read this safely"
+
+    source = read_source_places(source_places) if source_scope == RESTRICTED else SourcePlaces([], [], False)
+    if source.unknown:
+        return UNCLEAR, [], f"{source_evidence}: WFHeaven doesn't know the place {_quote(source.unknown[0])}"
+    if source_scope == RESTRICTED and not source.known:
+        # Nothing but filler, such as "Remote" or "Anywhere".
+        source_scope = WORLDWIDE if source.worldwide else UNCLEAR
+
     if reading.uncertain:
-        return Label(UNCLEAR, [], timezone, f"The description says: {_quote(reading.uncertain[0])}")
+        return UNCLEAR, [], f"The description says: {_quote(reading.uncertain[0])}"
 
     restrictions = reading.restrictions
     if any(not r.places for r in restrictions):
         unknown = next(r for r in restrictions if not r.places)
-        return Label(UNCLEAR, [], timezone,
-                     f"The description names a place WFHeaven doesn't know: {_quote(unknown.sentence)}")
+        return UNCLEAR, [], f"The description names a place WFHeaven doesn't know: {_quote(unknown.sentence)}"
     if restrictions and reading.worldwide:
-        return Label(UNCLEAR, [], timezone,
-                     f"The description disagrees with itself: {_quote(restrictions[0].sentence)} "
-                     f"and {_quote(reading.worldwide[0])}")
+        return (UNCLEAR, [], f"The description disagrees with itself: {_quote(restrictions[0].sentence)} "
+                             f"and {_quote(reading.worldwide[0])}")
     if restrictions:
         first = restrictions[0]
         different = next((r for r in restrictions if sorted(r.places) != sorted(first.places)), None)
         if different:
-            return Label(UNCLEAR, [], timezone,
-                         f"The description names different places: {_quote(first.sentence)} "
-                         f"and {_quote(different.sentence)}")
-        return Label(RESTRICTED, first.places, timezone, f"The description says: {_quote(first.sentence)}")
+            return (UNCLEAR, [], f"The description names different places: {_quote(first.sentence)} "
+                                 f"and {_quote(different.sentence)}")
+        # The description may narrow the source's list, never widen it:
+        # source "Germany" with "candidates based in Europe" is a conflict.
+        if source_scope == RESTRICTED and not all(contained_in(p, source.known) for p in first.places):
+            return (UNCLEAR, [], f"{source_evidence}, but the description says: {_quote(first.sentence)}")
+        return RESTRICTED, narrowest(first.places), f"The description says: {_quote(first.sentence)}"
 
     if source_scope == RESTRICTED:
         if reading.worldwide:
-            evidence = f"{source_evidence}, but the description says: {_quote(reading.worldwide[0])}"
-            return Label(UNCLEAR, normalize_places(source_places), timezone, evidence)
-        return Label(RESTRICTED, normalize_places(source_places), timezone, source_evidence)
+            return UNCLEAR, [], f"{source_evidence}, but the description says: {_quote(reading.worldwide[0])}"
+        return RESTRICTED, narrowest(source.known), source_evidence
     if source_scope == WORLDWIDE:
-        return Label(WORLDWIDE, [], timezone, source_evidence)
+        return WORLDWIDE, [], source_evidence
     if reading.worldwide:
-        return Label(WORLDWIDE, [], timezone, f"The description says: {_quote(reading.worldwide[0])}")
-    return Label(UNCLEAR, [], timezone, f"{source_evidence}, and the description doesn't say where you can work from")
+        return WORLDWIDE, [], f"The description says: {_quote(reading.worldwide[0])}"
+    return UNCLEAR, [], f"{source_evidence}, and the description doesn't say where you can work from"

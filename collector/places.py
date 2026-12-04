@@ -48,7 +48,29 @@ COUNTRIES: dict[str, list[str]] = {
     # Americas
     "Argentina": [], "Brazil": [], "Canada": [], "Chile": [], "Colombia": [],
     "Costa Rica": [], "Ecuador": [], "Guatemala": [], "Mexico": [], "Peru": [], "Uruguay": [],
-    "United States": ["US", "U.S.", "USA", "U.S.A.", "United States of America", "America"],
+    # Not "America" on its own: postings use it for the United States, for the
+    # Americas, and in company names, so it can't be read safely.
+    "United States": ["US", "U.S.", "USA", "U.S.A.", "United States of America"],
+}
+
+# Major cities -> the country they're in. A city is its own place: a job open
+# only in Budapest isn't open everywhere in Hungary, so it doesn't count for
+# a can_work_from entry of Hungary. Cities are here so that "must reside in
+# Tokyo" is read as a known, narrow place instead of an unknown one.
+CITIES: dict[str, tuple[list[str], str]] = {
+    "Budapest": ([], "Hungary"), "Debrecen": ([], "Hungary"), "Szeged": ([], "Hungary"),
+    "Tokyo": ([], "Japan"), "Osaka": ([], "Japan"), "Yokohama": ([], "Japan"), "Kyoto": ([], "Japan"),
+    "Nagoya": ([], "Japan"), "Fukuoka": ([], "Japan"), "Sapporo": ([], "Japan"),
+    "Taipei": (["Taipei City"], "Taiwan"), "New Taipei": (["New Taipei City"], "Taiwan"),
+    "Taichung": ([], "Taiwan"), "Kaohsiung": ([], "Taiwan"), "Hsinchu": ([], "Taiwan"),
+    "London": ([], "United Kingdom"), "Berlin": ([], "Germany"), "Munich": ([], "Germany"),
+    "Paris": ([], "France"), "Amsterdam": ([], "Netherlands"), "Madrid": ([], "Spain"),
+    "Barcelona": ([], "Spain"), "Lisbon": ([], "Portugal"), "Warsaw": ([], "Poland"),
+    "Prague": ([], "Czechia"), "Vienna": ([], "Austria"), "Dublin": ([], "Ireland"),
+    "Bucharest": ([], "Romania"), "Seoul": ([], "South Korea"), "Bangalore": (["Bengaluru"], "India"),
+    "Manila": ([], "Philippines"), "Sydney": ([], "Australia"), "Melbourne": ([], "Australia"),
+    "Toronto": ([], "Canada"), "Vancouver": ([], "Canada"), "Mexico City": ([], "Mexico"),
+    "New York": (["New York City", "NYC"], "United States"), "San Francisco": (["SF Bay Area"], "United States"),
 }
 
 EU = {
@@ -123,6 +145,9 @@ REGIONS: dict[str, tuple[list[str], set[str]]] = {
     "North America": ([], NORTH_AMERICA),
     "Latin America": (["LATAM", "LatAm", "South America", "Central America"], LATIN_AMERICA),
     "Americas": (["the Americas"], NORTH_AMERICA | LATIN_AMERICA),
+    # "Greater China" is used here in its business sense, as job postings use
+    # it: mainland China, Hong Kong, and Taiwan. It never covers Japan.
+    "Greater China": ([], {"China", "Hong Kong", "Taiwan"}),
     "Middle East": ([], MIDDLE_EAST),
     "MENA": (["Middle East and North Africa"], MIDDLE_EAST | {"Morocco"}),
 }
@@ -143,6 +168,8 @@ def _build_index() -> list[tuple[re.Pattern, str]]:
         names += [(canonical, canonical)] + [(alias, canonical) for alias in aliases]
     for canonical, (aliases, _) in REGIONS.items():
         names += [(canonical, canonical)] + [(alias, canonical) for alias in aliases]
+    for canonical, (aliases, _) in CITIES.items():
+        names += [(canonical, canonical)] + [(alias, canonical) for alias in aliases]
     # Longest first, so "United States of America" wins over "America".
     names.sort(key=lambda pair: len(pair[0]), reverse=True)
     return [(re.compile(_alias_pattern(alias)), canonical) for alias, canonical in names]
@@ -150,12 +177,12 @@ def _build_index() -> list[tuple[re.Pattern, str]]:
 
 _INDEX = _build_index()
 
-# A compass word in front of a known name makes a different place: "North
-# Korea" isn't South Korea, and "Northeast Asia" isn't all of Asia. Unless the
-# whole name is in the table, such a match is dropped, so the labeller treats
-# it as a place it doesn't know.
+# A compass word or "New" in front of a known name makes a different place:
+# "North Korea" isn't South Korea, "New Mexico" isn't Mexico, and "Northeast
+# Asia" isn't all of Asia. Unless the whole name is in the table, such a match
+# is dropped, so the labeller treats it as a place it doesn't know.
 _DIRECTION_BEFORE = re.compile(
-    r"(?i)(?:north|south|east|west|central|northern|southern|eastern|western|"
+    r"(?i)(?:new|north|south|east|west|central|northern|southern|eastern|western|"
     r"north-?east(?:ern)?|north-?west(?:ern)?|south-?east(?:ern)?|south-?west(?:ern)?|sub-saharan)[\s-]+$"
 )
 
@@ -186,6 +213,37 @@ def canonical_country(name: str) -> str | None:
     """The canonical country name for a profile entry, or None if unknown."""
     places = [p for p in find_places(name) if p in COUNTRIES]
     return places[0] if len(places) == 1 else None
+
+
+def narrowest(places: list[str]) -> list[str]:
+    """Drop a country when a city in it is also listed: "Taipei, Taiwan" means
+    the city of Taipei, not all of Taiwan."""
+    city_countries = {CITIES[p][1] for p in places if p in CITIES}
+    return [p for p in places if p not in city_countries]
+
+
+def countries_in(place: str) -> set[str]:
+    """The countries a place stands for. A city stands for nothing wider
+    than itself, so it returns an empty set."""
+    if place in COUNTRIES:
+        return {place}
+    if place in REGIONS:
+        return set(REGIONS[place][1])
+    return set()
+
+
+def contained_in(place: str, allowed: list[str]) -> bool:
+    """True if place is the same as, or inside, the places in allowed:
+    Budapest is inside Hungary, Hungary inside the EU, the EU inside EMEA."""
+    if place in allowed:
+        return True
+    if place in CITIES:
+        return contained_in(CITIES[place][1], allowed)
+    inside = countries_in(place)
+    wider: set[str] = set()
+    for other in allowed:
+        wider |= countries_in(other)
+    return bool(inside) and inside <= wider
 
 
 def covers(allowed: list[str], country: str) -> bool:

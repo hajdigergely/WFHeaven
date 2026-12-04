@@ -26,7 +26,11 @@ All notable changes are listed here, newest first. The format follows
   Every sentence is read. Negations, exceptions, preferences, and sentences
   that disagree make a job `unclear`, never a pass.
 - Sub-regions such as Southeast Asia and Western Europe, which cover only
-  their own countries.
+  their own countries, major cities, and Greater China.
+- Source location fields follow the same rules as the description: unknown
+  places make a job `unclear`, and `Remote` is never a place. A description
+  may narrow the source's places but not widen them. `unclear` jobs never
+  carry places.
 - `can_work_from` in the profile, replacing `worldwide_only`. A job passes if
   it's worldwide or open in every listed country, directly or through a region.
 - Email: a `Location` line and a `Watch out` line for timezone requirements

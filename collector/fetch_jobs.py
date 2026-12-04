@@ -197,7 +197,8 @@ def jobicy_scope(job_geo: str | None) -> tuple[str, list[str]]:
     if not job_geo or not job_geo.strip():
         return UNCLEAR, []
     places = [place.strip() for place in job_geo.split(",") if place.strip()]
-    if any(place.lower() in {"anywhere", "worldwide"} for place in places):
+    # Worldwide only if every part says so: "Anywhere, except US" isn't.
+    if all(place.lower() in {"anywhere", "worldwide"} for place in places):
         return WORLDWIDE, []
     return RESTRICTED, places
 
