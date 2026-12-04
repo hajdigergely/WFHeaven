@@ -22,7 +22,7 @@ The workflow is defined in `.github/workflows/collect.yml`. Its steps:
 
 Every day at 10:37 UTC. The time follows the [source rules](../sources.md):
 
-- Himalayas may be read at most once a day.
+- Himalayas and Remote OK may be read at most once a day.
 - Jobicy must not be read at minute 00.
 
 GitHub can start a scheduled run late, or drop it, when its servers are busy.

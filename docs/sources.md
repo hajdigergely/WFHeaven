@@ -13,6 +13,7 @@ Terms may change, therefore terms of used sites are often revised, and pulled or
 | --- | --- | --- | --- |
 | Himalayas | `https://himalayas.app/jobs/api` | `locationRestrictions` lists allowed countries; empty means worldwide | 2026-12-03 |
 | Jobicy | `https://jobicy.com/api/v2/remote-jobs` | `jobGeo`; "Anywhere" means worldwide | 2026-12-03 |
+| Remote OK | `https://remoteok.com/api` | `location`, free text; only `Worldwide`, `Anywhere`, or `Remote` means worldwide | 2026-12-04 |
 
 ### Himalayas
 
@@ -61,13 +62,51 @@ agreement, and can be filtered by region and industry.
 - Checks the `jobGeo` field, but still applies its own location label, because
   `jobGeo` is free text.
 
+### Remote OK
+
+[API](https://remoteok.com/api). The terms are in the first element of the
+API's response, a legal notice.
+
+**Why it's used:** it's free, and adds jobs that the other two sources don't
+have. It was first rejected because the feed is small and its location is free
+text. It was added on 2026-12-04, because the first live run found that
+Jobicy added no worldwide jobs, so a third source was worth more than a
+cleaner location field.
+
+**What the terms require:**
+
+- Link back to the job's URL on Remote OK as a normal, followed link. Never
+  mark it `nofollow`.
+- Name Remote OK as the source.
+- Use the name `Remote OK`, and never the Remote OK logo.
+
+Checked against the four points in [Adding a source](#adding-a-source): the
+terms ask for attribution and a link back. The API's legal notice sets no
+rules on commercial use, storing data, or collecting email addresses.
+remoteok.com's general terms of service were not reviewed; check them before
+Milestone 2 accepts other users.
+
+**How WFHeaven uses it:**
+
+- Reads the feed once a day, in one request. The feed holds only about 100
+  recent jobs.
+- Sends every "Apply" link to the job's page on Remote OK (`url`), not to the
+  employer's `apply_url`. The email's links are plain links, without
+  `nofollow`.
+- Shows `Remote OK` as the source credit, as text with a link, never as a
+  logo.
+- Skips the legal notice at the start of the feed.
+- Labels a job `worldwide` only when its location says nothing but
+  `Worldwide`, `Anywhere`, or `Remote`. A location that names a country or
+  region is `restricted`, and an empty one is `unclear`.
+- Reads salaries as USD a year. A salary of `0` means no salary.
+
 ## Considered and rejected
 
 | Source | Reason |
 | --- | --- |
 | Remotive | The free API's terms forbid showing jobs to collect sign-ups or email addresses, which WFHeaven needs to do. Remotive offers a private, paid API that could be reconsidered later. |
 | We Work Remotely | The API terms forbid saving or storing their data and building anything that competes with them. WFHeaven stores jobs so it never sends one twice. |
-| Remote OK | Allowed, but the feed returns only about 100 recent jobs and the location is free text. Kept as a possible third source. |
 | LinkedIn, Indeed | No suitable public feed, and their terms forbid scraping. |
 
 ## Adding a source

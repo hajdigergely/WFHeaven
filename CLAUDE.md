@@ -58,12 +58,14 @@ Google developer documentation style, enforced by Vale.
 
 Read `docs/sources.md` before touching the collector. In short:
 
-- Only Himalayas and Jobicy. No scraping (ADR 0002).
-- Apply links: Himalayas `applicationLink`, Jobicy job page URL.
-- Always show the source credit next to a job.
+- Only Himalayas, Jobicy, and Remote OK. No scraping (ADR 0002).
+- Apply links: Himalayas `applicationLink`, Jobicy job page URL, Remote OK job
+  page `url` (never its `apply_url`, never `nofollow`).
+- Always show the source credit next to a job. Remote OK: the name "Remote OK"
+  as text, never its logo.
 - Never republish jobs to public feeds, other boards, or structured data.
-- Himalayas: read at most once a day. Jobicy: at most once an hour, never at
-  minute 00.
+- Himalayas and Remote OK: read at most once a day. Jobicy: at most once an
+  hour, never at minute 00.
 
 ## Code
 
