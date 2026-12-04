@@ -2,7 +2,8 @@
 
 The collector fetches new remote jobs from WFHeaven's
 [job sources](../sources.md), keeps the ones that can be done from anywhere,
-and saves them to a JSON file. Later milestones rank these jobs and email them.
+and saves them to a JSON file. The [ranker](rank-jobs.md) picks the best of them
+for a profile. A later step emails them.
 
 ## Before you start
 

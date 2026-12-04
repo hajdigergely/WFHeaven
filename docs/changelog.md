@@ -12,6 +12,12 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- Rule-based ranker that scores collected jobs against a profile file and
+  shows the top 10 with the reasons for each score (ADR 0005). It also lists
+  near misses: jobs that matched skills but no target title.
+- `requirements.txt` with PyYAML, which the ranker uses to read the profile.
+- Profile file `profiles/gergely.yaml` with target titles, skills, languages,
+  exclusions, and experience and salary limits.
 - Knowledge base article: the daily collection didn't run on time.
 - Roadmap: findings from the first live run.
 - Daily collection: a scheduled workflow runs the collector every day and

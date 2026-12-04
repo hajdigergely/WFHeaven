@@ -10,6 +10,7 @@ consequences.
 | [0002](0002-job-feeds-not-scraping.md) | Use job feeds, not scraping | Accepted |
 | [0003](0003-location-eligibility.md) | Label where a job can be done | Proposed |
 | [0004](0004-daily-collection-without-storage.md) | Collect daily without keeping the job file | Accepted |
+| [0005](0005-rank-before-location-labelling.md) | Rank with rules before labelling locations | Proposed |
 
 ## Writing a new ADR
 

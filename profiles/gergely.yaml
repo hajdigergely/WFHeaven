@@ -1,0 +1,49 @@
+# Gergely's job profile for the rule-based ranker (ADR 0005).
+# This repository is public: keep only non-sensitive preferences here.
+# How to edit it: docs/developer/rank-jobs.md
+
+target_titles:            # matched against job titles, strongest signal
+  knowledge management: 10
+  knowledge base: 10
+  technical writer: 10
+  documentation: 9
+  content operations: 8
+  help center: 8
+  support content: 8
+  content coordinator: 6
+  internal communications: 6
+  communications specialist: 5
+  editorial: 4
+
+skills:                   # matched against job descriptions
+  confluence: 4
+  kcs: 4
+  knowledge base: 4
+  jira: 3
+  style guide: 3
+  markdown: 3
+  docs-as-code: 3
+  content strategy: 2
+  b2b: 2
+  media: 2
+  broadcast: 2
+  stakeholder: 1
+  google analytics: 1
+
+languages:                # bonus if the job asks for them
+  japanese: 5
+  hungarian: 4
+  mandarin: 2
+  chinese: 2
+  dutch: 1
+
+exclude_titles: [engineer, developer, surgeon, physician, nurse, sales, recruiter, scientist]
+exclude_seniority: [senior, lead, principal, head of, director, vp]
+boost_levels: [junior, associate, entry-level, mid-level]   # +2 each
+exclude_companies: [micro1, alignerr]
+
+experience_years: 3
+experience_leeway: 1      # accept postings asking for up to 4 years
+
+min_salary_usd_per_year: 40000   # jobs without a salary are kept but ranked lower
+worldwide_only: true
