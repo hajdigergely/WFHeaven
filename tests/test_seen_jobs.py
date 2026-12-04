@@ -111,18 +111,43 @@ class CommandLineMemoryTests(unittest.TestCase):
         self.assertEqual(code, 0)
         return json.loads(out.read_text())["counts"], output.getvalue()
 
-    def test_second_day_never_repeats_a_pick(self):
+    def remember(self, folder):
+        output = StringIO()
+        with redirect_stdout(output):
+            code = seen_jobs.main([
+                "--seen", str(Path(folder, "seen.json")), "--picks", str(Path(folder, "picks.json")),
+            ])
+        self.assertEqual(code, 0)
+        return output.getvalue()
+
+    def test_ranker_only_reads_the_memory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.run_ranker(folder, [make_job(id="a")], "2026-12-04")
+            self.assertFalse(Path(folder, "seen.json").exists())
+
+    def test_second_day_never_repeats_a_remembered_pick(self):
         with tempfile.TemporaryDirectory() as folder:
             day1 = [make_job(id="a"), make_job(id="b", title="Documentation Specialist")]
             counts, _ = self.run_ranker(folder, day1, "2026-12-04")
             self.assertEqual(counts["picks"], 2)
-            self.assertEqual(counts["newly_remembered"], 2)
+            self.assertIn("2 picked jobs remembered, 2 new", self.remember(folder))
 
             day2 = day1 + [make_job(id="c", title="Knowledge Base Specialist")]
             counts, _ = self.run_ranker(folder, day2, "2026-12-05")
             self.assertEqual(counts["picks"], 1)
             self.assertEqual(counts["already_picked"], 2)
-            self.assertEqual(counts["remembered"], 3)
+            self.assertEqual(counts["remembered_before"], 2)
+            self.assertIn("3 picked jobs remembered, 1 new", self.remember(folder))
+            saved = json.loads(Path(folder, "seen.json").read_text())["seen"]
+            self.assertEqual(saved[seen_jobs.job_hash("c")], "2026-12-05")
+
+    def test_picks_not_remembered_are_picked_again(self):
+        # What happens when the email fails: the remember step never runs.
+        with tempfile.TemporaryDirectory() as folder:
+            jobs = [make_job(id="a")]
+            self.run_ranker(folder, jobs, "2026-12-04")
+            counts, _ = self.run_ranker(folder, jobs, "2026-12-05")
+            self.assertEqual(counts["picks"], 1)
 
     def test_quiet_prints_no_job_details(self):
         with tempfile.TemporaryDirectory() as folder:

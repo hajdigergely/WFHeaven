@@ -14,7 +14,7 @@ Target: before mid-January 2027.
 - [x] Rule-based ranking against one profile file ([ADR 0005](decisions/0005-rank-before-location-labelling.md))
 - [x] Remember picked jobs so the daily list never repeats one ([ADR 0006](decisions/0006-remember-picks-in-actions-cache.md))
 - [ ] Location labelling for each job ([ADR 0003](decisions/0003-location-eligibility.md))
-- [ ] A daily email with the top picks
+- [x] A daily email with the top picks ([ADR 0007](decisions/0007-send-email-with-resend.md))
 - [ ] Docs: architecture overview updated to match what was built, first
       knowledge base articles, runbook for a broken job source
 
@@ -44,6 +44,8 @@ The same day, the scheduled run started over two hours late. See
 
 ## Milestone 2: CV upload and preferences
 
+- [ ] Verify a sending domain in Resend and add an unsubscribe link, before
+      emailing anyone else
 - [ ] Upload a CV and turn it into an editable profile
 - [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
       and asks clarifying questions before the first picks

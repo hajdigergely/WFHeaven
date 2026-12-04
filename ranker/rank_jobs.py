@@ -16,8 +16,9 @@ The profile is data and ranking is a separate function, so one profile can
 later become many: load each profile with load_profile() and pass it to
 rank_jobs().
 
-With --seen, the ranker skips jobs it has picked before and remembers today's
-picks (see seen_jobs.py and ADR 0006).
+With --seen, the ranker skips jobs it has picked before. It only reads the
+memory: seen_jobs.py adds today's picks, after the email is sent (ADR 0006,
+ADR 0007).
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ from pathlib import Path
 
 import yaml
 
-from seen_jobs import job_hash, load_seen, remember, save_seen
+from seen_jobs import job_hash, load_seen
 
 DEFAULT_PROFILE = Path("profiles/gergely.yaml")
 DEFAULT_LIMIT = 10
@@ -217,13 +218,13 @@ def find_required_years(description: str) -> list[YearsMention]:
             numbers = [_number(g) for g in match.groups()[1:] if g is not None]
             low = numbers[0]
             if match.group("least"):
-                text = f"at least {low} years"
+                text = f"at least {low} {'year' if low == 1 else 'years'}"
             elif len(numbers) == 2:
                 text = f"{numbers[0]}-{numbers[1]} years"
             elif "+" in match.group(0) or "more" in match.group(0):
                 text = f"{low}+ years"
             else:
-                text = f"{low} years"
+                text = f"{low} {'year' if low == 1 else 'years'}"
             mentions.append(YearsMention(low, text))
     return mentions
 
@@ -438,9 +439,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help=f"how many picks to keep (default: {DEFAULT_LIMIT})")
     parser.add_argument("--near-misses", type=int, default=DEFAULT_NEAR_MISSES, help=f"how many near misses to show (default: {DEFAULT_NEAR_MISSES})")
     parser.add_argument("--out", type=Path, help="also save the picks to this JSON file")
-    parser.add_argument("--seen", type=Path, help="memory of earlier picks: skip them, then add today's picks")
+    parser.add_argument("--seen", type=Path, help="memory of earlier picks to skip (read only; see seen_jobs.py)")
     parser.add_argument("--quiet", action="store_true", help="print counts only, never job details (for public logs)")
-    parser.add_argument("--today", type=date.fromisoformat, default=datetime.now(timezone.utc).date(), help="date to record picks under, YYYY-MM-DD (default: today in UTC)")
+    parser.add_argument("--today", type=date.fromisoformat, default=datetime.now(timezone.utc).date(), help="date of this run, YYYY-MM-DD (default: today in UTC)")
     args = parser.parse_args(argv)
 
     try:
@@ -462,15 +463,13 @@ def main(argv: list[str] | None = None) -> int:
         "already_picked": reasons.get(ALREADY_PICKED, 0),
     }
     if args.seen:
-        counts["newly_remembered"] = remember(seen, [job["id"] for job, _ in picks], args.today)
-        counts["remembered"] = len(seen)
-        save_seen(args.seen, seen)
+        counts["remembered_before"] = len(seen)
 
     print(f"Read {len(jobs)} jobs. Excluded {sum(reasons.values())}:")
     for reason, count in reasons.most_common():
         print(f"  {count:>4}  {reason}")
     if args.seen:
-        print(f"Memory: {counts['remembered']} picked jobs remembered, {counts['newly_remembered']} new today.")
+        print(f"Memory: {counts['remembered_before']} picked jobs remembered before today.")
     if args.quiet:
         print(f"Picks: {len(picks)}. Near misses: {len(misses)}.")
     else:
@@ -492,6 +491,7 @@ def main(argv: list[str] | None = None) -> int:
                     "jobs_file": str(args.jobs_file),
                     "profile": str(args.profile),
                     "credits": credits,
+                    "date": args.today.isoformat(),
                     "counts": counts,
                     "excluded": dict(reasons),
                     "picks": [{"job": job, "assessment": asdict(a)} for job, a in picks],

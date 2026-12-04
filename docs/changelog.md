@@ -7,6 +7,8 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- Today's picks are remembered only after the daily email is sent. The ranker
+  now only reads the memory, and `ranker/seen_jobs.py` adds the picks.
 - Daily collection now also ranks the jobs and remembers the picks, showing
   only counts in the run summary (ADR 0006). It installs `requirements.txt`.
 - Daily collection now runs at 10:37 UTC instead of 06:17 UTC, because the
@@ -14,6 +16,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- Daily email with Resend: picks and near misses, in HTML and plain text, sent
+  every day even with no picks (ADR 0007).
+- `test email` mode on the manual **Run workflow** button, using fictional
+  sample jobs in `samples/jobs-sample.json`.
 - Memory of picked jobs: SHA-256 hashes of picked job IDs, kept for 60 days in
   the GitHub Actions cache, so the daily list never repeats a job (ADR 0006).
 - Ranker options `--seen`, `--quiet`, and `--today`.

@@ -62,9 +62,9 @@ Add a title to target_titles if it's a job you want.
 | `--limit` | `10` | How many picks to keep |
 | `--near-misses` | `5` | How many near misses to show |
 | `--out` | none | Also save the picks, near misses, reasons, and counts to a JSON file |
-| `--seen` | none | Memory file of earlier picks: skip them and add today's picks. See [Remember picked jobs](remember-picks.md). |
+| `--seen` | none | Memory file of earlier picks to skip. The ranker only reads it. See [Remember picked jobs](remember-picks.md). |
 | `--quiet` | off | Print counts only, never job details. The daily workflow uses it because its logs are public. |
-| `--today` | today in UTC | Date to record new picks under, as `YYYY-MM-DD`. Useful for tests. |
+| `--today` | today in UTC | Date of the run, as `YYYY-MM-DD`. It's saved in the `--out` file and used to drop old hashes. Useful for tests. |
 
 Save picks inside `data/`, which isn't committed. Job details must never be
 published (see [Job sources](../sources.md)).

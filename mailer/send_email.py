@@ -1,0 +1,291 @@
+"""Email the day's picks with Resend.
+
+Reads a picks file written by `rank_jobs.py --out`, builds an HTML and a
+plain-text email, and sends it with Resend's HTTP API (ADR 0007). On a day with
+no picks it still sends a short email, so you know the run worked.
+
+Run it from the repository root:
+
+    python mailer/send_email.py data/picks.json
+
+It reads two environment variables, which the daily workflow takes from
+GitHub Secrets:
+
+    RESEND_API_KEY      the Resend API key
+    WFHEAVEN_TO_EMAIL   where to send the email
+
+WFHEAVEN_FROM_EMAIL is optional and defaults to Resend's test sender.
+
+To see the email without sending it, use --preview FOLDER. See
+docs/developer/daily-email.md. Uses only Python's standard library.
+
+Never print the API key, the recipient's address, or job details: the daily
+workflow's logs are public.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+RESEND_URL = "https://api.resend.com/emails"
+DEFAULT_SENDER = "WFHeaven <onboarding@resend.dev>"
+USER_AGENT = "WFHeaven/0.1 (+https://github.com/hajdigergely/WFHeaven)"  # Resend rejects requests without one.
+TIMEOUT_SECONDS = 30
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+
+PERIOD_WORDS = {
+    "annual": "a year", "annually": "a year", "yearly": "a year", "year": "a year",
+    "monthly": "a month", "month": "a month", "weekly": "a week", "week": "a week",
+    "daily": "a day", "day": "a day", "hourly": "an hour", "hour": "an hour",
+}
+
+
+class SendError(RuntimeError):
+    """Sending failed. The message never contains the key or an address."""
+
+
+# ---------------------------------------------------------------------------
+# Building the email
+# ---------------------------------------------------------------------------
+
+
+def safe_url(url: str | None) -> str | None:
+    """Only http and https links go in the email."""
+    if url and re.match(r"https?://", url, flags=re.IGNORECASE):
+        return url
+    return None
+
+
+def salary_text(job: dict) -> str:
+    """The salary as the posting gives it, such as `USD 45,000–60,000 a year`."""
+    amounts = [a for a in (job.get("salary_min"), job.get("salary_max")) if isinstance(a, (int, float)) and a > 0]
+    if not amounts:
+        return "Not listed"
+    low, high = min(amounts), max(amounts)
+    numbers = f"{low:,.0f}" if low == high else f"{low:,.0f}–{high:,.0f}"
+    currency = job.get("salary_currency") or ""
+    period = PERIOD_WORDS.get((job.get("salary_period") or "").strip().lower(), "")
+    return " ".join(part for part in (currency, numbers, period) if part)
+
+
+def why_it_fits(assessment: dict) -> list[str]:
+    """Lines that explain a score: matched keywords and the experience signal."""
+    lines = []
+    for label, key in (("Title", "matched_titles"), ("Skills", "matched_skills"), ("Languages", "matched_languages")):
+        if assessment.get(key):
+            lines.append(f"{label}: {', '.join(assessment[key])}")
+    if assessment.get("matched_levels"):
+        lines.append(f"Level: {', '.join(assessment['matched_levels'])}")
+    lines.append(f"Experience: {assessment.get('experience', 'no years mentioned')}")
+    return lines
+
+
+def credit_for(job: dict, credits: dict) -> dict:
+    return credits.get(job.get("source"), {"name": job.get("source") or "unknown", "url": ""})
+
+
+def subject_for(data: dict, test: bool) -> str:
+    count = len(data["picks"])
+    subject = f"WFHeaven picks: {data['date']} ({count} {'job' if count == 1 else 'jobs'})"
+    return f"[Test] {subject}" if test else subject
+
+
+def build_text(data: dict, test: bool) -> str:
+    credits = data.get("credits", {})
+    lines = []
+    if test:
+        lines += ["TEST EMAIL: built from sample jobs. These jobs aren't real.", ""]
+    picks = data["picks"]
+    if picks:
+        lines += [f"Your {len(picks)} new {'pick' if len(picks) == 1 else 'picks'} for {data['date']}:", ""]
+    else:
+        lines += [f"No new jobs matched your profile on {data['date']}. The daily run worked.", ""]
+    for number, pick in enumerate(picks, start=1):
+        job, credit = pick["job"], credit_for(pick["job"], credits)
+        lines += [
+            f"{number}. {job.get('title')} at {job.get('company')}",
+            f"   Salary: {salary_text(job)}",
+            *[f"   {line}" for line in why_it_fits(pick["assessment"])],
+            f"   Apply: {safe_url(job.get('apply_url')) or 'link missing'}",
+            f"   Source: {credit['name']} ({credit['url']})",
+            "",
+        ]
+    misses = data.get("near_misses", [])
+    if misses:
+        lines += ["Near misses: no target title, but matching skills or languages.",
+                  "If one is a job you want, add its title to your profile.", ""]
+        for miss in misses:
+            job, credit = miss["job"], credit_for(miss["job"], credits)
+            matched = miss["assessment"].get("matched_skills", {}) | miss["assessment"].get("matched_languages", {})
+            lines += [
+                f"- {job.get('title')} at {job.get('company')}",
+                f"  Matched: {', '.join(matched)}",
+                f"  Apply: {safe_url(job.get('apply_url')) or 'link missing'}",
+                f"  Source: {credit['name']} ({credit['url']})",
+                "",
+            ]
+    lines += ["Picked by WFHeaven's rule-based ranker. Always apply through the link above."]
+    return "\n".join(lines) + "\n"
+
+
+def _link(url: str | None, label: str) -> str:
+    url = safe_url(url)
+    if not url:
+        return html.escape(label)
+    return f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>'
+
+
+def build_html(data: dict, test: bool) -> str:
+    e = html.escape
+    credits = data.get("credits", {})
+    parts = ['<div style="font-family: Arial, sans-serif; max-width: 640px; line-height: 1.5; color: #1f2328;">']
+    if test:
+        parts.append('<p style="background: #fff4ce; padding: 8px;"><strong>Test email:</strong> '
+                     "built from sample jobs. These jobs aren't real.</p>")
+    picks = data["picks"]
+    if picks:
+        parts.append(f"<h1 style=\"font-size: 20px;\">Your {len(picks)} new "
+                     f"{'pick' if len(picks) == 1 else 'picks'} for {e(data['date'])}</h1>")
+    else:
+        parts.append(f"<h1 style=\"font-size: 20px;\">No new picks for {e(data['date'])}</h1>"
+                     "<p>No new jobs matched your profile today. The daily run worked.</p>")
+    for pick in picks:
+        job, credit = pick["job"], credit_for(pick["job"], credits)
+        why = "".join(f"<li>{e(line)}</li>" for line in why_it_fits(pick["assessment"]))
+        parts.append(
+            '<div style="border-top: 1px solid #d0d7de; padding: 12px 0;">'
+            f"<h2 style=\"font-size: 17px; margin: 0;\">{e(job.get('title') or '')}</h2>"
+            f"<p style=\"margin: 4px 0;\">{e(job.get('company') or '')} · {e(salary_text(job))}</p>"
+            f"<p style=\"margin: 4px 0;\"><strong>Why it fits</strong></p><ul style=\"margin: 0;\">{why}</ul>"
+            f"<p style=\"margin: 8px 0 0;\"><strong>{_link(job.get('apply_url'), 'Apply')}</strong>"
+            f" · Source: {_link(credit['url'], credit['name'])}</p>"
+            "</div>"
+        )
+    misses = data.get("near_misses", [])
+    if misses:
+        parts.append('<h2 style="font-size: 17px; border-top: 1px solid #d0d7de; padding-top: 12px;">Near misses</h2>'
+                     "<p>No target title, but matching skills or languages. If one is a job you want, "
+                     "add its title to your profile.</p><ul>")
+        for miss in misses:
+            job, credit = miss["job"], credit_for(miss["job"], credits)
+            matched = miss["assessment"].get("matched_skills", {}) | miss["assessment"].get("matched_languages", {})
+            parts.append(
+                f"<li>{_link(job.get('apply_url'), job.get('title') or '')} at {e(job.get('company') or '')}"
+                f" (matched: {e(', '.join(matched))}) · Source: {_link(credit['url'], credit['name'])}</li>"
+            )
+        parts.append("</ul>")
+    parts.append('<p style="color: #59636e; font-size: 13px;">Picked by WFHeaven\'s rule-based ranker. '
+                 "Always apply through the link given.</p></div>")
+    return "\n".join(parts) + "\n"
+
+
+def idempotency_key(subject: str, text: str) -> str:
+    """The same email gets the same key, so Resend sends it only once a day."""
+    return "wfheaven-daily/" + hashlib.sha256(f"{subject}\n{text}".encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# Sending
+# ---------------------------------------------------------------------------
+
+
+def redact(message: str, secrets: list[str]) -> str:
+    """Remove secrets and any email address from a message before printing it."""
+    for secret in secrets:
+        if secret:
+            message = message.replace(secret, "<hidden>")
+    return re.sub(r"[\w.+-]+@[\w-]+(\.[\w-]+)+", "<email address>", message)
+
+
+def send_email(api_key: str, sender: str, to: str, subject: str, html_body: str, text_body: str,
+               key: str | None = None, retries: int = 1) -> str:
+    """Send one email with Resend. Returns Resend's email ID.
+
+    Retries once on a network error, a rate limit, or a server error. With an
+    idempotency key, a retry can't send the email twice.
+    """
+    payload = json.dumps({
+        "from": sender, "to": [to], "subject": subject, "html": html_body, "text": text_body,
+    }).encode("utf-8")
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "User-Agent": USER_AGENT,
+    }
+    if key:
+        headers["Idempotency-Key"] = key
+
+    for attempt in range(retries + 1):
+        request = urllib.request.Request(RESEND_URL, data=payload, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                return json.load(response).get("id", "")
+        except urllib.error.HTTPError as error:
+            try:
+                body = json.loads(error.read().decode("utf-8") or "{}")
+            except ValueError:
+                body = {}
+            reason = f"Resend answered {error.code} {body.get('name', '')}: {body.get('message', '')}".strip()
+            if error.code not in RETRY_STATUSES or attempt == retries:
+                raise SendError(redact(reason, [api_key, to])) from None
+        except (urllib.error.URLError, TimeoutError) as error:
+            if attempt == retries:
+                raise SendError(redact(f"Couldn't reach Resend: {error}", [api_key, to])) from None
+        time.sleep(2)
+    raise SendError("unreachable")
+
+
+# ---------------------------------------------------------------------------
+# Command line
+# ---------------------------------------------------------------------------
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("picks_file", type=Path, help="picks file written by rank_jobs.py --out")
+    parser.add_argument("--test", action="store_true", help="mark the email as a test built from sample jobs")
+    parser.add_argument("--preview", type=Path, help="save email.html and email.txt to this folder instead of sending")
+    args = parser.parse_args(argv)
+
+    data = json.loads(args.picks_file.read_text(encoding="utf-8"))
+    subject = subject_for(data, args.test)
+    text_body, html_body = build_text(data, args.test), build_html(data, args.test)
+    summary = f"picks: {len(data['picks'])}, near misses: {len(data.get('near_misses', []))}"
+
+    if args.preview:
+        args.preview.mkdir(parents=True, exist_ok=True)
+        (args.preview / "email.txt").write_text(f"Subject: {subject}\n\n{text_body}", encoding="utf-8")
+        (args.preview / "email.html").write_text(html_body, encoding="utf-8")
+        print(f"Preview saved to {args.preview} ({summary}). Nothing was sent.")
+        return 0
+
+    api_key = os.environ.get("RESEND_API_KEY", "")
+    to = os.environ.get("WFHEAVEN_TO_EMAIL", "")
+    sender = os.environ.get("WFHEAVEN_FROM_EMAIL") or DEFAULT_SENDER
+    missing = [name for name, value in (("RESEND_API_KEY", api_key), ("WFHEAVEN_TO_EMAIL", to)) if not value]
+    if missing:
+        print(f"Not sent: {' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing.", file=sys.stderr)
+        return 1
+
+    key = None if args.test else idempotency_key(subject, text_body)
+    try:
+        send_email(api_key, sender, to, subject, html_body, text_body, key)
+    except SendError as error:
+        print(f"Sending failed. {error}", file=sys.stderr)
+        return 1
+    print(f"Email sent ({summary}).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

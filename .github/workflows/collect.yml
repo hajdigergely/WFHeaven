@@ -1,9 +1,13 @@
 name: Daily collection
 
-# Runs the collector and the ranker once a day. Checks that every job source
-# still works, and remembers which jobs were picked so no pick repeats.
+# Once a day: collects jobs, ranks them, emails the picks, and remembers them
+# so no pick repeats. Checks that every job source still works.
 # The job file isn't kept anywhere (ADR 0004). Only SHA-256 hashes of picked
-# job IDs are kept, in the Actions cache (ADR 0006).
+# job IDs are kept, in the Actions cache (ADR 0006). Email goes through
+# Resend (ADR 0007).
+#
+# Logs and the run summary of a public repository are public: they show counts
+# only, never job details, the API key, or the email address.
 
 on:
   schedule:
@@ -12,10 +16,20 @@ on:
     # runs most at the top of the hour, and the first run at 06:17 UTC started
     # over two hours late, so the time avoids both.
     - cron: "37 10 * * *"
-  # Adds a "Run workflow" button on GitHub. A manual run also reads Himalayas.
-  # Use it only if no scheduled run has appeared by 16:00 UTC, see
-  # docs/kb/daily-collection-late.md.
+  # Adds a "Run workflow" button on GitHub.
+  # - "daily" reads Himalayas again. Use it only if no scheduled run has
+  #   appeared by 16:00 UTC, see docs/kb/daily-collection-late.md.
+  # - "test email" reads no job source. It ranks the fictional jobs in
+  #   samples/jobs-sample.json and sends a test email. The memory isn't touched.
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "daily: collect, rank, and email. test email: send an email from sample jobs only."
+        type: choice
+        options:
+          - daily
+          - test email
+        default: daily
 
 permissions:
   contents: read
@@ -29,6 +43,9 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Scheduled runs have no inputs, so they count as daily.
+      TEST_EMAIL: ${{ inputs.mode == 'test email' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,11 +57,47 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      # ---------------------------------------------------------------
+      # Test email: sample jobs only, no job source, no memory.
+      # ---------------------------------------------------------------
+
+      - name: Rank sample jobs
+        if: env.TEST_EMAIL == 'true'
+        run: >
+          python ranker/rank_jobs.py samples/jobs-sample.json
+          --out "$RUNNER_TEMP/data/picks.json"
+          --quiet
+
+      - name: Send test email
+        id: send_test
+        if: env.TEST_EMAIL == 'true'
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          WFHEAVEN_TO_EMAIL: ${{ secrets.WFHEAVEN_TO_EMAIL }}
+        run: python mailer/send_email.py "$RUNNER_TEMP/data/picks.json" --test
+
+      - name: Summarize test email
+        if: always() && env.TEST_EMAIL == 'true'
+        env:
+          SEND_OUTCOME: ${{ steps.send_test.outcome }}
+        run: |
+          if [ "$SEND_OUTCOME" = "success" ]; then
+            result="sent. Check your inbox."
+          else
+            result="not sent. See the Send test email step."
+          fi
+          printf '## Test email\n\nBuilt from sample jobs. No job source was read.\n\nTest email: %s\n' "$result" >> "$GITHUB_STEP_SUMMARY"
+
+      # ---------------------------------------------------------------
+      # Daily run
+      # ---------------------------------------------------------------
+
       # Restores the newest memory of picked jobs. A cache can't be changed
       # once saved, so each run saves a new one with its own key, and the
       # "seen-jobs-" prefix finds the newest. If none is found, the ranker
       # starts with an empty memory and some jobs may be picked again.
       - name: Restore memory of picked jobs
+        if: env.TEST_EMAIL != 'true'
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/state
@@ -55,36 +108,61 @@ jobs:
       # with the runner when the job ends.
       - name: Collect jobs
         id: collect
+        if: env.TEST_EMAIL != 'true'
         run: python collector/fetch_jobs.py --out "$RUNNER_TEMP/data"
 
-      # --quiet prints counts only: logs of a public repository are public.
-      # The picks file stays in the temporary folder.
+      # --quiet prints counts only. The ranker only reads the memory here.
       - name: Rank jobs
         id: rank
+        if: env.TEST_EMAIL != 'true'
         run: >
           python ranker/rank_jobs.py "$RUNNER_TEMP"/data/jobs-*.json
           --seen "$RUNNER_TEMP/state/seen-jobs.json"
           --out "$RUNNER_TEMP/data/picks.json"
           --quiet
 
+      # Sends an email every day, even with no picks. Fails the run if sending
+      # fails, so GitHub emails the maintainer. The secrets exist only in this
+      # step, and GitHub masks them in the log.
+      - name: Send email
+        id: send
+        if: env.TEST_EMAIL != 'true'
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          WFHEAVEN_TO_EMAIL: ${{ secrets.WFHEAVEN_TO_EMAIL }}
+        run: python mailer/send_email.py "$RUNNER_TEMP/data/picks.json"
+
+      # Runs only after the email was sent. If sending failed, today's picks
+      # aren't remembered, so tomorrow's run tries them again.
+      - name: Remember today's picks
+        id: remember
+        if: env.TEST_EMAIL != 'true'
+        run: >
+          python ranker/seen_jobs.py
+          --seen "$RUNNER_TEMP/state/seen-jobs.json"
+          --picks "$RUNNER_TEMP/data/picks.json"
+
       # Saves only hashes and dates, never job data (ADR 0006).
       - name: Save memory of picked jobs
-        if: always() && steps.rank.outcome == 'success'
+        if: env.TEST_EMAIL != 'true' && steps.remember.outcome == 'success'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/state
           key: seen-jobs-${{ github.run_id }}-${{ github.run_attempt }}
 
-      # Shows counts only, never job details: logs and summaries of a public
-      # repository are public. Fails the run if any source failed or returned
-      # nothing, so GitHub sends an email.
+      # Shows counts only, never job details. Fails the run if any source
+      # failed or returned nothing, so GitHub sends an email.
       - name: Summarize and check sources
-        if: always() && steps.collect.outcome == 'success'
+        if: always() && env.TEST_EMAIL != 'true' && steps.collect.outcome == 'success'
+        env:
+          SEND_OUTCOME: ${{ steps.send.outcome }}
+          REMEMBER_OUTCOME: ${{ steps.remember.outcome }}
         run: |
           python - <<'EOF'
           import json, os, pathlib, sys
 
-          folder = pathlib.Path(os.environ["RUNNER_TEMP"], "data")
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          folder = temp / "data"
           result = json.loads(next(folder.glob("jobs-*.json")).read_text())
 
           lines = ["## Daily collection", "", "| Source | Postings fetched |", "| --- | --- |"]
@@ -105,10 +183,20 @@ jobs:
               lines += ["", "| Ranking | Count |", "| --- | --- |",
                         f"| Picks | {counts['picks']} |",
                         f"| Near misses | {counts['near_misses']} |",
-                        f"| Skipped as already picked | {counts['already_picked']} |",
-                        f"| Picked jobs remembered | {counts['remembered']} |"]
+                        f"| Skipped as already picked | {counts['already_picked']} |"]
+              memory = temp / "state" / "seen-jobs.json"
+              if memory.exists():
+                  remembered = len(json.loads(memory.read_text())["seen"])
+                  lines.append(f"| Picked jobs remembered | {remembered} |")
           else:
               lines += ["", "Ranking didn't finish. See the Rank jobs step."]
+
+          email = {"success": "sent", "failure": "failed"}.get(os.environ["SEND_OUTCOME"], "not sent")
+          lines += ["", f"Email: {email}"]
+          if email != "sent":
+              lines.append("Today's picks weren't remembered, so tomorrow's run tries them again.")
+          elif os.environ["REMEMBER_OUTCOME"] != "success":
+              lines.append("Today's picks were sent but not remembered, so they may be sent again.")
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("\n".join(lines) + "\n")
