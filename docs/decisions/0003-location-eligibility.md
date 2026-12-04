@@ -45,27 +45,47 @@ description and stores:
   `restricted`
 - `timezone_requirement`: the sentence that asks for working hours in some
   timezone, or empty
-- `location_evidence`: the exact sentence or source field the label is based
-  on
+- `location_evidence`: where the label comes from, with the exact sentence or
+  source field in quotes
+
+**Safety principle.** When a sentence mentions location but the rules can't
+read it with confidence, the job is `unclear`, with that sentence as evidence.
+This covers negations (`we cannot hire in`), exceptions (`anywhere except`),
+preferences (`EU candidates preferred`), rules that name no place
+(`countries where we have an entity`), and sentences that disagree with each
+other. The rules never guess that a job passes. A wrong `unclear` costs the
+reader a look at the posting. A wrong pass sends them a job they can't take.
 
 The rules:
 
-1. A restriction written in the description wins over the source field, because
+1. Every sentence of the description is read, not just the first that
+   matches.
+2. Places that are about customers, teams, offices, skills, languages, or
+   timezones are ignored: `our customers in Europe`, `EU-only data
+   regulations`, `US time zones`, `work in English`.
+3. A restriction written in the description wins over the source field, because
    the employer wrote it and it's more specific. Restrictions are phrases such
-   as `must reside in`, `based in`, `eligible to work in`, `authorized to work
-   in`, and `US only`, followed by a known country or region.
-2. If the description names a place the place table doesn't know, the job is
+   as `must reside in`, `based in`, `eligible to work in`, `must be a citizen
+   of`, `remote within`, and `US only`, followed by a known country or region.
+   A list before `only` keeps every place: `Hungary, Japan only`.
+4. If a restriction names a place the place table doesn't know, the job is
    `unclear`.
-3. If the source names countries but the description says `work from
+5. If two restriction sentences name different places, or a restriction meets
+   a `work from anywhere` sentence, the job is `unclear`, with both as
+   evidence.
+6. If the source names countries but the description says `work from
    anywhere`, the job is `unclear`, with both as evidence.
-4. If the source gives no location, a "work from anywhere" sentence makes the
+7. If the source gives no location, a `work from anywhere` sentence makes the
    job `worldwide`. Otherwise it stays `unclear`.
-5. A timezone requirement never decides the scope.
+8. A timezone requirement never decides the scope. Timezone notes are taken
+   out of source fields first, so `Anywhere (UTC)` is `worldwide`.
 
 The ranker then checks each job against the profile's `can_work_from` list. A
 job passes if it's worldwide, or if its allowed places cover every country in
 the list, directly or through a region: Europe, EU, or EMEA cover Hungary, and
-APAC or Asia cover Japan and Taiwan.
+APAC or Asia cover Japan and Taiwan. Sub-regions follow the United Nations
+geoscheme and cover only their own countries: `Southeast Asia` doesn't cover
+Japan.
 
 - Jobs restricted to places that don't cover every country are excluded.
 - A timezone requirement never excludes a job. The email shows it as a
@@ -83,6 +103,10 @@ APAC or Asia cover Japan and Taiwan.
   adds it.
 - Rules miss restrictions worded in ways they don't know. The tests hold real
   phrasings. Each wrong label found in an email should become a new test.
+- The safety principle makes some jobs `unclear` that a person could read.
+  On the 74 jobs of the first live run, one posting was: `US-based
+  contributors are preferred, though highly qualified professionals from
+  other locations will be considered.` That's the intended trade-off.
 - The collector now keeps restricted and unclear jobs in the daily run, so the
   ranker sees them. Himalayas is still asked only for worldwide jobs, so its
   country-limited jobs aren't collected.

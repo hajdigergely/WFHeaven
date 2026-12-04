@@ -86,7 +86,9 @@ def get_json(url: str, params: dict | None = None, retries: int = 1) -> dict | l
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
                 return json.load(response)
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, TimeoutError) as error:
+            if isinstance(error, urllib.error.HTTPError):
+                error.close()  # It holds the open response; close it before retrying.
             if attempt == retries:
                 raise
             time.sleep(5)

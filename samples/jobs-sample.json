@@ -77,7 +77,7 @@
       ],
       "description": "Fictional sample job. Keep our player help center up to date. Japanese and English required. At least one year of experience. You must be based in EMEA or APAC.",
       "timezone_requirement": null,
-      "location_evidence": "You must be based in EMEA or APAC."
+      "location_evidence": "The description says: \"You must be based in EMEA or APAC.\""
     },
     {
       "id": "sample:4",
@@ -161,7 +161,7 @@
       ],
       "description": "Fictional sample job. Maintain our product documentation in Confluence. You must reside in Ruritania.",
       "timezone_requirement": null,
-      "location_evidence": "You must reside in Ruritania."
+      "location_evidence": "The description names a place WFHeaven doesn't know: \"You must reside in Ruritania.\""
     }
   ]
 }

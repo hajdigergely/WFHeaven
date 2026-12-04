@@ -275,10 +275,13 @@ def send_email(api_key: str, sender: str, to: str, subject: str, html_body: str,
             with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
                 return json.load(response).get("id", "")
         except urllib.error.HTTPError as error:
-            try:
-                body = json.loads(error.read().decode("utf-8") or "{}")
-            except ValueError:
-                body = {}
+            # An HTTPError holds the open response. Close it, or Python 3.14
+            # warns that it was left open (ResourceWarning).
+            with error:
+                try:
+                    body = json.loads(error.read().decode("utf-8") or "{}")
+                except ValueError:
+                    body = {}
             reason = f"Resend answered {error.code} {body.get('name', '')}: {body.get('message', '')}".strip()
             if error.code not in RETRY_STATUSES or attempt == retries:
                 raise SendError(redact(reason, [api_key, to])) from None

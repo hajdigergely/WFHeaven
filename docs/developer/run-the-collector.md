@@ -83,7 +83,7 @@ Every job gets four location fields
 | `location_scope` | `worldwide`, `restricted`, or `unclear` |
 | `allowed_locations` | Countries and regions, such as `["EMEA", "APAC"]`, when the scope is `restricted` |
 | `timezone_requirement` | The sentence that asks for certain working hours, or `null` |
-| `location_evidence` | The exact sentence or source field the label is based on |
+| `location_evidence` | Where the label comes from, with the exact sentence or source field in quotes |
 
 First, the source field gives a starting label:
 
@@ -95,20 +95,59 @@ First, the source field gives a starting label:
   `Remote` means `worldwide`. A place means `restricted`. An empty field means
   `unclear`.
 
-A timezone note in a source field is taken out first: `Worldwide (US
-timezones)` is `worldwide`, with `US timezones` as the timezone requirement.
+A timezone note in a source field is taken out first, in brackets or as its
+own comma-separated part: `Worldwide (US timezones)` and `Anywhere (UTC)` are
+`worldwide`, `Americas (EST)` is `restricted` to the Americas, and
+`(CET +/- 3)` alone gives no place, so it's `unclear`. Each note becomes the
+timezone requirement.
 
-Then the description refines it, in this order:
+Then the labeller reads **every sentence** of the description, not just the
+first one that matches.
 
-1. A sentence that limits where you must live or work, such as `Candidates
-   must reside in the United States`, `based in the EU`, `eligible to work in
-   Germany`, or `US only`, makes the job `restricted` to the places it names.
-   It wins over the source field.
-2. Such a sentence naming a place that `collector/places.py` doesn't know makes
-   the job `unclear`.
-3. A source that names countries while the description says `work from
+**Safety principle.** When a sentence talks about where you can work, but
+the rules can't read it with confidence, the job is `unclear`, with that
+sentence as evidence. The rules never guess that a job passes. A sentence is
+uncertain when it has:
+
+- a negation: `We cannot hire in Germany`, `not open to candidates in
+  California`. Sentences about visa sponsorship don't count.
+- an exception: `anywhere except the US`, `worldwide, excluding India`,
+  `outside of the EU`
+- a preference: `Candidates in the EU are preferred`, `We prefer Europe but
+  are open to anywhere`
+- a rule with no place: `countries where we have an entity`, `our supported
+  countries`
+
+The same applies to an exception in a source field, such as `Worldwide except
+US`.
+
+Places that aren't about where you live are ignored: a place after words like
+`customers`, `clients`, `team`, `offices`, `experience`, or `knowledge`
+(`our customers in Europe`), and a place before words like `time zones`,
+`hours`, `data`, `regulations`, `GAAP`, `company`, or a language
+(`EU-only data regulations`, `US time zones`). Languages after a location
+phrase (`work in English`) aren't places either.
+
+The labeller then decides:
+
+1. Any uncertain sentence makes the job `unclear`.
+2. A sentence that limits where you must live or work makes the job
+   `restricted` to the places it names. It wins over the source field.
+   Examples:
+    - `Candidates must reside in the United States`, `you're based in the EU`
+    - `eligible to work in Germany`, `must be a citizen of Canada`
+    - `US only`, `Hungary, Japan only`, `US citizens only`, `US-based
+      candidates`
+    - `remote within the US`, `anywhere in LATAM`
+    - `one of the following countries: US, Canada, UK`
+3. Such a sentence naming a place that `collector/places.py` doesn't know,
+   such as a city or a US state, makes the job `unclear`.
+4. Two restriction sentences naming different places, or a restriction and a
+   `work from anywhere` sentence, make the job `unclear`, with both as
+   evidence.
+5. A source that names countries while the description says `work from
    anywhere` makes the job `unclear`, with both as evidence.
-4. A source with no location and a `work from anywhere` sentence make the job
+6. A source with no location and a `work from anywhere` sentence make the job
    `worldwide`.
 
 The first sentence that asks for working hours in a timezone, such as `At
@@ -116,8 +155,12 @@ least 4 hours overlap with CET` or `UTC-5 to UTC+1`, becomes
 `timezone_requirement`. It never changes the scope.
 
 Known country and region names, with the countries each region covers, are in
-`collector/places.py`. To teach the labeller a new place, add it there and add
-a test.
+`collector/places.py`. Sub-regions follow the United Nations geoscheme, so
+`Southeast Asia` covers Singapore and Vietnam but not Japan, and
+`Western Europe` covers Germany and France but not Hungary. A compass word in
+front of a known name makes a different place (`North Korea`,
+`Northeast Asia`), so it's treated as unknown. To teach the labeller a new
+place, add it there and add a test.
 
 ## The output file
 
@@ -177,7 +220,19 @@ The tests also run automatically on every pull request.
 
 - Remote OK salaries are assumed to be in USD a year.
 - Location rules only recognize the phrasings and places they know. Unusual
-  wording can be labelled wrongly. Each wrong label found should become a test.
+  wording can be labelled wrongly. Each wrong label found should become a test
+  in `tests/test_location_label.py`.
+- The safety principle makes some readable jobs `unclear`. For example,
+  `US-based candidates preferred` is `unclear`, even if the rest of the
+  posting says the job is US-only. These jobs can't be picks, but they may
+  take a place in Worth checking.
+- Cities and states, such as `San Francisco` or `California`, aren't in the
+  place table. A restriction naming one makes the job `unclear`.
+- A list that names a region and then examples, such as `LATAM, including
+  Colombia and Mexico`, keeps only the region.
+- Sub-regions follow the United Nations geoscheme. An employer may mean
+  something wider by `Western Europe`, such as including the UK and Spain.
+- Only the first timezone sentence is kept.
 - Himalayas is asked only for worldwide jobs, so its jobs limited to a list of
   countries aren't collected, even if they cover every country you can work
   from.

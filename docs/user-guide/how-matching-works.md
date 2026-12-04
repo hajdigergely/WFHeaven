@@ -49,9 +49,17 @@ able to work those hours from where you are. The email shows it as a
 
 ### Jobs with an unclear location
 
-Sometimes WFHeaven can't tell where a job can be done from: the posting gives
-no location, names a place WFHeaven doesn't know, or contradicts itself. These
-jobs are never picks. If they match your profile otherwise, up to three appear
+Sometimes WFHeaven can't tell where a job can be done from. The posting may:
+
+- give no location
+- name a place WFHeaven doesn't know, such as a city
+- contradict itself, for example `work from anywhere` in one sentence and
+  `must live in the US` in another
+- use wording WFHeaven can't read safely: `we cannot hire in`, `anywhere
+  except`, or `Europe preferred`
+
+WFHeaven never guesses that such a job is open to you. These jobs are never
+picks. If they match your profile otherwise, up to three appear
 in a **Worth checking** section of the email, with the sentence that made
 the location unclear.
 

@@ -164,6 +164,15 @@ class SendTests(unittest.TestCase):
         self.assertNotIn(TO, message)
         self.assertNotIn(KEY, message)
 
+    def test_error_response_is_closed(self):
+        """Python 3.14 warns (ResourceWarning) about an HTTPError left open."""
+        body = io.BytesIO(b'{"name": "validation_error"}')
+        error = urllib.error.HTTPError(send_email.RESEND_URL, 422, "error", {}, body)
+        with mock.patch("urllib.request.urlopen", side_effect=error):
+            with self.assertRaises(send_email.SendError):
+                send_email.send_email(KEY, "a@b.dev", TO, "s", "h", "t")
+        self.assertTrue(body.closed)
+
     def test_server_error_is_retried_once(self):
         responses = [http_error(503, {"name": "service_unavailable"}), ok_response()]
         with mock.patch("urllib.request.urlopen", side_effect=responses) as urlopen, \

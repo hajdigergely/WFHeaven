@@ -9,8 +9,10 @@ Run from the repository root:
     python -m unittest discover tests
 """
 
+import io
 import json
 import sys
+import urllib.error
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -93,6 +95,17 @@ def remoteok_raw(**overrides):
     }
     raw.update(overrides)
     return raw
+
+
+class GetJsonTests(unittest.TestCase):
+    def test_error_responses_are_closed(self):
+        """Python 3.14 warns (ResourceWarning) about an HTTPError left open."""
+        bodies = [io.BytesIO(b"error"), io.BytesIO(b"error")]
+        errors = [urllib.error.HTTPError("https://example.com", 503, "error", {}, body) for body in bodies]
+        with mock.patch("urllib.request.urlopen", side_effect=errors), mock.patch("time.sleep"):
+            with self.assertRaises(urllib.error.HTTPError):
+                fetch_jobs.get_json("https://example.com")
+        self.assertTrue(all(body.closed for body in bodies))
 
 
 class HimalayasTests(unittest.TestCase):

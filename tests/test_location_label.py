@@ -51,6 +51,42 @@ class PlacesTests(unittest.TestCase):
         self.assertFalse(places.covers(["Europe"], "Japan"))
         self.assertFalse(places.covers(["United States", "Canada"], "Hungary"))
 
+    def test_sub_regions_cover_only_their_countries(self):
+        """H4: "Southeast Asia" isn't all of Asia, "Western Europe" isn't all of Europe."""
+        cases = {
+            "Southeast Asia": ({"Singapore", "Vietnam"}, {"Japan", "Taiwan", "India"}),
+            "South Asia": ({"India", "Sri Lanka"}, {"Japan", "Singapore"}),
+            "East Asia": ({"Japan", "Taiwan", "South Korea"}, {"India", "Vietnam"}),
+            "Central Asia": ({"Kazakhstan"}, {"Japan", "Taiwan"}),
+            "Western Europe": ({"Germany", "France"}, {"Hungary", "Spain"}),
+            "Eastern Europe": ({"Hungary", "Poland"}, {"Germany"}),
+            "Northern Europe": ({"Sweden", "United Kingdom"}, {"Hungary"}),
+            "Southern Europe": ({"Spain", "Italy"}, {"Hungary"}),
+            "Central Europe": ({"Hungary", "Austria"}, {"France"}),
+        }
+        for region, (inside, outside) in cases.items():
+            with self.subTest(region=region):
+                self.assertEqual(places.find_places(f"Open in {region}"), [region])
+                for country in inside:
+                    self.assertTrue(places.covers([region], country), country)
+                for country in outside:
+                    self.assertFalse(places.covers([region], country), country)
+
+    def test_adjectives_name_the_sub_region(self):
+        self.assertEqual(places.find_places("Southeast Asian candidates"), ["Southeast Asia"])
+        self.assertEqual(places.find_places("Western European time"), ["Western Europe"])
+
+    def test_compass_word_makes_an_unknown_place(self):
+        self.assertEqual(places.find_places("North Korea"), [])
+        self.assertEqual(places.find_places("Northeast Asia"), [])
+        self.assertEqual(places.find_places("Northern Ireland"), ["United Kingdom"])
+
+    def test_republic_of_china_is_taiwan(self):
+        """L: Taiwan's official name contains the word China."""
+        self.assertEqual(places.find_places("Republic of China"), ["Taiwan"])
+        self.assertEqual(places.find_places("People's Republic of China"), ["China"])
+        self.assertEqual(places.find_places("Taiwan, ROC"), ["Taiwan"])
+
 
 class RestrictionInDescriptionTests(unittest.TestCase):
     def check(self, description, expected_places):
@@ -79,7 +115,7 @@ class RestrictionInDescriptionTests(unittest.TestCase):
 
     def test_evidence_is_the_exact_sentence(self):
         result = self.check("Great team. Candidates must reside in the United States. Apply now.", ["United States"])
-        self.assertEqual(result.evidence, "Candidates must reside in the United States.")
+        self.assertEqual(result.evidence, 'The description says: "Candidates must reside in the United States."')
 
     def test_company_location_is_not_a_restriction(self):
         for description in (
@@ -97,7 +133,141 @@ class RestrictionInDescriptionTests(unittest.TestCase):
     def test_unknown_place_makes_it_unclear(self):
         result = label("You must reside in Ruritania.")
         self.assertEqual(result.scope, ll.UNCLEAR)
-        self.assertEqual(result.evidence, "You must reside in Ruritania.")
+        self.assertIn('"You must reside in Ruritania."', result.evidence)
+
+
+class SafetyPrincipleTests(unittest.TestCase):
+    """When a sentence mentions location but the rules can't read it with
+    confidence, the job is unclear, with that sentence as evidence."""
+
+    def check_unclear(self, sentences, scope="worldwide", allowed=()):
+        for sentence in sentences:
+            with self.subTest(sentence=sentence):
+                result = label(f"Remote role. {sentence} Apply now.", scope=scope, allowed=allowed)
+                self.assertEqual(result.scope, ll.UNCLEAR)
+                self.assertIn(f'"{sentence}"', result.evidence)
+                self.assertEqual(result.allowed, [])
+
+    def test_negations_never_become_permissions(self):
+        """H1"""
+        self.check_unclear([
+            "We cannot hire in Germany.",
+            "We are unable to hire candidates in India or Brazil.",
+            "Unfortunately we're unable to hire in the UK.",
+            "This role is not open to candidates in California.",
+            "We can't employ people in the EU at this time.",
+            "We do not currently support employees based in Hungary.",
+        ])
+
+    def test_negation_wins_over_a_source_that_lists_the_country(self):
+        self.check_unclear(["We cannot hire in Hungary."], scope="restricted", allowed=["Hungary", "Japan"])
+
+    def test_sponsorship_negation_is_not_about_location(self):
+        self.assertEqual(label("We are not able to sponsor visas.").scope, ll.WORLDWIDE)
+        result = label("You must be authorized to work in the US; we are not able to sponsor visas.")
+        self.assertEqual((result.scope, result.allowed), (ll.RESTRICTED, ["United States"]))
+
+    def test_exceptions_never_become_permissions(self):
+        """H3"""
+        self.check_unclear([
+            "Work from anywhere except the US.",
+            "Remote worldwide, excluding India and China.",
+            "We hire globally, outside of the EU.",
+            "Open to candidates anywhere other than Russia.",
+            "You must live in the US (excluding California).",
+        ])
+
+    def test_exception_in_the_source_field(self):
+        result = label("Write docs.", scope="restricted", allowed=["Worldwide except US"],
+                       evidence='Remote OK location field: "Worldwide except US"')
+        self.assertEqual((result.scope, result.allowed), (ll.UNCLEAR, []))
+        self.assertIn("Worldwide except US", result.evidence)
+
+    def test_preferences_are_unclear(self):
+        """M3"""
+        self.check_unclear([
+            "We prefer candidates in Europe but are open to anywhere.",
+            "Candidates in the EU are preferred.",
+            "US-based contributors are preferred, though highly qualified professionals from other "
+            "locations will be considered.",
+        ])
+
+    def test_location_rule_without_a_place(self):
+        """H2"""
+        self.check_unclear([
+            "We only employ people in countries where we have an entity.",
+            "You must be based in one of our supported countries.",
+        ])
+
+    def test_sentences_that_disagree(self):
+        """M1: every sentence is read, not just the first."""
+        result = label("You must reside in the US. Applicants must be eligible to work in Germany.")
+        self.assertEqual(result.scope, ll.UNCLEAR)
+        self.assertIn('"You must reside in the US."', result.evidence)
+        self.assertIn('"Applicants must be eligible to work in Germany."', result.evidence)
+        result = label("We hire from anywhere. Candidates must reside in the US.")
+        self.assertEqual(result.scope, ll.UNCLEAR)
+
+    def test_sentences_that_agree(self):
+        result = label("You must reside in the US. Candidates must be authorized to work in the United States.")
+        self.assertEqual((result.scope, result.allowed), (ll.RESTRICTED, ["United States"]))
+
+    def test_later_sentence_is_read(self):
+        """M1: a restriction in the fifth sentence still counts."""
+        result = label("We make tools. We are remote. We love docs. We value kindness. US residents only.")
+        self.assertEqual((result.scope, result.allowed), (ll.RESTRICTED, ["United States"]))
+
+
+class MoreRestrictionPhrasingTests(unittest.TestCase):
+    """H2 and M5"""
+
+    def test_phrasings(self):
+        cases = {
+            "This position is remote within the US.": ["United States"],
+            "Fully remote across Europe.": ["Europe"],
+            "US citizens only.": ["United States"],
+            "You must be a citizen of Canada.": ["Canada"],
+            "You must be a resident of the EU.": ["EU"],
+            "Must be a US citizen or permanent resident.": ["United States"],
+            "Open to US-based candidates.": ["United States"],
+            "Candidates must reside in one of the following countries: US, Canada, UK.":
+                ["United States", "Canada", "United Kingdom"],
+            "Hungary, Japan only.": ["Hungary", "Japan"],
+            "Remote (US and Canada only)": ["United States", "Canada"],
+            "Open to US and Canada residents only.": ["United States", "Canada"],
+            "Candidates must be based in Southeast Asia.": ["Southeast Asia"],
+        }
+        for description, expected in cases.items():
+            with self.subTest(description=description):
+                result = label(description)
+                self.assertEqual((result.scope, result.allowed), (ll.RESTRICTED, expected))
+
+    def test_not_open_to_candidates_in(self):
+        self.assertEqual(label("Not open to candidates in Hungary.").scope, ll.UNCLEAR)
+
+
+class OtherTopicsTests(unittest.TestCase):
+    """M2: places that are about customers, teams, skills, or languages."""
+
+    def test_ignored(self):
+        for sentence in (
+            "You must be able to work in English.",
+            "Experience with EU-only data regulations is a must.",
+            "Our customers are in the US and Europe.",
+            "Our team is spread across Europe and Asia.",
+            "Experience in US healthcare is preferred.",
+            "Knowledge of UK GAAP is required.",
+            "We are a US-based company hiring worldwide.",
+        ):
+            with self.subTest(sentence=sentence):
+                self.assertEqual(label(sentence).scope, ll.WORLDWIDE)
+
+    def test_restriction_next_to_another_topic(self):
+        for sentence in ("You must be based in the US to work with our clients in Europe.",
+                         "We are hiring in the US and serve customers in Europe."):
+            with self.subTest(sentence=sentence):
+                result = label(sentence)
+                self.assertEqual((result.scope, result.allowed), (ll.RESTRICTED, ["United States"]))
 
 
 class ContradictionTests(unittest.TestCase):
@@ -156,6 +326,37 @@ class TimezoneTests(unittest.TestCase):
             with self.subTest(sentence=sentence):
                 self.assertIsNone(label(sentence).timezone)
 
+    def test_timezones_never_decide_scope(self):
+        """H5: a place used as a timezone isn't a place to live."""
+        for sentence in ("Remote within US time zones.", "You must be located in a US time zone.",
+                         "Must be based in EST.", "Preferably based in EU time zones."):
+            with self.subTest(sentence=sentence):
+                result = label(sentence)
+                self.assertEqual(result.scope, ll.WORLDWIDE)
+                self.assertIsNotNone(result.timezone)
+
+    def test_source_field_timezone_notes(self):
+        """H5"""
+        cases = {
+            "Anywhere (UTC)": ("Anywhere", "UTC"),
+            "Americas (EST)": ("Americas", "EST"),
+            "(CET +/- 3)": ("", "CET +/- 3"),
+            "Europe, CET": ("Europe", "CET"),
+            "UTC-5 to UTC+3": ("", "UTC-5 to UTC+3"),
+            "Worldwide [GMT+8]": ("Worldwide", "GMT+8"),
+        }
+        for field, expected in cases.items():
+            with self.subTest(field=field):
+                self.assertEqual(ll.split_source_timezone(field), expected)
+
+    def test_source_timezone_note_through_the_collector(self):
+        job = fetch_jobs.remoteok_to_job(remoteok_raw(location="Anywhere (UTC)"))
+        self.assertEqual((job.location_scope, job.timezone_requirement), ("worldwide", "UTC"))
+        job = fetch_jobs.remoteok_to_job(remoteok_raw(location="Americas (EST)"))
+        self.assertEqual((job.location_scope, job.allowed_locations), ("restricted", ["Americas"]))
+        job = fetch_jobs.jobicy_to_job(jobicy_raw(jobGeo="(CET +/- 3)", jobDescription="<p>Write docs.</p>"))
+        self.assertEqual((job.location_scope, job.timezone_requirement), ("unclear", "CET +/- 3"))
+
     def test_source_field_timezone_is_split_off(self):
         self.assertEqual(ll.split_source_timezone("Worldwide (US timezones)"), ("Worldwide", "US timezones"))
         self.assertEqual(ll.split_source_timezone("Anywhere, overlap with CET hours"),
@@ -174,7 +375,7 @@ class CollectorLabelTests(unittest.TestCase):
         raw = himalayas_raw(description="<p>Remote.</p><p>Candidates must reside in the United States.</p>")
         job = fetch_jobs.himalayas_to_job(raw)
         self.assertEqual((job.location_scope, job.allowed_locations), ("restricted", ["United States"]))
-        self.assertEqual(job.location_evidence, "Candidates must reside in the United States.")
+        self.assertIn('"Candidates must reside in the United States."', job.location_evidence)
 
     def test_jobicy_country_list_is_normalized(self):
         job = fetch_jobs.jobicy_to_job(jobicy_raw(jobGeo="Canada, USA"))

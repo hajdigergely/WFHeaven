@@ -53,7 +53,7 @@ Top 1:
 Worth checking: these would be picks, but their location is unclear.
 
 - Documentation Specialist at Example Co (score 13)
-  Location unclear: You must reside in Ruritania.
+  Location unclear: The description names a place WFHeaven doesn't know: "You must reside in Ruritania."
   Apply: https://himalayas.app/companies/example/jobs/documentation-specialist
   Source: Himalayas (https://himalayas.app)
 

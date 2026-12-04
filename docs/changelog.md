@@ -7,6 +7,8 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- Tests run on Python 3.12 and 3.14, and fail if a network response is left
+  open.
 - The daily run collects with `--include-restricted`, so the ranker sees jobs
   limited to some countries and decides with `can_work_from`.
 - Today's picks are remembered only after the daily email is sent. The ranker
@@ -21,6 +23,10 @@ All notable changes are listed here, newest first. The format follows
 - Location labelling with rules (ADR 0003): every job gets a scope, allowed
   countries and regions, a timezone requirement, and the sentence used as
   evidence. Restrictions in the description win over the source's field.
+  Every sentence is read. Negations, exceptions, preferences, and sentences
+  that disagree make a job `unclear`, never a pass.
+- Sub-regions such as Southeast Asia and Western Europe, which cover only
+  their own countries.
 - `can_work_from` in the profile, replacing `worldwide_only`. A job passes if
   it's worldwide or open in every listed country, directly or through a region.
 - Email: a `Location` line and a `Watch out` line for timezone requirements
@@ -53,3 +59,8 @@ All notable changes are listed here, newest first. The format follows
 - Documentation site with architecture overview, decision records, knowledge
   base, privacy draft, and contributing guide.
 - Style, formatting, link, and build checks on every pull request.
+
+### Fixed
+
+- The collector and the mailer close error responses from the network. Python
+  3.14 warned about them, which failed a test.
