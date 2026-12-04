@@ -1,6 +1,6 @@
 # 0006 Remember picked jobs as hashes in the Actions cache
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 
 ## Context
