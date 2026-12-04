@@ -10,7 +10,7 @@ Run it from the repository root:
 
 See docs/developer/rank-jobs.md for how scoring works and how to edit the
 profile. The design choices are in ADR 0005.
-Uses only Python's standard library, so there is nothing to install.
+Needs PyYAML to read the profile: pip install -r requirements.txt
 
 The profile is data and ranking is a separate function, so one profile can
 later become many: load each profile with load_profile() and pass it to
@@ -27,8 +27,11 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+import yaml
+
 DEFAULT_PROFILE = Path("profiles/gergely.yaml")
 DEFAULT_LIMIT = 10
+DEFAULT_NEAR_MISSES = 5
 
 LEVEL_BOOST = 2  # Points for each boost_levels word found.
 NO_SALARY_PENALTY = 3  # Points taken off when a job shows no usable salary.
@@ -75,50 +78,12 @@ class ProfileError(ValueError):
     """The profile file can't be read. The message names the line."""
 
 
-def _scalar(text: str) -> str | int | float | bool:
-    text = text.strip().strip("\"'")
-    if text.lower() in {"true", "false"}:
-        return text.lower() == "true"
-    for kind in (int, float):
-        try:
-            return kind(text)
-        except ValueError:
-            pass
-    return text
-
-
-def parse_simple_yaml(text: str) -> dict:
-    """Read the small part of YAML that profile files use.
-
-    Supported: comments, `key: value`, inline lists `key: [a, b]`, and one level
-    of nested `name: number` pairs indented under a `key:` line. Anything else
-    raises ProfileError, so a typo never passes silently.
-    """
-    data: dict = {}
-    section: str | None = None
-    for number, raw_line in enumerate(text.splitlines(), start=1):
-        line = raw_line.split("#", 1)[0].rstrip()
-        if not line.strip():
-            continue
-        indented = line[0] in " \t"
-        key, colon, value = line.strip().partition(":")
-        key, value = key.strip(), value.strip()
-        if not colon or not key:
-            raise ProfileError(f"line {number}: expected `name: value`, got {raw_line.strip()!r}")
-        if indented:
-            if section is None:
-                raise ProfileError(f"line {number}: indented line without a section above it")
-            data[section][key.lower()] = _scalar(value)
-        elif value == "":
-            section = key
-            data[key] = {}
-        elif value.startswith("[") and value.endswith("]"):
-            section = None
-            data[key] = [_scalar(item) for item in value[1:-1].split(",") if item.strip()]
-        else:
-            section = None
-            data[key] = _scalar(value)
-    return data
+def _check_text(name: str, phrases) -> None:
+    """Every phrase must be text. YAML reads some bare words, such as `no` or
+    `on`, as true or false, and numbers as numbers."""
+    for phrase in phrases:
+        if not isinstance(phrase, str):
+            raise ProfileError(f"{name}: {phrase!r} isn't text; put it in quotes")
 
 
 def profile_from_dict(data: dict) -> Profile:
@@ -137,11 +102,13 @@ def profile_from_dict(data: dict) -> Profile:
                 isinstance(w, (int, float)) and not isinstance(w, bool) for w in value.values()
             ):
                 raise ProfileError(f"{name}: every entry must be `phrase: number`")
+            _check_text(name, value.keys())
             values[name] = {phrase.lower(): float(w) for phrase, w in value.items()}
         elif name in LIST_FIELDS:
             if not isinstance(value, list):
                 raise ProfileError(f"{name}: must be a list like [a, b]")
-            values[name] = [str(item).lower() for item in value]
+            _check_text(name, value)
+            values[name] = [item.lower() for item in value]
         elif name in NUMBER_FIELDS:
             if not isinstance(value, (int, float)) or isinstance(value, bool):
                 raise ProfileError(f"{name}: must be a number")
@@ -154,8 +121,14 @@ def profile_from_dict(data: dict) -> Profile:
 
 
 def load_profile(path: Path) -> Profile:
+    """Read a profile file. Raises ProfileError naming the file and the problem."""
     try:
-        return profile_from_dict(parse_simple_yaml(path.read_text(encoding="utf-8")))
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            raise ProfileError("the file must contain `name: value` lines")
+        return profile_from_dict(data)
+    except yaml.YAMLError as error:
+        raise ProfileError(f"{path}: not valid YAML: {error}") from None
     except ProfileError as error:
         raise ProfileError(f"{path}: {error}") from None
 
@@ -340,14 +313,16 @@ def assess(job: dict, profile: Profile) -> Assessment:
     if result.salary_usd_per_year is not None and result.salary_usd_per_year < profile.min_salary_usd_per_year:
         return exclude("salary too low")
 
-    result.matched_titles = {p: profile.target_titles[p] for p in found(profile.target_titles, title)}
-    if not result.matched_titles:
-        return exclude("no target title")
-
     result.matched_skills = {p: profile.skills[p] for p in found(profile.skills, description)}
     result.matched_languages = {
         p: profile.languages[p] for p in found(profile.languages, f"{title}\n{description}")
     }
+    result.matched_titles = {p: profile.target_titles[p] for p in found(profile.target_titles, title)}
+    if not result.matched_titles:
+        # Kept for near_misses(): its skills and languages are already known.
+        result.score = sum(result.matched_skills.values()) + sum(result.matched_languages.values())
+        return exclude("no target title")
+
     result.score = (
         max(result.matched_titles.values())  # Best title phrase only; see docs.
         + sum(result.matched_skills.values())
@@ -373,6 +348,21 @@ def rank_jobs(jobs: list[dict], profile: Profile, limit: int = DEFAULT_LIMIT):
     return candidates[:limit], assessments
 
 
+def near_misses(jobs: list[dict], assessments: list[Assessment], limit: int = DEFAULT_NEAR_MISSES):
+    """Jobs that matched skills or languages but no target title.
+
+    These passed every other rule, so their titles are candidates to add to
+    target_titles. Their score is skills plus languages only. Returns
+    (job, assessment) pairs, highest score first.
+    """
+    misses = [
+        (job, a) for job, a in zip(jobs, assessments)
+        if a.excluded == "no target title" and a.score > 0
+    ]
+    misses.sort(key=lambda pair: pair[1].score, reverse=True)
+    return misses[:limit]
+
+
 # ---------------------------------------------------------------------------
 # Command line
 # ---------------------------------------------------------------------------
@@ -380,6 +370,25 @@ def rank_jobs(jobs: list[dict], profile: Profile, limit: int = DEFAULT_LIMIT):
 
 def _weights(matches: dict[str, float]) -> str:
     return ", ".join(f"{p} ({w:g})" for p, w in matches.items())
+
+
+def _credit(job: dict, credits: dict) -> str:
+    credit = credits.get(job.get("source"), {"name": job.get("source"), "url": ""})
+    return f"{credit['name']} ({credit['url']})"
+
+
+def describe_near_miss(job: dict, a: Assessment, credits: dict) -> str:
+    parts = []
+    if a.matched_skills:
+        parts.append(f"skills: {_weights(a.matched_skills)}")
+    if a.matched_languages:
+        parts.append(f"languages: {_weights(a.matched_languages)}")
+    return "\n".join([
+        f"- {job.get('title')} at {job.get('company')} (score {a.score:g})",
+        f"  Matched {'; '.join(parts)}",
+        f"  Apply: {job.get('apply_url')}",
+        f"  Source: {_credit(job, credits)}",
+    ])
 
 
 def describe_pick(rank: int, job: dict, a: Assessment, credits: dict) -> str:
@@ -395,14 +404,13 @@ def describe_pick(rank: int, job: dict, a: Assessment, credits: dict) -> str:
         if a.salary_usd_per_year is not None
         else f"not usable (-{NO_SALARY_PENALTY})"
     )
-    credit = credits.get(job.get("source"), {"name": job.get("source"), "url": ""})
     return "\n".join([
         f"{rank}. {job.get('title')} at {job.get('company')} (score {a.score:g})",
         f"   Matched {'; '.join(parts)}",
         f"   Experience: {a.experience}",
         f"   Salary: {salary}",
         f"   Apply: {job.get('apply_url')}",
-        f"   Source: {credit['name']} ({credit['url']})",
+        f"   Source: {_credit(job, credits)}",
     ])
 
 
@@ -411,6 +419,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("jobs_file", type=Path, help="a job file written by the collector")
     parser.add_argument("--profile", type=Path, default=DEFAULT_PROFILE, help=f"profile file (default: {DEFAULT_PROFILE})")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help=f"how many picks to keep (default: {DEFAULT_LIMIT})")
+    parser.add_argument("--near-misses", type=int, default=DEFAULT_NEAR_MISSES, help=f"how many near misses to show (default: {DEFAULT_NEAR_MISSES})")
     parser.add_argument("--out", type=Path, help="also save the picks to this JSON file")
     args = parser.parse_args(argv)
 
@@ -431,6 +440,13 @@ def main(argv: list[str] | None = None) -> int:
     for rank, (job, a) in enumerate(picks, start=1):
         print(describe_pick(rank, job, a, credits) + "\n")
 
+    misses = near_misses(jobs, assessments, args.near_misses)
+    if misses:
+        print("Near misses: no target title, but matched skills or languages.")
+        print("Add a title to target_titles if it's a job you want.\n")
+        for job, a in misses:
+            print(describe_near_miss(job, a, credits) + "\n")
+
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(
@@ -441,6 +457,7 @@ def main(argv: list[str] | None = None) -> int:
                     "credits": credits,
                     "excluded": dict(reasons),
                     "picks": [{"job": job, "assessment": asdict(a)} for job, a in picks],
+                    "near_misses": [{"job": job, "assessment": asdict(a)} for job, a in misses],
                 },
                 indent=2,
                 ensure_ascii=False,

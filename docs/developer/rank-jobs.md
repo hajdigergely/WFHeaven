@@ -5,6 +5,18 @@ removes the jobs that break your profile's rules, scores the rest, and shows
 the best 10. It uses fixed rules and no AI
 ([ADR 0005](../decisions/0005-rank-before-location-labelling.md)).
 
+## Before you start
+
+The ranker reads the profile with [PyYAML](https://pyyaml.org). Install it
+once, from the root of the repository:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+To keep it separate from your other Python projects, install it in the same
+virtual environment you use for the docs (see the README).
+
 ## Run it
 
 You need a job file first. Running the collector reads Himalayas, which
@@ -16,7 +28,8 @@ From the root of the repository, run:
 python3 ranker/rank_jobs.py data/jobs-2026-12-04.json
 ```
 
-The ranker prints how many jobs each rule removed, and then the picks:
+The ranker prints how many jobs each rule removed, the picks, and then up to
+five near misses:
 
 ```text
 Read 73 jobs. Excluded 72:
@@ -33,13 +46,22 @@ Top 1:
    Salary: about USD 55,000 a year
    Apply: https://himalayas.app/companies/example/jobs/kb-specialist
    Source: Himalayas (https://himalayas.app)
+
+Near misses: no target title, but matched skills or languages.
+Add a title to target_titles if it's a job you want.
+
+- Support Content Specialist at Example Co (score 8)
+  Matched skills: kcs (4), confluence (4)
+  Apply: https://himalayas.app/companies/example/jobs/support-content
+  Source: Himalayas (https://himalayas.app)
 ```
 
 | Option | Default | What it does |
 | --- | --- | --- |
 | `--profile` | `profiles/gergely.yaml` | Profile file to rank against |
 | `--limit` | `10` | How many picks to keep |
-| `--out` | none | Also save the picks and the reasons to a JSON file |
+| `--near-misses` | `5` | How many near misses to show |
+| `--out` | none | Also save the picks, near misses, and reasons to a JSON file |
 
 Save picks inside `data/`, which isn't committed. Job details must never be
 published (see [Job sources](../sources.md)).
@@ -62,7 +84,27 @@ a job fails removes it, and that rule's name is the reason the ranker counts.
 7. **`no target title`:** the title contains none of the `target_titles`.
 
 The last rule means a job is never picked for its description alone. Without
-it, any job that mentions Jira would fill the list.
+it, any job that mentions Jira would fill the list. To catch good jobs with
+titles you didn't think of, the ranker lists near misses.
+
+### Seniority words
+
+`exclude_seniority` lists words that mark a senior role in a job title. It
+doesn't include `staff`. In engineering, "Staff Engineer" is a senior role, but
+those jobs are already removed by `engineer` in `exclude_titles`. In writing
+and editorial work, "Staff Writer" is a regular role at any level, so `staff`
+would remove jobs you want. The list keeps `lead`: a "Team Lead" or "Content
+Lead" role manages other people.
+
+## Near misses
+
+A near miss is a job that passed every rule except the last one: it matched
+skills or languages, but its title contains no `target_titles` phrase. Jobs
+removed by any other rule are never near misses.
+
+The ranker shows up to five, highest score first. Their score is the skills
+plus the languages they matched. If a near miss looks like a job you want, add
+its title, or the key words in it, to `target_titles`.
 
 ## How a job is scored
 
@@ -141,16 +183,15 @@ preferences you're happy for anyone to read in it.
 - **Include jobs limited to some countries.** Set `worldwide_only` to `false`.
   The collector must also keep them: run it with `--include-restricted`.
 
-The ranker reads only part of YAML. Use the same layout as the existing file:
+The file is YAML. Keep the same layout as the existing file: weighted
+phrases as indented `phrase: number` lines, lists in square brackets, and
+comments after `#`.
 
-- `name: value` on one line
-- lists in square brackets on one line: `[a, b, c]`
-- weighted phrases as indented `phrase: number` lines under a section name
-- comments start with `#`
+YAML reads some bare words as true or false, such as `no`, `yes`, `on`, and
+`off`. To use one of them as a phrase, put it in quotes: `['no', sales]`.
 
-If the file has a mistake, the ranker stops and names the line or field. Any
-field it doesn't know is an error, so a misspelled field can't be silently
-ignored.
+If the file has a mistake, the ranker stops and says what's wrong. Any field
+it doesn't know is an error, so a misspelled field can't be silently ignored.
 
 ## Use it from code
 
@@ -169,9 +210,12 @@ picks, assessments = rank_jobs(jobs, profile, limit=10)
 ```
 
 `picks` holds the best jobs with their scores and reasons. `assessments` holds
-the decision for every job, including why each removed job was removed.
+the decision for every job, including why each removed job was removed. To
+get the near misses, call `near_misses(jobs, assessments)`.
 
 ## Run the tests
+
+The tests need PyYAML too (see [Before you start](#before-you-start)):
 
 ```bash
 python3 -m unittest discover tests

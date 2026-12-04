@@ -30,8 +30,9 @@ writing and knowledge management. The documentation matters as much as the code.
 ```bash
 markdownlint-cli2 "**/*.md"
 vale sync && vale --minAlertLevel=error docs
-lychee --no-progress "./**/*.md"
+lychee --no-progress --exclude 127.0.0.1 "./**/*.md"
 mkdocs build --strict
+python3 -m pip install -r requirements.txt   # once, for the tests
 python3 -m unittest discover tests
 ```
 
@@ -64,7 +65,8 @@ Read `docs/sources.md` before touching the collector. In short:
 ## Code
 
 - `collector/fetch_jobs.py`: fetches, normalizes, filters, and saves jobs to
-  `data/jobs-YYYY-MM-DD.json`. Standard library only.
+  `data/jobs-YYYY-MM-DD.json`. Standard library only: the daily workflow
+  installs nothing.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
 - `.github/workflows/collect.yml`: runs the collector daily at 10:37 UTC as a
@@ -72,8 +74,11 @@ Read `docs/sources.md` before touching the collector. In short:
   to test it, because each run reads Himalayas.
 - `ranker/rank_jobs.py`: rule-based ranker, no AI (ADR 0005). Reads a job file
   and a profile, removes jobs that break the rules, scores the rest, and shows
-  the top 10 with reasons. Standard library only, including its small YAML
-  reader. Keep the profile as data and ranking as a separate function.
+  the top 10 with reasons, plus up to 5 near misses. Reads the profile with
+  PyYAML. Keep the profile as data and ranking as a separate function.
+- `requirements.txt`: the code's packages (PyYAML only). Add a package only
+  when the standard library can't do the job well, explain why in the pull
+  request, and install it in every workflow that needs it.
 - `profiles/gergely.yaml`: the profile. The repository is public, so it holds
   non-sensitive preferences only.
 - `tests/test_rank_jobs.py`: ranker tests, including experience parsing.

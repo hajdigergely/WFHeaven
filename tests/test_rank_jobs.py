@@ -71,20 +71,40 @@ class ProfileFileTests(unittest.TestCase):
         self.assertIn("micro1", profile.exclude_companies)
         self.assertEqual(profile.experience_years + profile.experience_leeway, 4)
         self.assertTrue(profile.worldwide_only)
+        self.assertNotIn("staff", profile.exclude_seniority)  # See rank-jobs.md.
+        self.assertIn("lead", profile.exclude_seniority)
 
-    def test_sections_lists_and_comments(self):
-        data = rank_jobs.parse_simple_yaml(
-            "# a comment\n"
-            "target_titles:    # strongest\n"
+    def load(self, text):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "profile.yaml")
+            path.write_text(text)
+            return rank_jobs.load_profile(path)
+
+    def test_phrases_are_lowercased(self):
+        profile = self.load(
+            "target_titles:\n"
             "  Technical Writer: 10\n"
-            "exclude_titles: [engineer, sales]   # inline\n"
-            "experience_years: 3\n"
+            "exclude_titles: [Engineer, sales]\n"
             "worldwide_only: false\n"
         )
-        self.assertEqual(data["target_titles"], {"technical writer": 10})
-        self.assertEqual(data["exclude_titles"], ["engineer", "sales"])
-        self.assertEqual(data["experience_years"], 3)
-        self.assertIs(data["worldwide_only"], False)
+        self.assertEqual(profile.target_titles, {"technical writer": 10})
+        self.assertEqual(profile.exclude_titles, ["engineer", "sales"])
+        self.assertIs(profile.worldwide_only, False)
+
+    def test_bare_yes_or_no_must_be_quoted(self):
+        # YAML reads a bare `no` as false, which would never match a job.
+        with self.assertRaisesRegex(ProfileError, "put it in quotes"):
+            self.load("target_titles:\n  writer: 10\nexclude_titles: [no, sales]\n")
+        profile = self.load("target_titles:\n  writer: 10\nexclude_titles: ['no', sales]\n")
+        self.assertEqual(profile.exclude_titles, ["no", "sales"])
+
+    def test_invalid_yaml_is_an_error(self):
+        with self.assertRaisesRegex(ProfileError, "not valid YAML"):
+            self.load("target_titles:\n  writer: 10\n exclude_titles: [a\n")
+
+    def test_empty_file_is_an_error(self):
+        with self.assertRaises(ProfileError):
+            self.load("# nothing here\n")
 
     def test_unknown_field_is_an_error(self):
         with self.assertRaises(ProfileError):
@@ -94,9 +114,9 @@ class ProfileFileTests(unittest.TestCase):
         with self.assertRaises(ProfileError):
             rank_jobs.profile_from_dict({"target_titles": {"writer": "high"}})
 
-    def test_line_without_colon_is_an_error(self):
-        with self.assertRaisesRegex(ProfileError, "line 2"):
-            rank_jobs.parse_simple_yaml("target_titles:\n  technical writer 10\n")
+    def test_target_titles_are_required(self):
+        with self.assertRaises(ProfileError):
+            rank_jobs.profile_from_dict({"skills": {"jira": 3}})
 
 
 class PhraseMatchingTests(unittest.TestCase):
@@ -289,13 +309,49 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual([job["id"] for job, _ in picks], ["nosalary", "new", "old"])
 
 
+class NearMissTests(unittest.TestCase):
+    profile = make_profile()
+
+    def test_skills_without_target_title_are_near_misses(self):
+        jobs = [
+            make_job(id="pick"),
+            make_job(id="kcs", title="Support Content Specialist", description="KCS and Confluence."),
+            make_job(id="japanese", title="Customer Success Associate", description="Japanese required."),
+            make_job(id="nothing", title="Customer Success Rep", description="Phones."),
+        ]
+        _, assessments = rank(jobs, self.profile)
+        misses = rank_jobs.near_misses(jobs, assessments)
+        self.assertEqual([job["id"] for job, _ in misses], ["kcs", "japanese"])
+        self.assertEqual(misses[0][1].score, 8)
+        self.assertEqual(misses[0][1].matched_skills, {"kcs": 4, "confluence": 4})
+
+    def test_jobs_removed_by_other_rules_are_not_near_misses(self):
+        jobs = [make_job(title="Senior Support Specialist", description="KCS and Confluence.")]
+        _, assessments = rank(jobs, self.profile)
+        self.assertEqual(rank_jobs.near_misses(jobs, assessments), [])
+
+    def test_near_misses_are_limited(self):
+        jobs = [
+            make_job(id=str(n), title="Support Specialist", description="KCS. " + "Confluence. " * (n % 2))
+            for n in range(8)
+        ]
+        _, assessments = rank(jobs, self.profile)
+        misses = rank_jobs.near_misses(jobs, assessments, limit=5)
+        self.assertEqual(len(misses), 5)
+        self.assertEqual(misses[0][1].score, 8)
+
+
 class CommandLineTests(unittest.TestCase):
     def test_prints_picks_with_credit_and_saves_file(self):
         with tempfile.TemporaryDirectory() as folder:
             jobs_file = Path(folder, "jobs.json")
             jobs_file.write_text(json.dumps({
                 "credits": {"himalayas": {"name": "Himalayas", "url": "https://himalayas.app"}},
-                "jobs": [make_job(), make_job(id="x", title="Sales Lead")],
+                "jobs": [
+                    make_job(),
+                    make_job(id="x", title="Sales Lead"),
+                    make_job(id="y", title="Support Specialist", description="We use KCS."),
+                ],
             }))
             out = Path(folder, "picks.json")
             output = StringIO()
@@ -304,9 +360,11 @@ class CommandLineTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn("1. Technical Writer at Example Co", output.getvalue())
             self.assertIn("Source: Himalayas (https://himalayas.app)", output.getvalue())
+            self.assertIn("- Support Specialist at Example Co (score 4)", output.getvalue())
             saved = json.loads(out.read_text())
             self.assertEqual(len(saved["picks"]), 1)
-            self.assertEqual(saved["excluded"], {"senior title": 1})
+            self.assertEqual(saved["excluded"], {"senior title": 1, "no target title": 1})
+            self.assertEqual([m["job"]["id"] for m in saved["near_misses"]], ["y"])
 
 
 if __name__ == "__main__":

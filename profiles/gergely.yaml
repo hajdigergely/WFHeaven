@@ -38,7 +38,7 @@ languages:                # bonus if the job asks for them
   dutch: 1
 
 exclude_titles: [engineer, developer, surgeon, physician, nurse, sales, recruiter, scientist]
-exclude_seniority: [senior, lead, principal, staff, head of, director, vp]
+exclude_seniority: [senior, lead, principal, head of, director, vp]
 boost_levels: [junior, associate, entry-level, mid-level]   # +2 each
 exclude_companies: [micro1, alignerr]
 

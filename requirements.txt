@@ -1,0 +1,3 @@
+# Python packages the code needs. The docs site has its own list:
+# requirements-docs.txt.
+PyYAML>=6.0,<7

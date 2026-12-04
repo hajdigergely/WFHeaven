@@ -38,8 +38,8 @@ Build a rule-based ranker now, before location labelling. It uses no AI.
 - Ranking is a separate function that takes jobs and a profile. Supporting
   many profiles in Milestone 2 means loading more profile files, not changing
   the ranker.
-- The ranker reads the profile with its own small YAML reader, so it stays
-  within the standard library like the collector.
+- The ranker reads the profile with PyYAML, listed in `requirements.txt`.
+  The collector still uses only the standard library.
 - Until ADR 0003 is built, `worldwide_only` relies on the sources' own location
   fields.
 
@@ -53,10 +53,11 @@ How scores are calculated is described in
 - Every pick lists the keywords it matched and the experience it found, so a
   wrong pick can be traced to a rule.
 - Rules only find the words they're given. A good job described in other words
-  is missed until someone adds the words to the profile.
-- The YAML reader understands only the layout the profile file uses. If
-  profiles need more of YAML, the project must add a YAML library and drop the
-  standard-library-only rule for the ranker.
+  is missed until someone adds the words to the profile. The ranker lists
+  near misses, jobs that matched skills but no target title, to help spot them.
+- The code now has one dependency. Contributors and the tests workflow must
+  install `requirements.txt` before running the tests. A well-tested library
+  reads YAML more reliably than a hand-written reader.
 - Location labelling (ADR 0003) is still planned and comes next. It matters
   more once ranking works, because Jobicy contributed no worldwide jobs and
   restricted jobs need reliable labels before they can be sent.
