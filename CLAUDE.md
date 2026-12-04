@@ -22,6 +22,9 @@ writing and knowledge management. The documentation matters as much as the code.
 - Explain changes in plain language in the pull request description. Gergely
   is learning; he must be able to explain every page and decision in an
   interview.
+- End every pull request description with a short paragraph headed
+  `TL;DR: coding / architecture` that sums up the code changes and the design
+  changes in two or three sentences.
 - Every code change comes with its documentation in the same pull request.
 - Record significant decisions as a new ADR in `docs/decisions/`.
 
@@ -65,13 +68,14 @@ Read `docs/sources.md` before touching the collector. In short:
 ## Code
 
 - `collector/fetch_jobs.py`: fetches, normalizes, filters, and saves jobs to
-  `data/jobs-YYYY-MM-DD.json`. Standard library only: the daily workflow
-  installs nothing.
+  `data/jobs-YYYY-MM-DD.json`. Standard library only.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
-- `.github/workflows/collect.yml`: runs the collector daily at 10:37 UTC as a
-  health check. It doesn't keep the job file (ADR 0004). Don't start it by hand
-  to test it, because each run reads Himalayas.
+- `.github/workflows/collect.yml`: runs the collector and the ranker daily at
+  10:37 UTC. It doesn't keep the job file (ADR 0004). It keeps only SHA-256
+  hashes of picked job IDs in the Actions cache (ADR 0006). The log and summary
+  must show counts only, so the ranker runs with `--quiet`. Don't start it by
+  hand to test it, because each run reads Himalayas.
 - `ranker/rank_jobs.py`: rule-based ranker, no AI (ADR 0005). Reads a job file
   and a profile, removes jobs that break the rules, scores the rest, and shows
   the top 10 with reasons, plus up to 5 near misses. Reads the profile with
@@ -81,14 +85,18 @@ Read `docs/sources.md` before touching the collector. In short:
   request, and install it in every workflow that needs it.
 - `profiles/gergely.yaml`: the profile. The repository is public, so it holds
   non-sensitive preferences only.
+- `ranker/seen_jobs.py`: memory of picked jobs. Stores hashes and dates only,
+  never job data, and drops hashes after 60 days.
 - `tests/test_rank_jobs.py`: ranker tests, including experience parsing.
+- `tests/test_seen_jobs.py`: memory tests, including that no job data is
+  stored and `--quiet` prints no job details.
 - `data/` is not committed.
 
 ## Next steps
 
 1. Location labelling beyond the sources' own fields (ADR 0003). Start with a
    hand-labelled test set of real postings.
-2. Choose where collected jobs are stored (a new ADR). The email step needs
-   this to avoid sending the same job twice.
-3. A daily email with the top picks (Milestone 1). Rule-based ranking is built
-   (ADR 0005); tune the profile as real picks come in.
+2. A daily email with the top picks (Milestone 1). Ranking (ADR 0005) and the
+   memory of picked jobs (ADR 0006) are built; tune the profile as real picks
+   come in. If profiles become private, the memory needs a keyed hash or
+   private storage.

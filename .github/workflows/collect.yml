@@ -1,8 +1,9 @@
 name: Daily collection
 
-# Runs the collector once a day to check that every job source still works.
-# The job file isn't kept anywhere. See ADR 0004:
-# docs/decisions/0004-daily-collection-without-storage.md
+# Runs the collector and the ranker once a day. Checks that every job source
+# still works, and remembers which jobs were picked so no pick repeats.
+# The job file isn't kept anywhere (ADR 0004). Only SHA-256 hashes of picked
+# job IDs are kept, in the Actions cache (ADR 0006).
 
 on:
   schedule:
@@ -35,15 +36,50 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The ranker reads the profile with PyYAML.
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      # Restores the newest memory of picked jobs. A cache can't be changed
+      # once saved, so each run saves a new one with its own key, and the
+      # "seen-jobs-" prefix finds the newest. If none is found, the ranker
+      # starts with an empty memory and some jobs may be picked again.
+      - name: Restore memory of picked jobs
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/state
+          key: seen-jobs-${{ github.run_id }}
+          restore-keys: seen-jobs-
+
       # The file goes to the runner's temporary folder, which is deleted
       # with the runner when the job ends.
       - name: Collect jobs
+        id: collect
         run: python collector/fetch_jobs.py --out "$RUNNER_TEMP/data"
+
+      # --quiet prints counts only: logs of a public repository are public.
+      # The picks file stays in the temporary folder.
+      - name: Rank jobs
+        id: rank
+        run: >
+          python ranker/rank_jobs.py "$RUNNER_TEMP"/data/jobs-*.json
+          --seen "$RUNNER_TEMP/state/seen-jobs.json"
+          --out "$RUNNER_TEMP/data/picks.json"
+          --quiet
+
+      # Saves only hashes and dates, never job data (ADR 0006).
+      - name: Save memory of picked jobs
+        if: always() && steps.rank.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/state
+          key: seen-jobs-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Shows counts only, never job details: logs and summaries of a public
       # repository are public. Fails the run if any source failed or returned
       # nothing, so GitHub sends an email.
       - name: Summarize and check sources
+        if: always() && steps.collect.outcome == 'success'
         run: |
           python - <<'EOF'
           import json, os, pathlib, sys
@@ -62,6 +98,17 @@ jobs:
           if problems:
               lines += ["", "Problem with: " + ", ".join(problems) + ". See the knowledge base article "
                         "[A job source returns no jobs](https://hajdigergely.github.io/WFHeaven/kb/source-returns-no-jobs/)."]
+
+          picks_file = folder / "picks.json"
+          if picks_file.exists():
+              counts = json.loads(picks_file.read_text())["counts"]
+              lines += ["", "| Ranking | Count |", "| --- | --- |",
+                        f"| Picks | {counts['picks']} |",
+                        f"| Near misses | {counts['near_misses']} |",
+                        f"| Skipped as already picked | {counts['already_picked']} |",
+                        f"| Picked jobs remembered | {counts['remembered']} |"]
+          else:
+              lines += ["", "Ranking didn't finish. See the Rank jobs step."]
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("\n".join(lines) + "\n")
