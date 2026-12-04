@@ -3,8 +3,9 @@
 WFHeaven sends job seekers a short daily list of remote jobs that match
 their CV and where they can actually work from.
 
-> **Status:** planning. Nothing is built yet. This repository starts with the
-> documentation, and the code follows. See the [roadmap](docs/roadmap.md).
+> **Status:** a single-user version runs every day for one profile. Accounts,
+> CV upload, and email for other people are planned. See the
+> [roadmap](docs/roadmap.md).
 
 ## Why this exists
 
@@ -13,15 +14,33 @@ limited to one country or region. WFHeaven reads each posting, decides
 where the job can really be done from, and only sends jobs that fit both the
 person's CV and their location.
 
-## How it works
+## What runs today
 
-1. You upload your CV and confirm the profile WFHeaven builds from it.
-2. You choose where you want to work from and the kinds of roles you want.
-3. Every morning, WFHeaven collects new postings from public job feeds.
-4. It ranks them against your profile and emails you the best 10 to 15, with
-   one line on why each job fits.
+Once a day, a GitHub Actions workflow:
 
-Read [How matching works](docs/user-guide/how-matching-works.md) for details.
+1. **Collects** new postings from three public job feeds: Himalayas, Jobicy,
+   and Remote OK.
+2. **Labels locations.** Rules read each posting's location field and
+   description and decide whether the job is open worldwide, limited to some
+   countries or regions, or unclear.
+3. **Ranks** the jobs against one profile file, with fixed rules and no AI.
+4. **Emails the top 10**, each with why it fits, where it's open, and any
+   timezone requirement. Up to three jobs with an unclear location are listed
+   as worth checking.
+5. **Remembers the picks**, as hashes only, so no job is sent twice.
+
+The profile is a file in this repository, `profiles/gergely.yaml`, and the
+email goes to one address.
+
+## What's planned
+
+- Upload a CV and get an editable profile drafted from it.
+- Choose where you can work from, role types, and minimum salary in the
+  service itself.
+- Sign-up, unsubscribe, and email for more than one person.
+
+Read [How matching works](docs/user-guide/how-matching-works.md) for details,
+and the [roadmap](docs/roadmap.md) for what comes next.
 
 ## Documentation
 

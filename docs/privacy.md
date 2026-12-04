@@ -1,13 +1,34 @@
 # Privacy
 
 !!! warning "Draft"
-    This is a working draft written before anything is built. It is not legal
-    advice and must be reviewed before WFHeaven accepts real users.
+    This is a working draft. It is not legal advice and must be reviewed
+    before WFHeaven accepts real users.
 
-WFHeaven handles CVs, which contain personal data. Because it's run from
+With CV upload, WFHeaven handles CVs, which contain personal data. Because it's run from
 the EU, the General Data Protection Regulation (GDPR) applies.
 
-## What's stored
+## Today: the single-user version
+
+Today WFHeaven serves one person and stores no CV.
+
+| Data | Where | How long |
+| --- | --- | --- |
+| Profile: target titles, skills, languages, countries | `profiles/gergely.yaml`, in the public repository. Non-sensitive preferences only. | Until changed |
+| Email address | A GitHub repository secret, `WFHEAVEN_TO_EMAIL`. Never printed in logs or summaries. | Until changed |
+| The day's jobs | A file on the GitHub runner ([ADR 0004](decisions/0004-daily-collection-without-storage.md)) | Deleted when the run ends |
+| Picked jobs, as SHA-256 hashes of their IDs, with the date | GitHub Actions cache ([ADR 0006](decisions/0006-remember-picks-in-actions-cache.md)) | 60 days |
+
+The email address and the email's content go to
+[Resend](https://resend.com), which delivers the email. No AI provider is
+used. The hashes aren't secret: anyone can hash a public job ID and check
+whether it was picked for the public profile. Before other users join, the
+hashes need a secret key or private storage.
+
+## Planned: with user accounts
+
+Everything below describes Milestone 2 and later.
+
+### What's stored
 
 | Data | Why | How long |
 | --- | --- | --- |
@@ -17,7 +38,7 @@ the EU, the General Data Protection Regulation (GDPR) applies.
 | Preferences | To filter jobs | Until you delete your account |
 | Jobs sent to you, as SHA-256 hashes of their IDs | To avoid sending them twice | 60 days |
 
-## What's shared
+### What's shared
 
 Your CV text and profile are sent to an AI provider to build your profile and
 rank jobs. They aren't sold or shared with employers.
@@ -25,11 +46,11 @@ rank jobs. They aren't sold or shared with employers.
 Your email address and the content of each daily email go to
 [Resend](https://resend.com), which delivers the email.
 
-## Your choices
+### Your choices
 
 - **Unsubscribe** from every email with one click.
 - **Delete your data** from your account page. Deletion removes everything in
-  the table above.
+  the preceding table.
 - **Download your data** as a file.
 
 ## Open items

@@ -1,20 +1,21 @@
 # How matching works
 
 !!! note "Partly built"
-    The location rule and the email sections on this page work today for one
-    user, with a profile file. Uploading a CV and setting preferences come in
-    Milestone 2.
+    Matching works today for one user, with a profile file. Uploading a CV and
+    setting preferences in the service come in Milestone 2. Sections that
+    describe planned behavior say so.
 
-Each morning WFHeaven picks 10 to 15 jobs for you. This page explains how
+Each day WFHeaven picks up to 10 jobs for you. This page explains how
 it chooses them, so you know why a job is on your list and how to change what
 you get.
 
 ## What WFHeaven looks at
 
-- **Your profile.** The roles, skills, tools, and languages from your CV, as
-  corrected by you.
-- **Your preferences.** Where you want to work from, the kinds of roles you
-  want, and your minimum salary.
+- **Your profile.** The job titles you want, your skills, tools, languages,
+  and years of experience. Today they're in a profile file. Later they'll be
+  drafted from your CV and corrected by you.
+- **Your preferences.** The countries you can work from, titles and companies
+  to avoid, and your minimum salary.
 - **The posting.** Its title, description, salary, date, and where it says the
   job can be done from.
 
@@ -71,13 +72,20 @@ asks for certain working hours, a "Watch out" line says so.
 
 ## Getting better picks
 
-- **Correct your profile.** If WFHeaven misread your CV, fix it in your
-  profile. Your edits always win.
-- **Narrow your role types.** Fewer role types give a more focused list.
+Today you change these in the profile file. See
+[Edit the profile](../developer/rank-jobs.md#edit-the-profile).
+
+- **Add titles from your near misses.** The email lists up to five jobs that
+  matched your skills but no target title. If one is a job you want, add its
+  title to your target titles.
+- **Narrow your target titles.** Fewer titles give a more focused list.
 - **Check your minimum salary.** Many postings don't show a salary. Those
   aren't excluded, but they rank lower.
+- **Correct your profile.** Planned: when WFHeaven drafts a profile from your
+  CV, fix anything it misread. Your edits always win.
 
 ## Fewer than 10 jobs
 
-Some days there aren't 10 good matches. WFHeaven sends fewer jobs rather
-than filling the list with jobs that break your location rule.
+Some days there aren't 10 good matches. WFHeaven sends fewer jobs, or none,
+rather than filling the list with jobs that break your rules. You still get
+the email, with any jobs worth checking and near misses.

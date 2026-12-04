@@ -37,7 +37,8 @@ The [daily collection](daily-collection.md) workflow:
 3. **Ranks** them with `--seen`. The ranker only reads the memory:
     1. Drops hashes older than 60 days.
     2. Skips every job whose hash is already stored. These jobs are counted as
-       `already picked` and can't be picks or near misses again.
+       `already picked` and can't be picks, worth checking, or near misses
+       again.
     3. Picks the best of the remaining jobs.
 4. **Sends** the [daily email](daily-email.md).
 5. **Remembers** today's picks, only if the email was sent:
@@ -47,7 +48,8 @@ The [daily collection](daily-collection.md) workflow:
 If the email fails, steps 5 and 6 don't run. Today's picks aren't remembered,
 so the next run can pick them again.
 
-Near misses aren't remembered, so a near miss can appear again the next day.
+Jobs worth checking and near misses aren't remembered, so they can appear
+again the next day.
 
 ### Why each run saves a new cache
 
@@ -92,7 +94,7 @@ picks, the memory was lost before this run.
 
 ## Known limits
 
-- The same job on both boards has two IDs. If the collector keeps a different
+- The same job on two boards has two IDs. If the collector keeps a different
   copy on another day, the job can be picked again.
 - The memory belongs to one profile. Supporting many users needs one memory
   per user, for example by hashing the profile name with the job ID.

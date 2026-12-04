@@ -20,8 +20,9 @@ For each pick, the email shows:
 - **Watch out:** the posting's timezone requirement, if it has one, such as
   `At least 4 hours overlap with CET`
 - the **Apply** link that the source's terms require: the Himalayas
-  `applicationLink`, or the job's page on Jobicy
-- the source credit, with a link to the job board
+  `applicationLink`, the job's page on Jobicy, or the job's page on Remote OK
+  (its `url`, as a normal link)
+- the source credit, as text with a link to the job board
 
 After the picks come two more sections:
 
@@ -70,8 +71,8 @@ verify the domain in Resend and add a `WFHEAVEN_FROM_EMAIL` setting, such as
 `WFHeaven <picks@example.com>`.
 
 The logs and the run summary are public, so they never show the key, the
-address, or job details. The mailer prints only how many picks and near
-misses it sent. If Resend returns an error, the mailer removes the key and
+address, or job details. The mailer prints only how many picks, jobs worth
+checking, and near misses it sent. If Resend returns an error, the mailer removes the key and
 any email address from the message before printing it.
 
 ## Send a test email

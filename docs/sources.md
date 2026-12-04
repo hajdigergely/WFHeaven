@@ -5,14 +5,16 @@ terms allow WFHeaven's use (see [ADR 0002](decisions/0002-job-feeds-not-scraping
 This page records which sources are used, what their terms require, and which
 sources were considered and rejected.
 
-Terms may change, therefore terms of used sites are often revised, and pulled or kept according to the [knowledge base article](kb/source-returns-no-jobs.md)
+Terms can change. Check them again when a source breaks or before WFHeaven
+accepts other users. To take a source out, follow
+[A job source returns no jobs](kb/source-returns-no-jobs.md).
 
 ## Sources in use
 
 | Source | Feed | Location data | Terms checked |
 | --- | --- | --- | --- |
-| Himalayas | `https://himalayas.app/jobs/api` | `locationRestrictions` lists allowed countries; empty means worldwide | 2026-12-03 |
-| Jobicy | `https://jobicy.com/api/v2/remote-jobs` | `jobGeo`; "Anywhere" means worldwide | 2026-12-03 |
+| Himalayas | `https://himalayas.app/jobs/api/search` | `locationRestrictions` lists allowed countries; empty means worldwide. The collector asks only for worldwide jobs today. | 2026-12-03 |
+| Jobicy | `https://jobicy.com/api/v2/remote-jobs` | `jobGeo`, free text; `Anywhere` means worldwide | 2026-12-03 |
 | Remote OK | `https://remoteok.com/api` | `location`, free text; only `Worldwide`, `Anywhere`, or `Remote` means worldwide | 2026-12-04 |
 
 ### Himalayas
@@ -35,7 +37,10 @@ WFHeaven's location rule needs ([ADR 0003](decisions/0003-location-eligibility.m
 
 **How WFHeaven uses it:**
 
-- Reads the feed once a day. Himalayas refreshes its data every 24 hours.
+- Reads the feed once a day, at 10:37 UTC, up to 10 pages of 20 jobs. Himalayas
+  refreshes its data every 24 hours.
+- Asks only for worldwide jobs (`worldwide=true`). Jobs restricted to regions
+  or countries aren't collected yet. See the [roadmap](roadmap.md).
 - Works without an API key at first. If the shared limit becomes a problem, a
   free key allows 60 requests a minute.
 - Never publishes jobs in a public feed or as search-engine structured data.
@@ -57,10 +62,11 @@ agreement, and can be filtered by region and industry.
 
 **How WFHeaven uses it:**
 
-- Reads the feed a few times a day at most, never more than once an hour, and
-  at a fixed minute that isn't on the hour.
-- Checks the `jobGeo` field, but still applies its own location label, because
-  `jobGeo` is free text.
+- Reads the feed once a day, at 10:37 UTC. The terms allow at most once an
+  hour, never at minute 00.
+- Reads the `jobGeo` field, then applies its own location label from the
+  description too, because `jobGeo` is free text
+  ([ADR 0003](decisions/0003-location-eligibility.md)).
 
 ### Remote OK
 
@@ -97,8 +103,10 @@ Milestone 2 accepts other users.
   logo.
 - Skips the legal notice at the start of the feed.
 - Labels a job `worldwide` only when its location says nothing but
-  `Worldwide`, `Anywhere`, or `Remote`. A location that names a country or
-  region is `restricted`, and an empty one is `unclear`.
+  `Worldwide`, `Anywhere`, or `Remote`. A location that names a known country,
+  region, or city is `restricted`. An empty one, or one that names a place
+  WFHeaven doesn't know, is `unclear`. The description can change the label
+  ([ADR 0003](decisions/0003-location-eligibility.md)).
 - Reads salaries as USD a year. A salary of `0` means no salary.
 
 ## Considered and rejected
@@ -106,7 +114,7 @@ Milestone 2 accepts other users.
 | Source | Reason |
 | --- | --- |
 | Remotive | The free API's terms forbid showing jobs to collect sign-ups or email addresses, which WFHeaven needs to do. Remotive offers a private, paid API that could be reconsidered later. |
-| We Work Remotely | The API terms forbid saving or storing their data and building anything that competes with them. WFHeaven stores jobs so it never sends one twice. |
+| We Work Remotely | The API terms forbid saving or storing their data and building anything that competes with them. WFHeaven saves each day's jobs to a file while it ranks them, and a job-alert service competes with a job board's own alerts. |
 | LinkedIn, Indeed | No suitable public feed, and their terms forbid scraping. |
 
 ## Adding a source
