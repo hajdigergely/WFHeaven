@@ -1,6 +1,6 @@
 # 0003 Label where a job can be done
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-03, revised 2026-12-04
 
 ## Context
