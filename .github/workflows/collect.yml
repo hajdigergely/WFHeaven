@@ -11,13 +11,13 @@ name: Daily collection
 
 on:
   schedule:
-    # 10:37 UTC every day. Himalayas may be read at most once a day, and
-    # Jobicy never at minute 00 (docs/sources.md). GitHub delays scheduled
-    # runs most at the top of the hour, and the first run at 06:17 UTC started
-    # over two hours late, so the time avoids both.
+    # 10:37 UTC every day. Himalayas and Remote OK may be read at most once
+    # a day, and Jobicy never at minute 00 (docs/sources.md). GitHub delays
+    # scheduled runs most at the top of the hour, and the first run at
+    # 06:17 UTC started over two hours late, so the time avoids both.
     - cron: "37 10 * * *"
   # Adds a "Run workflow" button on GitHub.
-  # - "daily" reads Himalayas again. Use it only if no scheduled run has
+  # - "daily" reads Himalayas and Remote OK again. Use it only if no scheduled run has
   #   appeared by 16:00 UTC, see docs/kb/daily-collection-late.md.
   # - "test email" reads no job source. It ranks the fictional jobs in
   #   samples/jobs-sample.json and sends a test email. The memory isn't touched.

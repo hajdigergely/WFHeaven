@@ -16,6 +16,8 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- Remote OK as a third job source. Apply links go to the job's page on Remote
+  OK, and the email credits `Remote OK` as the source.
 - Daily email with Resend: picks and near misses, in HTML and plain text, sent
   every day even with no picks (ADR 0007).
 - `test email` mode on the manual **Run workflow** button, using fictional

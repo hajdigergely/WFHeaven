@@ -1,7 +1,8 @@
 """Tests for collector/fetch_jobs.py.
 
 The sample postings below copy the shape of real Himalayas and Jobicy API
-responses (checked 2026-12-03), so the tests run without internet access.
+responses (checked 2026-12-03) and the Remote OK API (checked 2026-12-04), so
+the tests run without internet access.
 
 Run from the repository root:
 
@@ -61,6 +62,34 @@ def jobicy_raw(**overrides):
         "salaryPeriod": "yearly",
         "jobIndustry": ["Copywriting"],
         "jobDescription": "<h3>About</h3><p>Write docs.</p>",
+    }
+    raw.update(overrides)
+    return raw
+
+
+# The Remote OK feed is a JSON array whose first element is a legal notice.
+REMOTEOK_LEGAL_NOTICE = {
+    "last_updated": 1764835200,
+    "legal": "API Terms of Service: link back to the job's URL on Remote OK and mention Remote OK as a source.",
+}
+
+
+def remoteok_raw(**overrides):
+    raw = {
+        "slug": "remote-technical-writer-example-co-1100001",
+        "id": "1100001",
+        "epoch": int(YESTERDAY.timestamp()),
+        "date": YESTERDAY.isoformat(),
+        "company": "Example &amp; Co",
+        "company_logo": "",
+        "position": "Technical Writer",
+        "tags": ["writing", "docs"],
+        "description": "<p>Write our <b>docs</b>.</p>",
+        "location": "Worldwide",
+        "salary_min": 50000,
+        "salary_max": 70000,
+        "apply_url": "https://example.com/careers/technical-writer",
+        "url": "https://remoteOK.com/remote-jobs/remote-technical-writer-example-co-1100001",
     }
     raw.update(overrides)
     return raw
@@ -159,6 +188,66 @@ class SelectJobsTests(unittest.TestCase):
         self.assertEqual(titles, ["Newer", "Older"])
 
 
+class RemoteOKTests(unittest.TestCase):
+    def test_legal_notice_is_skipped(self):
+        feed = [REMOTEOK_LEGAL_NOTICE, remoteok_raw(), remoteok_raw(id="1100002", position="Editor")]
+        with mock.patch.object(fetch_jobs, "get_json", return_value=feed):
+            jobs = fetch_jobs.fetch_remoteok()
+        self.assertEqual([job.id for job in jobs], ["remoteok:1100001", "remoteok:1100002"])
+
+    def test_fields_are_normalized(self):
+        job = fetch_jobs.remoteok_to_job(remoteok_raw())
+        self.assertEqual(job.source, "remoteok")
+        self.assertEqual(job.title, "Technical Writer")
+        self.assertEqual(job.company, "Example & Co")
+        self.assertEqual(job.posted_at, to_iso_for(YESTERDAY))
+        self.assertIsNone(job.expires_at)
+        self.assertEqual((job.salary_min, job.salary_max, job.salary_currency, job.salary_period),
+                         (50000, 70000, "USD", "annual"))
+        self.assertEqual(job.categories, ["writing", "docs"])
+        self.assertEqual(job.description, "Write our docs.")
+
+    def test_apply_url_is_the_remoteok_job_page(self):
+        job = fetch_jobs.remoteok_to_job(remoteok_raw())
+        self.assertEqual(job.apply_url, remoteok_raw()["url"])
+        self.assertNotEqual(job.apply_url, remoteok_raw()["apply_url"])
+
+    def test_zero_salary_means_no_salary(self):
+        job = fetch_jobs.remoteok_to_job(remoteok_raw(salary_min=0, salary_max=0))
+        self.assertEqual((job.salary_min, job.salary_max, job.salary_currency, job.salary_period),
+                         (None, None, None, None))
+
+    def test_date_is_used_when_epoch_is_missing(self):
+        job = fetch_jobs.remoteok_to_job(remoteok_raw(epoch=None))
+        self.assertEqual(job.posted_at, to_iso_for(YESTERDAY))
+
+    def test_worldwide_words(self):
+        for location in ("Worldwide", "Anywhere", "Remote", "remote", "Anywhere in the World",
+                         "Remote, Worldwide", "Work from anywhere"):
+            with self.subTest(location=location):
+                self.assertEqual(fetch_jobs.remoteok_scope(location), (fetch_jobs.WORLDWIDE, []))
+
+    def test_country_or_region_is_restricted(self):
+        cases = {
+            "US Only": ["US Only"],
+            "Remote, Europe": ["Remote", "Europe"],
+            "Worldwide (US timezones)": ["Worldwide (US timezones)"],
+            "Canada / USA": ["Canada", "USA"],
+            "Remote only": ["Remote only"],
+        }
+        for location, places in cases.items():
+            with self.subTest(location=location):
+                self.assertEqual(fetch_jobs.remoteok_scope(location), (fetch_jobs.RESTRICTED, places))
+
+    def test_empty_location_is_unclear(self):
+        for location in ("", "   ", None):
+            with self.subTest(location=location):
+                self.assertEqual(fetch_jobs.remoteok_scope(location), (fetch_jobs.UNCLEAR, []))
+
+    def test_credit_names_remote_ok(self):
+        self.assertEqual(fetch_jobs.CREDITS["remoteok"], {"name": "Remote OK", "url": "https://remoteok.com"})
+
+
 class MainTests(unittest.TestCase):
     def test_one_failing_source_still_saves_the_other(self):
         good_job = fetch_jobs.himalayas_to_job(
@@ -166,21 +255,29 @@ class MainTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(
             fetch_jobs, "fetch_himalayas", return_value=[good_job]
-        ), mock.patch.object(fetch_jobs, "fetch_jobicy", side_effect=OSError("down")):
+        ), mock.patch.object(fetch_jobs, "fetch_jobicy", side_effect=OSError("down")), mock.patch.object(
+            fetch_jobs, "fetch_remoteok", return_value=[]
+        ):
             exit_code = fetch_jobs.main(["--out", folder])
             saved = json.loads(next(Path(folder).glob("jobs-*.json")).read_text())
 
         self.assertEqual(exit_code, 0)
-        self.assertEqual(saved["sources"], {"himalayas": 1, "jobicy": "failed"})
+        self.assertEqual(saved["sources"], {"himalayas": 1, "jobicy": "failed", "remoteok": 0})
         self.assertEqual(saved["job_count"], 1)
         self.assertIn("credits", saved)
 
     def test_all_sources_failing_returns_error(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(
             fetch_jobs, "fetch_himalayas", side_effect=OSError("down")
-        ), mock.patch.object(fetch_jobs, "fetch_jobicy", side_effect=OSError("down")):
+        ), mock.patch.object(fetch_jobs, "fetch_jobicy", side_effect=OSError("down")), mock.patch.object(
+            fetch_jobs, "fetch_remoteok", side_effect=OSError("down")
+        ):
             self.assertEqual(fetch_jobs.main(["--out", folder]), 1)
             self.assertEqual(list(Path(folder).iterdir()), [])
+
+
+def to_iso_for(moment):
+    return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
 if __name__ == "__main__":

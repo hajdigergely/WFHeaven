@@ -37,7 +37,7 @@ The user's corrections always win over what the model extracted.
 ## Job collection
 
 !!! success "Built"
-    The first version of the collector exists. See
+    The collector reads three sources: Himalayas, Jobicy, and Remote OK. See
     [Run the collector](../developer/run-the-collector.md). It runs once a
     day, together with the ranker, without keeping the jobs. See
     [Daily collection](../developer/daily-collection.md).

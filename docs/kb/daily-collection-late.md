@@ -26,7 +26,7 @@ or not at all that day.
    is queued or in progress still reads the job sources.
 4. If no scheduled run has appeared, wait. Don't click **Run workflow** yet.
    GitHub can start a scheduled run hours late, and if it does after a manual
-   run, Himalayas is read twice that day.
+   run, Himalayas and Remote OK are read twice that day.
 5. If no scheduled run has appeared by 16:00 UTC, click **Run workflow**.
    Keep **mode** set to `daily`, and then click the green **Run workflow**
    button.

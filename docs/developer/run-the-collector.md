@@ -30,6 +30,7 @@ result:
 ```text
 [himalayas] fetched 60 postings
 [jobicy] fetched 100 postings
+[remoteok] fetched 98 postings
 Saved 47 jobs to data/jobs-2026-12-03.json
 ```
 
@@ -56,11 +57,14 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
 
 1. **Fetches.** Reads the newest worldwide jobs from Himalayas, page by page,
    until the postings are older than `--days`. Reads the newest Jobicy jobs in
-   one request.
+   one request, and the whole Remote OK feed in one request. Remote OK's feed
+   starts with a legal notice, which is skipped.
 2. **Normalizes.** Turns each posting into the same shape, whatever its source.
    Descriptions become plain text and dates become UTC.
 3. **Labels the location.** Sets `location_scope` to one of:
-    - `worldwide`: Himalayas lists no country limits, or Jobicy's location is `Anywhere`.
+    - `worldwide`: Himalayas lists no country limits, Jobicy's location is
+      `Anywhere`, or Remote OK's location says nothing but `Worldwide`,
+      `Anywhere`, or `Remote`.
     - `restricted`: the job is limited to the countries in `allowed_locations`.
     - `unclear`: the source gave no location.
 4. **Filters.** Drops jobs that are older than `--days`, already expired, or not
@@ -80,10 +84,11 @@ saves nothing and exits with an error.
   "fetched_at": "2026-12-03T19:30:00+00:00",
   "since": "2026-12-01T19:30:00+00:00",
   "include_restricted": false,
-  "sources": {"himalayas": 60, "jobicy": 100},
+  "sources": {"himalayas": 60, "jobicy": 100, "remoteok": 98},
   "credits": {
     "himalayas": {"name": "Himalayas", "url": "https://himalayas.app"},
-    "jobicy": {"name": "Jobicy", "url": "https://jobicy.com"}
+    "jobicy": {"name": "Jobicy", "url": "https://jobicy.com"},
+    "remoteok": {"name": "Remote OK", "url": "https://remoteok.com"}
   },
   "job_count": 47,
   "jobs": [
@@ -109,7 +114,9 @@ saves nothing and exits with an error.
 ```
 
 Always use `apply_url` for "Apply" buttons and show the matching entry from
-`credits` next to each job. Both sources' terms require this.
+`credits` next to each job. Every source's terms require this. For Remote OK,
+`apply_url` is the job's page on Remote OK, and the link must not be marked
+`nofollow`.
 
 ## Run the tests
 
@@ -124,6 +131,10 @@ The tests also run automatically on every pull request.
 
 ## Known limits
 
+- Remote OK's `location` field is free text too. Anything other than
+  `Worldwide`, `Anywhere`, or `Remote` is marked `restricted`, even wording
+  like `Worldwide (US timezones)`. Remote OK salaries are assumed to be in
+  USD a year.
 - Jobicy's `jobGeo` field is free text. A job that says "Europe" or "EMEA" is
   marked `restricted`, which is correct, but unusual wording may be labelled
   wrongly. [ADR 0003](../decisions/0003-location-eligibility.md) plans a

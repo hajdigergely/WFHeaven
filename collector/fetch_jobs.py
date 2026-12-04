@@ -1,7 +1,7 @@
 """Fetch today's remote jobs from WFHeaven's job sources.
 
-Reads the public Himalayas and Jobicy feeds, turns every posting into the same
-shape, keeps the jobs that can be done from anywhere, removes duplicates, and
+Reads the public Himalayas, Jobicy, and Remote OK feeds, turns every posting
+into the same shape, keeps the jobs that can be done from anywhere, removes duplicates, and
 saves the result as a JSON file.
 
 Run it from the repository root:
@@ -32,11 +32,14 @@ TIMEOUT_SECONDS = 30
 
 HIMALAYAS_SEARCH_URL = "https://himalayas.app/jobs/api/search"
 JOBICY_URL = "https://jobicy.com/api/v2/remote-jobs"
+REMOTEOK_URL = "https://remoteok.com/api"
 
 # Shown next to every job, as each source's terms require (docs/sources.md).
 CREDITS = {
     "himalayas": {"name": "Himalayas", "url": "https://himalayas.app"},
     "jobicy": {"name": "Jobicy", "url": "https://jobicy.com"},
+    # Remote OK terms: use the name "Remote OK", never its logo.
+    "remoteok": {"name": "Remote OK", "url": "https://remoteok.com"},
 }
 
 WORLDWIDE = "worldwide"
@@ -70,7 +73,7 @@ class Job:
 # ---------------------------------------------------------------------------
 
 
-def get_json(url: str, params: dict | None = None, retries: int = 1) -> dict:
+def get_json(url: str, params: dict | None = None, retries: int = 1) -> dict | list:
     """Download a URL and return its JSON. Retries once on a network error."""
     if params:
         url = f"{url}?{urllib.parse.urlencode(params)}"
@@ -206,6 +209,63 @@ def fetch_jobicy(count: int) -> list[Job]:
 
 
 # ---------------------------------------------------------------------------
+# Remote OK
+# ---------------------------------------------------------------------------
+
+# Words that only say "remote" or "anywhere". A location made of nothing else
+# is worldwide. Any other word, such as a country, a region, or "only", makes
+# it restricted. ADR 0003 plans a stronger check.
+REMOTEOK_WORLDWIDE_WORDS = {"remote", "worldwide", "anywhere", "in", "the", "world", "work", "from"}
+
+
+def remoteok_scope(location: str | None) -> tuple[str, list[str]]:
+    """Read Remote OK's free-text location, such as "Worldwide" or "US Only"."""
+    if not location or not location.strip():
+        return UNCLEAR, []
+    words = re.findall(r"[a-z0-9]+", location.lower())
+    if words and set(words) <= REMOTEOK_WORLDWIDE_WORDS and set(words) & {"remote", "worldwide", "anywhere"}:
+        return WORLDWIDE, []
+    places = [place.strip() for place in re.split(r"[,;/|]", location) if place.strip()]
+    return RESTRICTED, places
+
+
+def is_remoteok_job(item: object) -> bool:
+    """The feed starts with a legal notice. Only objects with an ID and a position are jobs."""
+    return isinstance(item, dict) and bool(item.get("id")) and bool(item.get("position"))
+
+
+def remoteok_to_job(raw: dict) -> Job:
+    scope, allowed = remoteok_scope(raw.get("location"))
+    salary_min = raw.get("salary_min") or None  # The feed uses 0 for "no salary".
+    salary_max = raw.get("salary_max") or None
+    has_salary = salary_min is not None or salary_max is not None
+    return Job(
+        id=f"remoteok:{raw['id']}",
+        source="remoteok",
+        title=html.unescape(raw["position"]).strip(),
+        company=html.unescape(raw.get("company") or "").strip(),
+        # Remote OK terms: link to the job's page on Remote OK, not to apply_url.
+        apply_url=raw["url"],
+        posted_at=to_iso(raw.get("epoch") or raw.get("date")),
+        expires_at=None,
+        location_scope=scope,
+        allowed_locations=allowed,
+        salary_min=salary_min,
+        salary_max=salary_max,
+        salary_currency="USD" if has_salary else None,  # Remote OK salaries are USD a year.
+        salary_period="annual" if has_salary else None,
+        categories=raw.get("tags") or [],
+        description=html_to_text(raw.get("description")),
+    )
+
+
+def fetch_remoteok() -> list[Job]:
+    """Read the whole Remote OK feed in one request. Read it at most once a day."""
+    data = get_json(REMOTEOK_URL)
+    return [remoteok_to_job(item) for item in data if is_remoteok_job(item)]
+
+
+# ---------------------------------------------------------------------------
 # Combining sources
 # ---------------------------------------------------------------------------
 
@@ -250,6 +310,7 @@ def main(argv: list[str] | None = None) -> int:
     fetchers = {
         "himalayas": lambda: fetch_himalayas(since, args.himalayas_pages),
         "jobicy": lambda: fetch_jobicy(args.jobicy_count),
+        "remoteok": lambda: fetch_remoteok(),
     }
     for name, fetch in fetchers.items():
         try:
