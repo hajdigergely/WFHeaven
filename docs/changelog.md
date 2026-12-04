@@ -5,8 +5,15 @@ All notable changes are listed here, newest first. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Daily collection now runs at 10:37 UTC instead of 06:17 UTC, because the
+  first scheduled run started over two hours late.
+
 ### Added
 
+- Knowledge base article: the daily collection didn't run on time.
+- Roadmap: findings from the first live run.
 - Daily collection: a scheduled workflow runs the collector every day and
   fails if a job source stops working. The jobs aren't kept yet (ADR 0004).
 - Collector script that fetches worldwide jobs from Himalayas and Jobicy,

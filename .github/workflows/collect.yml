@@ -6,11 +6,14 @@ name: Daily collection
 
 on:
   schedule:
-    # 06:17 UTC every day. Himalayas may be read at most once a day, and
-    # Jobicy never at minute 00 (docs/sources.md).
-    - cron: "17 6 * * *"
-  # Adds a "Run workflow" button on GitHub. A manual run also reads Himalayas,
-  # so use it only when that day's scheduled run failed.
+    # 10:37 UTC every day. Himalayas may be read at most once a day, and
+    # Jobicy never at minute 00 (docs/sources.md). GitHub delays scheduled
+    # runs most at the top of the hour, and the first run at 06:17 UTC started
+    # over two hours late, so the time avoids both.
+    - cron: "37 10 * * *"
+  # Adds a "Run workflow" button on GitHub. A manual run also reads Himalayas.
+  # Use it only if no scheduled run has appeared by 16:00 UTC, see
+  # docs/kb/daily-collection-late.md.
   workflow_dispatch:
 
 permissions:

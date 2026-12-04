@@ -16,6 +16,28 @@ Target: before mid-January 2027.
 - [ ] Docs: architecture overview updated to match what was built, first
       knowledge base articles, runbook for a broken job source
 
+## First live run
+
+The collector first ran against the live feeds on 2026-12-04, on a local
+computer.
+
+- It kept 74 worldwide jobs, all from Himalayas.
+- None of Jobicy's 100 postings passed the worldwide filter.
+- About half of the 74 jobs were AI-training gigs, from companies such as
+  micro1 and Alignerr.
+- None matched a knowledge management or technical writing profile.
+
+What this means for the next steps:
+
+- The worldwide filter alone leaves too few useful jobs. Location labelling
+  ([ADR 0003](decisions/0003-location-eligibility.md)) must recognize jobs
+  open to a region or country list, not only `worldwide` ones, or Jobicy adds
+  nothing.
+- Ranking needs a way to push down or filter out AI-training gigs.
+
+The same day, the scheduled run started over two hours late. See
+[The daily collection didn't run on time](kb/daily-collection-late.md).
+
 ## Milestone 2: CV upload and preferences
 
 - [ ] Upload a CV and turn it into an editable profile
