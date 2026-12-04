@@ -1,10 +1,23 @@
 # Daily collection
 
-A GitHub Actions workflow runs the [collector](run-the-collector.md) once a
-day. For now, it checks that every job source still works. It doesn't keep the
-jobs it collects ([ADR 0004](../decisions/0004-daily-collection-without-storage.md)).
+A GitHub Actions workflow runs the [collector](run-the-collector.md) and the
+[ranker](rank-jobs.md) once a day. It checks that every job source still works,
+and it [remembers which jobs were picked](remember-picks.md) so no pick
+repeats. It doesn't keep the jobs it collects
+([ADR 0004](../decisions/0004-daily-collection-without-storage.md)). It keeps
+only hashes of picked job IDs
+([ADR 0006](../decisions/0006-remember-picks-in-actions-cache.md)).
 
-The workflow is defined in `.github/workflows/collect.yml`.
+Nothing is emailed yet. For now, the run summary shows only counts.
+
+The workflow is defined in `.github/workflows/collect.yml`. Its steps:
+
+1. Install PyYAML from `requirements.txt`.
+2. Restore the memory of picked jobs from the Actions cache.
+3. Collect today's jobs.
+4. Rank them with `--quiet`, so the log shows counts only.
+5. Save the updated memory, if ranking succeeded.
+6. Write the summary and fail the run if a source failed.
 
 ## When it runs
 
@@ -24,16 +37,24 @@ to make delays less likely. If a run is late, see
 
 1. On GitHub, open the repository and click **Actions**.
 2. In the list of workflows, click **Daily collection**.
-3. Click a run. The summary shows how many postings each source returned and
-   how many jobs were kept after filtering.
+3. Click a run. The summary shows:
+    - how many postings each source returned
+    - how many jobs were kept after filtering
+    - how many picks and near misses the ranker found
+    - how many jobs were skipped because they were already picked
+    - how many picked jobs the memory holds
 
 The summary shows counts only. Logs and summaries of a public repository are
 public, so they never contain job details.
 
 ## When a run fails
 
-A run fails when a source fails or returns no postings. GitHub then emails the
+A run fails when a source fails or returns no postings, or when ranking fails,
+for example because the profile file has a mistake. GitHub then emails the
 person who last changed the schedule in `collect.yml`.
+
+If ranking fails, the memory isn't saved, so the next run uses the last good
+one.
 
 To find the cause, follow
 [A job source returns no jobs](../kb/source-returns-no-jobs.md).
@@ -43,7 +64,7 @@ To find the cause, follow
 1. Click **Actions**, and then click **Daily collection**.
 2. Click **Run workflow**, and then click the green **Run workflow** button.
 
-A manual run reads Himalayas again. Use it only if no scheduled run has
+A manual run reads Himalayas again and adds its picks to the memory. Use it only if no scheduled run has
 appeared by 16:00 UTC, or to rerun after that day's scheduled run failed and
 you fixed the cause. Running the collector on your computer reads Himalayas too. While
 you work on the collector, run the tests instead: they don't use the internet.

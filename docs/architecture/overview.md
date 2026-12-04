@@ -17,6 +17,7 @@ flowchart LR
     P -->|profile file| M
     M -->|top 10-15 per user| D[Email delivery]
     D -->|daily email| U
+    M <-->|hashes of picked jobs| K[(Actions cache)]
 ```
 
 ## Profiles
@@ -38,7 +39,7 @@ The user's corrections always win over what the model extracted.
 !!! success "Built"
     The first version of the collector exists. See
     [Run the collector](../developer/run-the-collector.md). It runs once a
-    day as a health check, without keeping the jobs yet. See
+    day, together with the ranker, without keeping the jobs. See
     [Daily collection](../developer/daily-collection.md).
 
 Once a day, the collector reads new postings from job boards that publish feeds
@@ -55,7 +56,8 @@ posting it:
 !!! success "Built: rule-based ranking"
     A first ranker exists. It scores jobs against one profile file with fixed
     rules and no AI, and shows the best 10 with the reasons for each score. It
-    runs by hand on a job file for now. See [Rank jobs](../developer/rank-jobs.md)
+    runs in the daily workflow, which shows only counts until email exists. See
+    [Rank jobs](../developer/rank-jobs.md)
     and [ADR 0005](../decisions/0005-rank-before-location-labelling.md), which
     explains why ranking was built before location labelling.
 
@@ -83,6 +85,13 @@ steps to keep costs low:
    writes one line on why each fits and one line on any catch.
 
 Jobs a user has already received are never sent again.
+
+!!! success "Built: memory of picked jobs"
+    The ranker remembers the SHA-256 hash of every job it picks for 60 days and
+    skips those jobs on later days. The daily workflow keeps the hashes in the
+    GitHub Actions cache: no job data is stored, and a lost cache only causes a
+    few repeats. See [Remember picked jobs](../developer/remember-picks.md) and
+    [ADR 0006](../decisions/0006-remember-picks-in-actions-cache.md).
 
 ## Delivery
 

@@ -11,6 +11,7 @@ consequences.
 | [0003](0003-location-eligibility.md) | Label where a job can be done | Proposed |
 | [0004](0004-daily-collection-without-storage.md) | Collect daily without keeping the job file | Accepted |
 | [0005](0005-rank-before-location-labelling.md) | Rank with rules before labelling locations | Accepted |
+| [0006](0006-remember-picks-in-actions-cache.md) | Remember picked jobs as hashes in the Actions cache | Proposed |
 
 ## Writing a new ADR
 

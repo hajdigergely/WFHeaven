@@ -61,7 +61,10 @@ Add a title to target_titles if it's a job you want.
 | `--profile` | `profiles/gergely.yaml` | Profile file to rank against |
 | `--limit` | `10` | How many picks to keep |
 | `--near-misses` | `5` | How many near misses to show |
-| `--out` | none | Also save the picks, near misses, and reasons to a JSON file |
+| `--out` | none | Also save the picks, near misses, reasons, and counts to a JSON file |
+| `--seen` | none | Memory file of earlier picks: skip them and add today's picks. See [Remember picked jobs](remember-picks.md). |
+| `--quiet` | off | Print counts only, never job details. The daily workflow uses it because its logs are public. |
+| `--today` | today in UTC | Date to record new picks under, as `YYYY-MM-DD`. Useful for tests. |
 
 Save picks inside `data/`, which isn't committed. Job details must never be
 published (see [Job sources](../sources.md)).
@@ -71,17 +74,19 @@ published (see [Job sources](../sources.md)).
 The ranker checks each job against these rules, in this order. The first rule
 a job fails removes it, and that rule's name is the reason the ranker counts.
 
-1. **`not worldwide`:** `worldwide_only` is `true` and the job isn't labelled
+1. **`already picked`:** with `--seen`, the job's hash is in the memory of
+   earlier picks.
+2. **`not worldwide`:** `worldwide_only` is `true` and the job isn't labelled
    `worldwide`.
-2. **`excluded company`:** the company name contains a word from
+3. **`excluded company`:** the company name contains a word from
    `exclude_companies`.
-3. **`senior title`:** the title contains a word from `exclude_seniority`.
+4. **`senior title`:** the title contains a word from `exclude_seniority`.
    There are no exceptions, even if the description asks for few years.
-4. **`excluded title`:** the title contains a word from `exclude_titles`.
-5. **`asks too many years`:** the description asks for more years of
+5. **`excluded title`:** the title contains a word from `exclude_titles`.
+6. **`asks too many years`:** the description asks for more years of
    experience than `experience_years` plus `experience_leeway`.
-6. **`salary too low`:** the yearly salary is below `min_salary_usd_per_year`.
-7. **`no target title`:** the title contains none of the `target_titles`.
+7. **`salary too low`:** the yearly salary is below `min_salary_usd_per_year`.
+8. **`no target title`:** the title contains none of the `target_titles`.
 
 The last rule means a job is never picked for its description alone. Without
 it, any job that mentions Jira would fill the list. To catch good jobs with
@@ -211,7 +216,8 @@ picks, assessments = rank_jobs(jobs, profile, limit=10)
 
 `picks` holds the best jobs with their scores and reasons. `assessments` holds
 the decision for every job, including why each removed job was removed. To
-get the near misses, call `near_misses(jobs, assessments)`.
+get the near misses, call `near_misses(jobs, assessments)`. To skip earlier
+picks, pass a memory loaded with `seen_jobs.load_seen()` as `seen=`.
 
 ## Run the tests
 

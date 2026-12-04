@@ -15,6 +15,9 @@ Needs PyYAML to read the profile: pip install -r requirements.txt
 The profile is data and ranking is a separate function, so one profile can
 later become many: load each profile with load_profile() and pass it to
 rank_jobs().
+
+With --seen, the ranker skips jobs it has picked before and remembers today's
+picks (see seen_jobs.py and ADR 0006).
 """
 
 from __future__ import annotations
@@ -25,9 +28,12 @@ import re
 import sys
 from collections import Counter
 from dataclasses import asdict, dataclass, field
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import yaml
+
+from seen_jobs import job_hash, load_seen, remember, save_seen
 
 DEFAULT_PROFILE = Path("profiles/gergely.yaml")
 DEFAULT_LIMIT = 10
@@ -333,13 +339,24 @@ def assess(job: dict, profile: Profile) -> Assessment:
     return result
 
 
-def rank_jobs(jobs: list[dict], profile: Profile, limit: int = DEFAULT_LIMIT):
+ALREADY_PICKED = "already picked"
+
+
+def rank_jobs(jobs: list[dict], profile: Profile, limit: int = DEFAULT_LIMIT, seen=None):
     """Return (picks, assessments): the best `limit` jobs and every decision.
 
     Picks are (job, assessment) pairs, highest score first. Ties go to the job
-    with a known salary, then to the newest.
+    with a known salary, then to the newest. `seen` holds hashes of jobs
+    picked before (see seen_jobs.py). Those jobs are skipped before any other
+    rule, so they can't be picks or near misses again.
     """
-    assessments = [assess(job, profile) for job in jobs]
+    seen = seen or {}
+    assessments = [
+        Assessment(job_id=job.get("id", ""), excluded=ALREADY_PICKED)
+        if job_hash(job.get("id", "")) in seen
+        else assess(job, profile)
+        for job in jobs
+    ]
     candidates = [(job, a) for job, a in zip(jobs, assessments) if a.excluded is None]
     candidates.sort(key=lambda pair: pair[0].get("posted_at") or "", reverse=True)
     candidates.sort(
@@ -421,6 +438,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help=f"how many picks to keep (default: {DEFAULT_LIMIT})")
     parser.add_argument("--near-misses", type=int, default=DEFAULT_NEAR_MISSES, help=f"how many near misses to show (default: {DEFAULT_NEAR_MISSES})")
     parser.add_argument("--out", type=Path, help="also save the picks to this JSON file")
+    parser.add_argument("--seen", type=Path, help="memory of earlier picks: skip them, then add today's picks")
+    parser.add_argument("--quiet", action="store_true", help="print counts only, never job details (for public logs)")
+    parser.add_argument("--today", type=date.fromisoformat, default=datetime.now(timezone.utc).date(), help="date to record picks under, YYYY-MM-DD (default: today in UTC)")
     args = parser.parse_args(argv)
 
     try:
@@ -431,17 +451,34 @@ def main(argv: list[str] | None = None) -> int:
     data = json.loads(args.jobs_file.read_text(encoding="utf-8"))
     jobs, credits = data.get("jobs", []), data.get("credits", {})
 
-    picks, assessments = rank_jobs(jobs, profile, args.limit)
+    seen = load_seen(args.seen, args.today) if args.seen else {}
+    picks, assessments = rank_jobs(jobs, profile, args.limit, seen)
+    misses = near_misses(jobs, assessments, args.near_misses)
     reasons = Counter(a.excluded for a in assessments if a.excluded)
+    counts = {
+        "jobs": len(jobs),
+        "picks": len(picks),
+        "near_misses": len(misses),
+        "already_picked": reasons.get(ALREADY_PICKED, 0),
+    }
+    if args.seen:
+        counts["newly_remembered"] = remember(seen, [job["id"] for job, _ in picks], args.today)
+        counts["remembered"] = len(seen)
+        save_seen(args.seen, seen)
+
     print(f"Read {len(jobs)} jobs. Excluded {sum(reasons.values())}:")
     for reason, count in reasons.most_common():
         print(f"  {count:>4}  {reason}")
-    print(f"\nTop {len(picks)}:\n")
-    for rank, (job, a) in enumerate(picks, start=1):
-        print(describe_pick(rank, job, a, credits) + "\n")
+    if args.seen:
+        print(f"Memory: {counts['remembered']} picked jobs remembered, {counts['newly_remembered']} new today.")
+    if args.quiet:
+        print(f"Picks: {len(picks)}. Near misses: {len(misses)}.")
+    else:
+        print(f"\nTop {len(picks)}:\n")
+        for rank, (job, a) in enumerate(picks, start=1):
+            print(describe_pick(rank, job, a, credits) + "\n")
 
-    misses = near_misses(jobs, assessments, args.near_misses)
-    if misses:
+    if misses and not args.quiet:
         print("Near misses: no target title, but matched skills or languages.")
         print("Add a title to target_titles if it's a job you want.\n")
         for job, a in misses:
@@ -455,6 +492,7 @@ def main(argv: list[str] | None = None) -> int:
                     "jobs_file": str(args.jobs_file),
                     "profile": str(args.profile),
                     "credits": credits,
+                    "counts": counts,
                     "excluded": dict(reasons),
                     "picks": [{"job": job, "assessment": asdict(a)} for job, a in picks],
                     "near_misses": [{"job": job, "assessment": asdict(a)} for job, a in misses],
