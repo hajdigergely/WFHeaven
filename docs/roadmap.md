@@ -16,6 +16,9 @@ Target: before mid-January 2027.
 - [x] Remember picked jobs so the daily list never repeats one ([ADR 0006](decisions/0006-remember-picks-in-actions-cache.md))
 - [x] Location labelling for each job, with rules ([ADR 0003](decisions/0003-location-eligibility.md))
 - [x] A daily email with the top picks ([ADR 0007](decisions/0007-send-email-with-resend.md))
+- [ ] Collect Himalayas jobs that are restricted to regions or countries (not
+      only worldwide), so EMEA+APAC jobs can reach the ranker; check the API
+      read limits first
 - [ ] Docs: architecture overview updated to match what was built, first
       knowledge base articles, runbook for a broken job source
 
