@@ -11,8 +11,9 @@ Target: before mid-January 2027.
 - [x] Style, formatting, and link checks running on every pull request
 - [x] A script that collects jobs from two public feeds
 - [x] Run the script automatically once a day ([ADR 0004](decisions/0004-daily-collection-without-storage.md))
+- [x] Rule-based ranking against one profile file ([ADR 0005](decisions/0005-rank-before-location-labelling.md))
 - [ ] Location labelling for each job ([ADR 0003](decisions/0003-location-eligibility.md))
-- [ ] Ranking against one hard-coded profile, with a daily email
+- [ ] A daily email with the top picks
 - [ ] Docs: architecture overview updated to match what was built, first
       knowledge base articles, runbook for a broken job source
 
@@ -34,6 +35,8 @@ What this means for the next steps:
   open to a region or country list, not only `worldwide` ones, or Jobicy adds
   nothing.
 - Ranking needs a way to push down or filter out AI-training gigs.
+- Because of these findings, ranking was built before location labelling
+  ([ADR 0005](decisions/0005-rank-before-location-labelling.md)).
 
 The same day, the scheduled run started over two hours late. See
 [The daily collection didn't run on time](kb/daily-collection-late.md).
@@ -41,6 +44,8 @@ The same day, the scheduled run started over two hours late. See
 ## Milestone 2: CV upload and preferences
 
 - [ ] Upload a CV and turn it into an editable profile
+- [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
+      and asks clarifying questions before the first picks
 - [ ] Choose locations, role types, minimum salary
 - [ ] Docs: user guide, generated API reference, privacy page finished
 

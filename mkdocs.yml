@@ -47,6 +47,7 @@ nav:
       - "0002 Use job feeds, not scraping": decisions/0002-job-feeds-not-scraping.md
       - "0003 Label where a job can be done": decisions/0003-location-eligibility.md
       - "0004 Collect daily without keeping the job file": decisions/0004-daily-collection-without-storage.md
+      - "0005 Rank with rules before labelling locations": decisions/0005-rank-before-location-labelling.md
   - Knowledge base:
       - kb/index.md
       - Article template: kb/_template.md
@@ -56,6 +57,7 @@ nav:
   - Developer guide:
       - Run the collector: developer/run-the-collector.md
       - Daily collection: developer/daily-collection.md
+      - Rank jobs: developer/rank-jobs.md
   - Privacy: privacy.md
   - Contributing: contributing.md
   - Changelog: changelog.md

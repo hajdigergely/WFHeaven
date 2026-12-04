@@ -14,6 +14,7 @@ flowchart LR
     F[Public job feeds] -->|daily| C[Collector]
     C -->|cleaned postings + location label| DB
     DB --> M[Matcher]
+    P -->|profile file| M
     M -->|top 10-15 per user| D[Email delivery]
     D -->|daily email| U
 ```
@@ -51,7 +52,29 @@ posting it:
 
 ## Matching
 
-Matching runs in two steps to keep costs low:
+!!! success "Built: rule-based ranking"
+    A first ranker exists. It scores jobs against one profile file with fixed
+    rules and no AI, and shows the best 10 with the reasons for each score. It
+    runs by hand on a job file for now. See [Rank jobs](../developer/rank-jobs.md)
+    and [ADR 0005](../decisions/0005-rank-before-location-labelling.md), which
+    explains why ranking was built before location labelling.
+
+The rule-based ranker works like this:
+
+1. **Exclude.** Removes jobs that aren't worldwide, come from excluded
+   companies, have a senior or excluded title, ask for too many years of
+   experience, pay too little, or match no target title.
+2. **Score.** Adds points for the best matching title, skills, languages, and
+   level words, and takes points off when there's no salary.
+3. **Keep the top 10**, each with the keywords it matched and the experience
+   it found.
+
+The profile is a data file and ranking is a separate function, so supporting
+many users in Milestone 2 means loading many profiles, not rewriting the
+ranker.
+
+The planned design below may later replace or add to the rules. It runs in two
+steps to keep costs low:
 
 1. **Shortlist.** A similarity search compares each user's profile with the
    day's postings and keeps about 50 per user. Jobs that break the user's
