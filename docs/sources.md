@@ -81,8 +81,10 @@ cleaner location field.
 - Use the name `Remote OK`, and never the Remote OK logo.
 
 Checked against the four points in [Adding a source](#adding-a-source): the
-terms ask for attribution and a link back. They set no rules on commercial
-use, storing data, or collecting email addresses.
+terms ask for attribution and a link back. The API's legal notice sets no
+rules on commercial use, storing data, or collecting email addresses.
+remoteok.com's general terms of service were not reviewed; check them before
+Milestone 2 accepts other users.
 
 **How WFHeaven uses it:**
 
