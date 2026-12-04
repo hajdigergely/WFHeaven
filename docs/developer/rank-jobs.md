@@ -29,14 +29,15 @@ python3 ranker/rank_jobs.py data/jobs-2026-12-04.json
 ```
 
 The ranker prints how many jobs each rule removed, the picks, up to three
-jobs worth checking, and up to five near misses:
+jobs worth checking, and up to five near misses. For example, with a small
+file of example jobs:
 
 ```text
-Read 74 jobs. Excluded 73:
-    46  excluded company
-    10  senior title
-     9  excluded title
-     6  no target title
+Read 20 jobs. Excluded 19:
+     9  excluded company
+     4  senior title
+     3  no target title
+     2  location not open to you
      1  location unclear
 
 Top 1:

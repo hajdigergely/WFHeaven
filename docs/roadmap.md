@@ -19,8 +19,9 @@ Target: before mid-January 2027.
 - [ ] Collect Himalayas jobs that are restricted to regions or countries (not
       only worldwide), so EMEA+APAC jobs can reach the ranker; check the API
       read limits first
-- [ ] Docs: architecture overview updated to match what was built, first
+- [x] Docs: architecture overview updated to match what was built, first
       knowledge base articles, runbook for a broken job source
+      ([A job source returns no jobs](kb/source-returns-no-jobs.md))
 
 ## First live run
 
@@ -38,7 +39,8 @@ What this means for the next steps:
 - The worldwide filter alone leaves too few useful jobs. Location labelling
   ([ADR 0003](decisions/0003-location-eligibility.md)) must recognize jobs
   open to a region or country list, not only `worldwide` ones, or Jobicy adds
-  nothing.
+  nothing. Done: the daily run now keeps those jobs, and the ranker checks
+  them against `can_work_from`.
 - Ranking needs a way to push down or filter out AI-training gigs.
 - Because of these findings, ranking was built before location labelling
   ([ADR 0005](decisions/0005-rank-before-location-labelling.md)).

@@ -4,10 +4,15 @@ Docs and code live in the same repository and go through the same review.
 
 ## Workflow
 
-1. Create a branch: `git switch -c docs/short-description`.
-2. Make your change. Preview docs with `mkdocs serve`.
-3. Open a pull request. Describe what changed and why.
-4. Wait for the checks to pass, then merge.
+1. Create a branch: `docs/<topic>` for documentation, `feature/<topic>` for
+   code. For example: `git switch -c docs/short-description`.
+2. Make your change. A code change comes with its documentation in the same
+   pull request. Record a significant decision as a new ADR (see
+   [Decisions](decisions/index.md)).
+3. Preview docs with `mkdocs serve`, and run the checks below.
+4. Open a pull request. Describe what changed and why in plain language.
+5. Wait for the checks to pass. The maintainer reviews and merges every pull
+   request. Nobody pushes to `main` directly.
 
 When the pull request is merged into `main`, the docs site is rebuilt and
 published automatically.
@@ -22,13 +27,21 @@ Every pull request runs these checks. A failing check blocks the merge.
 | Formatting | [markdownlint](https://github.com/DavidAnson/markdownlint) | Broken Markdown structure |
 | Links | [lychee](https://lychee.cli.rs) | Links that point nowhere |
 | Build | `mkdocs build --strict` | Missing pages, broken navigation |
+| Tests | `python -m unittest` on Python 3.12 and 3.14 | Broken code. The tests never use the internet. |
 
-To run the style check on your computer, install Vale and run:
+To run every check on your computer, install the tools and run, from the root
+of the repository:
 
 ```bash
-vale sync
-vale docs/
+markdownlint-cli2 "**/*.md"
+vale sync && vale --minAlertLevel=error docs
+lychee --no-progress --exclude 127.0.0.1 "./**/*.md"
+mkdocs build --strict
+python3 -m pip install -r requirements.txt   # once, for the tests
+python3 -m unittest discover tests
 ```
+
+Vale fails the pull request only on errors, but read its warnings too.
 
 ## Writing style
 
@@ -44,6 +57,8 @@ vale docs/
 | You're writing… | Put it in |
 | --- | --- |
 | How to use a feature | `docs/user-guide/` |
+| How to run or change a part of the code | `docs/developer/` |
+| A job source and its terms | `docs/sources.md` |
 | How the system is built | `docs/architecture/` |
 | Why something was decided | `docs/decisions/` (see [Decisions](decisions/index.md)) |
 | How to fix a specific problem | `docs/kb/` (see [Knowledge base](kb/index.md)) |

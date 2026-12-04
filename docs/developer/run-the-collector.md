@@ -1,9 +1,10 @@
 # Run the collector
 
 The collector fetches new remote jobs from WFHeaven's
-[job sources](../sources.md), keeps the ones that can be done from anywhere,
-and saves them to a JSON file. The [ranker](rank-jobs.md) picks the best of them
-for a profile. A later step emails them.
+[job sources](../sources.md), labels where each can be done from, and saves
+them to a JSON file. On its own it keeps only worldwide jobs. The daily run
+adds `--include-restricted`, so the [ranker](rank-jobs.md) can check the rest
+against the profile. The [daily email](daily-email.md) sends the picks.
 
 ## Before you start
 
@@ -69,7 +70,7 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
    as one job and keeps the newest.
 6. **Saves** the jobs, newest first, with a summary and the source credits.
 
-If one source fails, the collector still saves the jobs from the other and
+If one source fails, the collector still saves the jobs from the others and
 marks the failed source as `"failed"` in the file. If every source fails, it
 saves nothing and exits with an error.
 

@@ -4,8 +4,10 @@ Context for Claude Code when working in this repository.
 
 ## The project
 
-WFHeaven is a planned service that emails people a daily list of remote jobs
-matching their CV and where they can actually work from. Its main purpose is a
+WFHeaven is a service that emails people a daily list of remote jobs
+matching their CV and where they can actually work from. A single-user
+version (Milestone 1) runs daily for one profile file; CV upload and more
+users are planned. Its main purpose is a
 docs-as-code portfolio project for Gergely Hajdi, who is moving into technical
 writing and knowledge management. The documentation matters as much as the code.
 

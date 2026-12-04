@@ -1,11 +1,37 @@
 # Architecture overview
 
-!!! note "Planned design"
-    This page describes the design before it's built. When a part ships, its
-    section is updated to match the code and the note is removed.
-
 WFHeaven has four parts: profiles, job collection, matching, and delivery.
 A scheduled job runs collection, matching, and delivery once a day.
+
+Each section says what's built today and what's still planned. Today's
+version serves one person with a profile file. The planned version serves
+many people with CV upload and a database.
+
+## What runs today
+
+A GitHub Actions workflow runs once a day at 10:37 UTC
+([Daily collection](../developer/daily-collection.md)):
+
+```mermaid
+flowchart LR
+    F[Himalayas, Jobicy, Remote OK] -->|once a day| C[Collector + location labels]
+    C -->|job file, deleted after the run| R[Ranker]
+    P[Profile file in the repository] --> R
+    K[(Actions cache: hashes of picked jobs)] -->|already picked| R
+    R -->|top 10, worth checking, near misses| E[Mailer: Resend]
+    E -->|daily email| U[One address]
+    E -->|only after sending| S[Remember picks]
+    S --> K
+```
+
+No job data is kept after the run
+([ADR 0004](../decisions/0004-daily-collection-without-storage.md)), and the
+only thing remembered is a SHA-256 hash of each picked job's ID
+([ADR 0006](../decisions/0006-remember-picks-in-actions-cache.md)).
+
+## Planned design
+
+For more than one user, a profile service and a database are added:
 
 ```mermaid
 flowchart LR
@@ -14,13 +40,21 @@ flowchart LR
     F[Public job feeds] -->|daily| C[Collector]
     C -->|cleaned postings + location label| DB
     DB --> M[Matcher]
-    P -->|profile file| M
-    M -->|top 10-15 per user| D[Email delivery]
+    M -->|top 10 per user| D[Email delivery]
     D -->|daily email| U
-    M <-->|hashes of picked jobs| K[(Actions cache)]
 ```
 
 ## Profiles
+
+!!! success "Built: profile file"
+    Today the profile is a YAML file, `profiles/gergely.yaml`: target titles,
+    skills, languages, experience, minimum salary, excluded companies and
+    titles, and the countries you can work from (`can_work_from`). The
+    repository is public, so the file holds non-sensitive preferences only.
+    See [Rank jobs](../developer/rank-jobs.md#edit-the-profile).
+
+!!! note "Planned: Milestone 2"
+    Everything below in this section is planned.
 
 The user uploads a CV as PDF or Word. The profile service extracts the text and
 asks an AI model to turn it into a structured profile:
@@ -55,46 +89,51 @@ posting it:
     The collector combines each source's location field with the description.
     It stores the scope (`worldwide`, `restricted`, or `unclear`), the allowed
     countries and regions, any timezone requirement, and the sentence used as
-    evidence. A restriction in the description wins over the source field. No
-    AI is used. An AI fallback for `unclear` jobs is an open question, outside
-    the daily run. See
+    evidence. A restriction in the description may narrow the source field.
+    When the rules can't read a location sentence safely, the job is
+    `unclear`, never a pass. No AI is used. An AI fallback for `unclear` jobs
+    is an open question, outside the daily run. See
     [How locations are labelled](../developer/run-the-collector.md#how-locations-are-labelled).
 
 ## Matching
 
 !!! success "Built: rule-based ranking"
-    A first ranker exists. It scores jobs against one profile file with fixed
-    rules and no AI, and shows the best 10 with the reasons for each score. It
-    runs in the daily workflow, which emails the picks. See
+    The ranker scores jobs against one profile file with fixed rules and no
+    AI, and keeps the best 10 with the reasons for each score. It runs in the
+    daily workflow, which emails the picks. See
     [Rank jobs](../developer/rank-jobs.md)
     and [ADR 0005](../decisions/0005-rank-before-location-labelling.md), which
     explains why ranking was built before location labelling.
 
 The rule-based ranker works like this:
 
-1. **Exclude.** Removes jobs that aren't open in every country of the
-   profile's `can_work_from` list, come from excluded companies, have a senior or excluded title, ask for too many years of
-   experience, pay too little, or match no target title.
+1. **Exclude.** Removes jobs that were already picked, aren't open in every
+   country of the profile's `can_work_from` list, come from excluded
+   companies, have a senior or excluded title, ask for too many years of
+   experience, pay too little, match no target title, or have an unclear
+   location.
 2. **Score.** Adds points for the best matching title, skills, languages, and
    level words, and takes points off when there's no salary.
 3. **Keep the top 10**, each with the keywords it matched, the experience it
    found, where it's open, and any timezone requirement as a **Watch out**
-   line.
-   Jobs that would be picks but have an unclear location go to a "Worth
-   checking" list of up to three.
+   line. Jobs that would be picks but have an unclear location go to a
+   **Worth checking** list of up to three. Jobs with no target title but
+   matching skills go to a list of up to five near misses.
 
 The profile is a data file and ranking is a separate function, so supporting
 many users in Milestone 2 means loading many profiles, not rewriting the
 ranker.
 
-The planned design below may later replace or add to the rules. It runs in two
-steps to keep costs low:
+!!! note "Planned: may replace or add to the rules"
+    Nothing below in this section is built.
+
+The planned AI matching runs in two steps to keep costs low:
 
 1. **Shortlist.** A similarity search compares each user's profile with the
    day's postings and keeps about 50 per user. Jobs that break the user's
    location rule are removed here.
-2. **Rank.** An AI model reads the shortlist, picks the best 10 to 15, and
-   writes one line on why each fits and one line on any catch.
+2. **Rank.** An AI model reads the shortlist, picks the best 10, and writes
+   one line on why each fits and one line on any catch.
 
 Jobs a user has already received are never sent again.
 
@@ -108,15 +147,25 @@ Jobs a user has already received are never sent again.
 ## Delivery
 
 !!! success "Built: daily email for one user"
-    The daily workflow emails the picks and near misses with Resend's HTTP
-    API, from Resend's test sender to one address. The memory of picked jobs is
+    The daily workflow emails the picks, the jobs worth checking, and the near
+    misses with Resend's HTTP API, from Resend's test sender to one address. The memory of picked jobs is
     saved only after the email is sent. A "test email" mode sends an email
     built from sample jobs. See [Daily email](../developer/daily-email.md) and
     [ADR 0007](../decisions/0007-send-email-with-resend.md).
 
-The delivery step sends one email per user with an unsubscribe link. Sending
-uses a transactional email service, Resend. Before it sends to other users,
-it needs a verified domain and the unsubscribe link.
+Planned: one email per user, with an unsubscribe link. Before it sends to
+other users, Resend needs a verified domain, and the email needs the
+unsubscribe link.
+
+## Stack
+
+| Part | Today | Why |
+| --- | --- | --- |
+| Code | Python: standard library, plus PyYAML for the profile | Small, no server to run |
+| Daily job | GitHub Actions on a schedule | Free at this scale, same place as the code |
+| Memory of picks | GitHub Actions cache | No database needed for one user |
+| Email | Resend ([ADR 0007](../decisions/0007-send-email-with-resend.md)) | Simple HTTP API, idempotency keys, ready for many users |
+| Docs | MkDocs Material on GitHub Pages | Docs-as-code, free hosting |
 
 ## Planned stack
 
@@ -124,6 +173,3 @@ it needs a verified domain and the unsubscribe link.
 | --- | --- | --- |
 | Backend | Python with FastAPI | Simple, and FastAPI generates an API description for the reference docs |
 | Database and login | Supabase (PostgreSQL with pgvector) | One service for data, login, and similarity search |
-| Daily job | GitHub Actions on a schedule | Free at this scale, same place as the code |
-| Email | Resend ([ADR 0007](../decisions/0007-send-email-with-resend.md)) | Simple HTTP API, idempotency keys, ready for many users |
-| Docs | MkDocs Material on GitHub Pages | Docs-as-code, free hosting |
