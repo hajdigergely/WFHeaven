@@ -7,6 +7,8 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The daily run collects with `--include-restricted`, so the ranker sees jobs
+  limited to some countries and decides with `can_work_from`.
 - Today's picks are remembered only after the daily email is sent. The ranker
   now only reads the memory, and `ranker/seen_jobs.py` adds the picks.
 - Daily collection now also ranks the jobs and remembers the picks, showing
@@ -16,6 +18,14 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- Location labelling with rules (ADR 0003): every job gets a scope, allowed
+  countries and regions, a timezone requirement, and the sentence used as
+  evidence. Restrictions in the description win over the source's field.
+- `can_work_from` in the profile, replacing `worldwide_only`. A job passes if
+  it's worldwide or open in every listed country, directly or through a region.
+- Email: a `Location` line and a `Watch out` line for timezone requirements
+  on each pick, and a "Worth checking" section for up to three jobs with an
+  unclear location.
 - Remote OK as a third job source. Apply links go to the job's page on Remote
   OK, and the email credits `Remote OK` as the source.
 - Daily email with Resend: picks and near misses, in HTML and plain text, sent

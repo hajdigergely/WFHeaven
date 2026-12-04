@@ -15,18 +15,27 @@ For each pick, the email shows:
 - the salary as the posting gives it, or `Not listed`
 - why it fits: the matched title, skills, languages, and level words, and the
   experience the posting asks for, such as `asks 2-4 years`
+- **Location:** where the job is open, such as `worldwide` or
+  `open to EMEA, APAC`
+- **Watch out:** the posting's timezone requirement, if it has one, such as
+  `At least 4 hours overlap with CET`
 - the **Apply** link that the source's terms require: the Himalayas
   `applicationLink`, or the job's page on Jobicy
 - the source credit, with a link to the job board
 
-After the picks come the [near misses](rank-jobs.md#near-misses): jobs that
-matched skills or languages but no target title.
+After the picks come two more sections:
+
+- **Worth checking:** up to three jobs that would be picks, but whose location
+  is unclear. Each shows the sentence that made it unclear. See
+  [How matching works](../user-guide/how-matching-works.md#jobs-with-an-unclear-location).
+- **Near misses:** jobs that matched skills or languages but no target title.
+  See [Near misses](rank-jobs.md#near-misses).
 
 The email has an HTML version and a plain-text version. Your email app shows
 the one it supports.
 
 On a day with no picks, you still get a short email that says so, with the
-near misses. If no email arrives, something went wrong.
+jobs worth checking and the near misses. If no email arrives, something went wrong.
 
 ## How sending works
 

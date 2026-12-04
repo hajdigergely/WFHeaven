@@ -12,7 +12,8 @@ The workflow is defined in `.github/workflows/collect.yml`. Its steps:
 
 1. Install PyYAML from `requirements.txt`.
 2. Restore the memory of picked jobs from the Actions cache.
-3. Collect today's jobs.
+3. Collect today's jobs with `--include-restricted`, so jobs limited to some
+   countries reach the ranker, which checks them against `can_work_from`.
 4. Rank them with `--quiet`, so the log shows counts only.
 5. Send the email with Resend.
 6. Add today's picks to the memory and save it, only if the email was sent.
@@ -38,8 +39,9 @@ to make delays less likely. If a run is late, see
 2. In the list of workflows, click **Daily collection**.
 3. Click a run. The summary shows:
     - how many postings each source returned
-    - how many jobs were kept after filtering
-    - how many picks and near misses the ranker found
+    - how many jobs were kept after filtering, and how many of them are
+      labelled `worldwide`, `restricted`, and `unclear`
+    - how many picks, jobs worth checking, and near misses the ranker found
     - how many jobs were skipped because they were already picked
     - how many picked jobs the memory holds
     - whether the email was sent

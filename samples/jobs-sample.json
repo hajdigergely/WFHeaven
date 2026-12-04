@@ -2,11 +2,16 @@
   "fetched_at": "2026-12-04T10:37:00+00:00",
   "since": "2026-12-02T10:37:00+00:00",
   "include_restricted": false,
-  "sources": {"sample": 6},
-  "credits": {
-    "sample": {"name": "WFHeaven sample data", "url": "https://hajdigergely.github.io/WFHeaven/developer/daily-email/"}
+  "sources": {
+    "sample": 7
   },
-  "job_count": 6,
+  "credits": {
+    "sample": {
+      "name": "WFHeaven sample data",
+      "url": "https://hajdigergely.github.io/WFHeaven/developer/daily-email/"
+    }
+  },
+  "job_count": 7,
   "jobs": [
     {
       "id": "sample:1",
@@ -22,8 +27,12 @@
       "salary_max": 58000,
       "salary_currency": "USD",
       "salary_period": "annual",
-      "categories": ["Customer Support"],
-      "description": "Fictional sample job. Own our help center articles using KCS. You have 2-4 years of experience with Confluence and Jira, and you follow a style guide."
+      "categories": [
+        "Customer Support"
+      ],
+      "description": "Fictional sample job. Own our help center articles using KCS. You have 2-4 years of experience with Confluence and Jira, and you follow a style guide.",
+      "timezone_requirement": null,
+      "location_evidence": "Sample data: open worldwide"
     },
     {
       "id": "sample:2",
@@ -39,8 +48,12 @@
       "salary_max": 34,
       "salary_currency": "USD",
       "salary_period": "hourly",
-      "categories": ["Writing"],
-      "description": "Fictional sample job. Write product docs in Markdown with a docs-as-code workflow. 3+ years of experience writing for B2B software."
+      "categories": [
+        "Writing"
+      ],
+      "description": "Fictional sample job. Write product docs in Markdown with a docs-as-code workflow. 3+ years of experience writing for B2B software. You'll need at least 4 hours overlap with CET business hours.",
+      "timezone_requirement": "You'll need at least 4 hours overlap with CET business hours.",
+      "location_evidence": "Sample data: open worldwide"
     },
     {
       "id": "sample:3",
@@ -50,14 +63,21 @@
       "apply_url": "https://example.com/jobs/help-center-associate",
       "posted_at": "2026-12-03T12:00:00+00:00",
       "expires_at": null,
-      "location_scope": "worldwide",
-      "allowed_locations": [],
+      "location_scope": "restricted",
+      "allowed_locations": [
+        "EMEA",
+        "APAC"
+      ],
       "salary_min": null,
       "salary_max": null,
       "salary_currency": null,
       "salary_period": null,
-      "categories": ["Customer Support"],
-      "description": "Fictional sample job. Keep our player help center up to date. Japanese and English required. At least one year of experience."
+      "categories": [
+        "Customer Support"
+      ],
+      "description": "Fictional sample job. Keep our player help center up to date. Japanese and English required. At least one year of experience. You must be based in EMEA or APAC.",
+      "timezone_requirement": null,
+      "location_evidence": "You must be based in EMEA or APAC."
     },
     {
       "id": "sample:4",
@@ -73,8 +93,12 @@
       "salary_max": 52000,
       "salary_currency": "USD",
       "salary_period": "annual",
-      "categories": ["Education"],
-      "description": "Fictional sample job. Build training content and a knowledge base in Confluence. Two years of experience."
+      "categories": [
+        "Education"
+      ],
+      "description": "Fictional sample job. Build training content and a knowledge base in Confluence. Two years of experience.",
+      "timezone_requirement": null,
+      "location_evidence": "Sample data: open worldwide"
     },
     {
       "id": "sample:5",
@@ -90,8 +114,12 @@
       "salary_max": 120000,
       "salary_currency": "USD",
       "salary_period": "annual",
-      "categories": ["Writing"],
-      "description": "Fictional sample job. 7+ years of experience."
+      "categories": [
+        "Writing"
+      ],
+      "description": "Fictional sample job. 7+ years of experience.",
+      "timezone_requirement": null,
+      "location_evidence": "Sample data: open worldwide"
     },
     {
       "id": "sample:6",
@@ -107,8 +135,33 @@
       "salary_max": 20,
       "salary_currency": "USD",
       "salary_period": "hourly",
-      "categories": ["AI"],
-      "description": "Fictional sample job. Rate chatbot answers."
+      "categories": [
+        "AI"
+      ],
+      "description": "Fictional sample job. Rate chatbot answers.",
+      "timezone_requirement": null,
+      "location_evidence": "Sample data: open worldwide"
+    },
+    {
+      "id": "sample:7",
+      "source": "sample",
+      "title": "Documentation Specialist",
+      "company": "Example Robotics GmbH",
+      "apply_url": "https://example.com/jobs/documentation-specialist",
+      "posted_at": "2026-12-04T09:30:00+00:00",
+      "expires_at": null,
+      "location_scope": "unclear",
+      "allowed_locations": [],
+      "salary_min": 50000,
+      "salary_max": 60000,
+      "salary_currency": "USD",
+      "salary_period": "annual",
+      "categories": [
+        "Writing"
+      ],
+      "description": "Fictional sample job. Maintain our product documentation in Confluence. You must reside in Ruritania.",
+      "timezone_requirement": null,
+      "location_evidence": "You must reside in Ruritania."
     }
   ]
 }

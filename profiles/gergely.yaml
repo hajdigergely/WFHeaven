@@ -46,4 +46,8 @@ experience_years: 3
 experience_leeway: 1      # accept postings asking for up to 4 years
 
 min_salary_usd_per_year: 40000   # jobs without a salary are kept but ranked lower
-worldwide_only: true
+# Where you can work from (ADR 0003). A job passes if it's worldwide, or if
+# its allowed places cover every country here, directly or through a region
+# such as Europe or APAC. Timezone requirements never exclude a job; the
+# email shows them as "Watch out".
+can_work_from: [Hungary, Japan, Taiwan]

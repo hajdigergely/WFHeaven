@@ -61,12 +61,8 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
    starts with a legal notice, which is skipped.
 2. **Normalizes.** Turns each posting into the same shape, whatever its source.
    Descriptions become plain text and dates become UTC.
-3. **Labels the location.** Sets `location_scope` to one of:
-    - `worldwide`: Himalayas lists no country limits, Jobicy's location is
-      `Anywhere`, or Remote OK's location says nothing but `Worldwide`,
-      `Anywhere`, or `Remote`.
-    - `restricted`: the job is limited to the countries in `allowed_locations`.
-    - `unclear`: the source gave no location.
+3. **Labels the location.** Combines the source's location field with the
+   description. See [How locations are labelled](#how-locations-are-labelled).
 4. **Filters.** Drops jobs that are older than `--days`, already expired, or not
    `worldwide` (unless you use `--include-restricted`).
 5. **Removes duplicates.** Treats two postings with the same company and title
@@ -76,6 +72,52 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
 If one source fails, the collector still saves the jobs from the other and
 marks the failed source as `"failed"` in the file. If every source fails, it
 saves nothing and exits with an error.
+
+## How locations are labelled
+
+Every job gets four location fields
+([ADR 0003](../decisions/0003-location-eligibility.md)):
+
+| Field | What it holds |
+| --- | --- |
+| `location_scope` | `worldwide`, `restricted`, or `unclear` |
+| `allowed_locations` | Countries and regions, such as `["EMEA", "APAC"]`, when the scope is `restricted` |
+| `timezone_requirement` | The sentence that asks for certain working hours, or `null` |
+| `location_evidence` | The exact sentence or source field the label is based on |
+
+First, the source field gives a starting label:
+
+- Himalayas: no country limits means `worldwide`. A list of countries means
+  `restricted`.
+- Jobicy: `Anywhere` means `worldwide`. Other places mean `restricted`. An
+  empty field means `unclear`.
+- Remote OK: a location that says nothing but `Worldwide`, `Anywhere`, or
+  `Remote` means `worldwide`. A place means `restricted`. An empty field means
+  `unclear`.
+
+A timezone note in a source field is taken out first: `Worldwide (US
+timezones)` is `worldwide`, with `US timezones` as the timezone requirement.
+
+Then the description refines it, in this order:
+
+1. A sentence that limits where you must live or work, such as `Candidates
+   must reside in the United States`, `based in the EU`, `eligible to work in
+   Germany`, or `US only`, makes the job `restricted` to the places it names.
+   It wins over the source field.
+2. Such a sentence naming a place that `collector/places.py` doesn't know makes
+   the job `unclear`.
+3. A source that names countries while the description says `work from
+   anywhere` makes the job `unclear`, with both as evidence.
+4. A source with no location and a `work from anywhere` sentence make the job
+   `worldwide`.
+
+The first sentence that asks for working hours in a timezone, such as `At
+least 4 hours overlap with CET` or `UTC-5 to UTC+1`, becomes
+`timezone_requirement`. It never changes the scope.
+
+Known country and region names, with the countries each region covers, are in
+`collector/places.py`. To teach the labeller a new place, add it there and add
+a test.
 
 ## The output file
 
@@ -102,6 +144,8 @@ saves nothing and exits with an error.
       "expires_at": "2027-01-02T12:00:00+00:00",
       "location_scope": "worldwide",
       "allowed_locations": [],
+      "timezone_requirement": null,
+      "location_evidence": "Himalayas lists no location restrictions",
       "salary_min": 40000,
       "salary_max": 55000,
       "salary_currency": "USD",
@@ -131,14 +175,12 @@ The tests also run automatically on every pull request.
 
 ## Known limits
 
-- Remote OK's `location` field is free text too. Anything other than
-  `Worldwide`, `Anywhere`, or `Remote` is marked `restricted`, even wording
-  like `Worldwide (US timezones)`. Remote OK salaries are assumed to be in
-  USD a year.
-- Jobicy's `jobGeo` field is free text. A job that says "Europe" or "EMEA" is
-  marked `restricted`, which is correct, but unusual wording may be labelled
-  wrongly. [ADR 0003](../decisions/0003-location-eligibility.md) plans a
-  stronger check.
+- Remote OK salaries are assumed to be in USD a year.
+- Location rules only recognize the phrasings and places they know. Unusual
+  wording can be labelled wrongly. Each wrong label found should become a test.
+- Himalayas is asked only for worldwide jobs, so its jobs limited to a list of
+  countries aren't collected, even if they cover every country you can work
+  from.
 - Jobicy calls the endpoint used here a legacy endpoint and recommends its newer
   unified API. Moving to it is planned.
 - Duplicate detection only matches identical company and title wording.

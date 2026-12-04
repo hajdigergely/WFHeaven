@@ -90,6 +90,16 @@ def why_it_fits(assessment: dict) -> list[str]:
     return lines
 
 
+def location_lines(assessment: dict) -> list[tuple[str, str]]:
+    """(label, text) pairs: where the job is open, and any timezone requirement."""
+    lines = []
+    if assessment.get("location"):
+        lines.append(("Location", assessment["location"]))
+    if assessment.get("timezone_requirement"):
+        lines.append(("Watch out", assessment["timezone_requirement"]))
+    return lines
+
+
 def credit_for(job: dict, credits: dict) -> dict:
     return credits.get(job.get("source"), {"name": job.get("source") or "unknown", "url": ""})
 
@@ -116,10 +126,23 @@ def build_text(data: dict, test: bool) -> str:
             f"{number}. {job.get('title')} at {job.get('company')}",
             f"   Salary: {salary_text(job)}",
             *[f"   {line}" for line in why_it_fits(pick["assessment"])],
+            *[f"   {label}: {text}" for label, text in location_lines(pick["assessment"])],
             f"   Apply: {safe_url(job.get('apply_url')) or 'link missing'}",
             f"   Source: {credit['name']} ({credit['url']})",
             "",
         ]
+    checking = data.get("worth_checking", [])
+    if checking:
+        lines += ["Worth checking: these match your profile, but it's unclear where you can work",
+                  "from. Read the posting before you apply.", ""]
+        for item in checking:
+            job, credit, a = item["job"], credit_for(item["job"], credits), item["assessment"]
+            lines += [f"- {job.get('title')} at {job.get('company')}",
+                      f"  Why unclear: {a.get('location_evidence') or 'no location given'}"]
+            if a.get("timezone_requirement"):
+                lines.append(f"  Watch out: {a['timezone_requirement']}")
+            lines += [f"  Apply: {safe_url(job.get('apply_url')) or 'link missing'}",
+                      f"  Source: {credit['name']} ({credit['url']})", ""]
     misses = data.get("near_misses", [])
     if misses:
         lines += ["Near misses: no target title, but matching skills or languages.",
@@ -145,6 +168,11 @@ def _link(url: str | None, label: str) -> str:
     return f'<a href="{html.escape(url, quote=True)}">{html.escape(label)}</a>'
 
 
+def _location_html(label: str, text: str) -> str:
+    style = "margin: 4px 0; background: #fff4ce; padding: 4px;" if label == "Watch out" else "margin: 4px 0;"
+    return f'<p style="{style}"><strong>{html.escape(label)}:</strong> {html.escape(text)}</p>'
+
+
 def build_html(data: dict, test: bool) -> str:
     e = html.escape
     credits = data.get("credits", {})
@@ -167,10 +195,26 @@ def build_html(data: dict, test: bool) -> str:
             f"<h2 style=\"font-size: 17px; margin: 0;\">{e(job.get('title') or '')}</h2>"
             f"<p style=\"margin: 4px 0;\">{e(job.get('company') or '')} · {e(salary_text(job))}</p>"
             f"<p style=\"margin: 4px 0;\"><strong>Why it fits</strong></p><ul style=\"margin: 0;\">{why}</ul>"
-            f"<p style=\"margin: 8px 0 0;\"><strong>{_link(job.get('apply_url'), 'Apply')}</strong>"
+            + "".join(_location_html(label, text) for label, text in location_lines(pick["assessment"]))
+            + f"<p style=\"margin: 8px 0 0;\"><strong>{_link(job.get('apply_url'), 'Apply')}</strong>"
             f" · Source: {_link(credit['url'], credit['name'])}</p>"
             "</div>"
         )
+    checking = data.get("worth_checking", [])
+    if checking:
+        parts.append('<h2 style="font-size: 17px; border-top: 1px solid #d0d7de; padding-top: 12px;">Worth checking</h2>'
+                     "<p>These match your profile, but it's unclear where you can work from. "
+                     "Read the posting before you apply.</p><ul>")
+        for item in checking:
+            job, credit, a = item["job"], credit_for(item["job"], credits), item["assessment"]
+            watch = (f"<br><strong>Watch out:</strong> {e(a['timezone_requirement'])}"
+                     if a.get("timezone_requirement") else "")
+            parts.append(
+                f"<li>{_link(job.get('apply_url'), job.get('title') or '')} at {e(job.get('company') or '')}"
+                f" · Source: {_link(credit['url'], credit['name'])}"
+                f"<br>Why unclear: {e(a.get('location_evidence') or 'no location given')}{watch}</li>"
+            )
+        parts.append("</ul>")
     misses = data.get("near_misses", [])
     if misses:
         parts.append('<h2 style="font-size: 17px; border-top: 1px solid #d0d7de; padding-top: 12px;">Near misses</h2>'
@@ -260,7 +304,8 @@ def main(argv: list[str] | None = None) -> int:
     data = json.loads(args.picks_file.read_text(encoding="utf-8"))
     subject = subject_for(data, args.test)
     text_body, html_body = build_text(data, args.test), build_html(data, args.test)
-    summary = f"picks: {len(data['picks'])}, near misses: {len(data.get('near_misses', []))}"
+    summary = (f"picks: {len(data['picks'])}, worth checking: {len(data.get('worth_checking', []))}, "
+               f"near misses: {len(data.get('near_misses', []))}")
 
     if args.preview:
         args.preview.mkdir(parents=True, exist_ok=True)

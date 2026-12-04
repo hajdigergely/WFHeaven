@@ -36,9 +36,14 @@ import yaml
 
 from seen_jobs import job_hash, load_seen
 
+# The place table lives with the location labeller in collector/ (ADR 0003).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "collector"))
+from places import canonical_country, covers  # noqa: E402
+
 DEFAULT_PROFILE = Path("profiles/gergely.yaml")
 DEFAULT_LIMIT = 10
 DEFAULT_NEAR_MISSES = 5
+DEFAULT_WORTH_CHECKING = 3
 
 LEVEL_BOOST = 2  # Points for each boost_levels word found.
 NO_SALARY_PENALTY = 3  # Points taken off when a job shows no usable salary.
@@ -72,13 +77,13 @@ class Profile:
     experience_years: int = 0
     experience_leeway: int = 0
     min_salary_usd_per_year: float = 0
-    worldwide_only: bool = True
+    can_work_from: list[str] = field(default_factory=list)  # Canonical country names.
 
 
 WEIGHT_FIELDS = {"target_titles", "skills", "languages"}
 LIST_FIELDS = {"exclude_titles", "exclude_seniority", "boost_levels", "exclude_companies"}
 NUMBER_FIELDS = {"experience_years", "experience_leeway", "min_salary_usd_per_year"}
-BOOL_FIELDS = {"worldwide_only"}
+COUNTRY_FIELDS = {"can_work_from"}
 
 
 class ProfileError(ValueError):
@@ -95,7 +100,7 @@ def _check_text(name: str, phrases) -> None:
 
 def profile_from_dict(data: dict) -> Profile:
     """Check every field and build a Profile. Unknown fields are errors."""
-    known = WEIGHT_FIELDS | LIST_FIELDS | NUMBER_FIELDS | BOOL_FIELDS
+    known = WEIGHT_FIELDS | LIST_FIELDS | NUMBER_FIELDS | COUNTRY_FIELDS
     unknown = set(data) - known
     if unknown:
         raise ProfileError(f"unknown field(s): {', '.join(sorted(unknown))}")
@@ -121,9 +126,16 @@ def profile_from_dict(data: dict) -> Profile:
                 raise ProfileError(f"{name}: must be a number")
             values[name] = value
         else:
-            if not isinstance(value, bool):
-                raise ProfileError(f"{name}: must be true or false")
-            values[name] = value
+            if not isinstance(value, list):
+                raise ProfileError(f"{name}: must be a list of countries like [Hungary, Japan]")
+            _check_text(name, value)
+            countries = []
+            for item in value:
+                country = canonical_country(item)
+                if country is None:
+                    raise ProfileError(f"{name}: {item!r} isn't a country the place table knows (collector/places.py)")
+                countries.append(country)
+            values[name] = countries
     return Profile(**values)
 
 
@@ -270,6 +282,32 @@ class Assessment:
     matched_levels: list[str] = field(default_factory=list)
     experience: str = "no years mentioned"
     salary_usd_per_year: float | None = None
+    location: str = ""  # Where the job can be done, in words.
+    location_evidence: str = ""  # The text the location label is based on.
+    timezone_requirement: str | None = None  # Shown as "Watch out" in the email.
+
+
+LOCATION_NOT_OPEN = "location not open to you"
+LOCATION_UNCLEAR = "location unclear"
+
+
+def location_check(job: dict, profile: Profile) -> tuple[str | None, str]:
+    """Is the job open where the profile can work from? Returns (reason, description).
+
+    A job passes if it's worldwide, or if its allowed places cover every
+    country in can_work_from, directly or through a region. With an empty
+    can_work_from, only worldwide jobs pass.
+    """
+    scope = job.get("location_scope")
+    allowed = job.get("allowed_locations") or []
+    if scope == "worldwide":
+        return None, "worldwide"
+    if scope == "restricted":
+        described = f"open to {', '.join(allowed)}"
+        if profile.can_work_from and all(covers(allowed, c) for c in profile.can_work_from):
+            return None, described
+        return LOCATION_NOT_OPEN, described
+    return LOCATION_UNCLEAR, "unclear"
 
 
 def assess(job: dict, profile: Profile) -> Assessment:
@@ -288,8 +326,11 @@ def assess(job: dict, profile: Profile) -> Assessment:
         result.excluded = reason
         return result
 
-    if profile.worldwide_only and job.get("location_scope") != "worldwide":
-        return exclude("not worldwide")
+    location_problem, result.location = location_check(job, profile)
+    result.location_evidence = job.get("location_evidence") or ""
+    result.timezone_requirement = job.get("timezone_requirement")
+    if location_problem == LOCATION_NOT_OPEN:
+        return exclude(LOCATION_NOT_OPEN)
     if found(profile.exclude_companies, company):
         return exclude("excluded company")
 
@@ -337,6 +378,9 @@ def assess(job: dict, profile: Profile) -> Assessment:
         + LEVEL_BOOST * len(result.matched_levels)
         - (NO_SALARY_PENALTY if result.salary_usd_per_year is None else 0)
     )
+    if location_problem == LOCATION_UNCLEAR:
+        # Checked last, so the score is known: see worth_checking().
+        return exclude(LOCATION_UNCLEAR)
     return result
 
 
@@ -381,6 +425,18 @@ def near_misses(jobs: list[dict], assessments: list[Assessment], limit: int = DE
     return misses[:limit]
 
 
+def worth_checking(jobs: list[dict], assessments: list[Assessment], limit: int = DEFAULT_WORTH_CHECKING):
+    """Jobs that would be picks, except that their location is unclear.
+
+    They passed every other rule. The email shows them with the location
+    evidence, so a person can decide. Returns (job, assessment) pairs,
+    highest score first.
+    """
+    unclear = [(job, a) for job, a in zip(jobs, assessments) if a.excluded == LOCATION_UNCLEAR]
+    unclear.sort(key=lambda pair: pair[1].score, reverse=True)
+    return unclear[:limit]
+
+
 # ---------------------------------------------------------------------------
 # Command line
 # ---------------------------------------------------------------------------
@@ -422,14 +478,28 @@ def describe_pick(rank: int, job: dict, a: Assessment, credits: dict) -> str:
         if a.salary_usd_per_year is not None
         else f"not usable (-{NO_SALARY_PENALTY})"
     )
-    return "\n".join([
+    lines = [
         f"{rank}. {job.get('title')} at {job.get('company')} (score {a.score:g})",
         f"   Matched {'; '.join(parts)}",
         f"   Experience: {a.experience}",
         f"   Salary: {salary}",
-        f"   Apply: {job.get('apply_url')}",
-        f"   Source: {_credit(job, credits)}",
-    ])
+        f"   Location: {a.location}",
+    ]
+    if a.timezone_requirement:
+        lines.append(f"   Watch out: {a.timezone_requirement}")
+    lines += [f"   Apply: {job.get('apply_url')}", f"   Source: {_credit(job, credits)}"]
+    return "\n".join(lines)
+
+
+def describe_worth_checking(job: dict, a: Assessment, credits: dict) -> str:
+    lines = [
+        f"- {job.get('title')} at {job.get('company')} (score {a.score:g})",
+        f"  Location unclear: {a.location_evidence}",
+    ]
+    if a.timezone_requirement:
+        lines.append(f"  Watch out: {a.timezone_requirement}")
+    lines += [f"  Apply: {job.get('apply_url')}", f"  Source: {_credit(job, credits)}"]
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -437,6 +507,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("jobs_file", type=Path, help="a job file written by the collector")
     parser.add_argument("--profile", type=Path, default=DEFAULT_PROFILE, help=f"profile file (default: {DEFAULT_PROFILE})")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help=f"how many picks to keep (default: {DEFAULT_LIMIT})")
+    parser.add_argument("--worth-checking", type=int, default=DEFAULT_WORTH_CHECKING, help=f"how many jobs with an unclear location to show (default: {DEFAULT_WORTH_CHECKING})")
     parser.add_argument("--near-misses", type=int, default=DEFAULT_NEAR_MISSES, help=f"how many near misses to show (default: {DEFAULT_NEAR_MISSES})")
     parser.add_argument("--out", type=Path, help="also save the picks to this JSON file")
     parser.add_argument("--seen", type=Path, help="memory of earlier picks to skip (read only; see seen_jobs.py)")
@@ -455,10 +526,12 @@ def main(argv: list[str] | None = None) -> int:
     seen = load_seen(args.seen, args.today) if args.seen else {}
     picks, assessments = rank_jobs(jobs, profile, args.limit, seen)
     misses = near_misses(jobs, assessments, args.near_misses)
+    checking = worth_checking(jobs, assessments, args.worth_checking)
     reasons = Counter(a.excluded for a in assessments if a.excluded)
     counts = {
         "jobs": len(jobs),
         "picks": len(picks),
+        "worth_checking": len(checking),
         "near_misses": len(misses),
         "already_picked": reasons.get(ALREADY_PICKED, 0),
     }
@@ -471,11 +544,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.seen:
         print(f"Memory: {counts['remembered_before']} picked jobs remembered before today.")
     if args.quiet:
-        print(f"Picks: {len(picks)}. Near misses: {len(misses)}.")
+        print(f"Picks: {len(picks)}. Worth checking: {len(checking)}. Near misses: {len(misses)}.")
     else:
         print(f"\nTop {len(picks)}:\n")
         for rank, (job, a) in enumerate(picks, start=1):
             print(describe_pick(rank, job, a, credits) + "\n")
+
+    if checking and not args.quiet:
+        print("Worth checking: these would be picks, but their location is unclear.\n")
+        for job, a in checking:
+            print(describe_worth_checking(job, a, credits) + "\n")
 
     if misses and not args.quiet:
         print("Near misses: no target title, but matched skills or languages.")
@@ -495,6 +573,7 @@ def main(argv: list[str] | None = None) -> int:
                     "counts": counts,
                     "excluded": dict(reasons),
                     "picks": [{"job": job, "assessment": asdict(a)} for job, a in picks],
+                    "worth_checking": [{"job": job, "assessment": asdict(a)} for job, a in checking],
                     "near_misses": [{"job": job, "assessment": asdict(a)} for job, a in misses],
                 },
                 indent=2,
