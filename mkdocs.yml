@@ -49,6 +49,7 @@ nav:
       - "0004 Collect daily without keeping the job file": decisions/0004-daily-collection-without-storage.md
       - "0005 Rank with rules before labelling locations": decisions/0005-rank-before-location-labelling.md
       - "0006 Remember picked jobs as hashes in the Actions cache": decisions/0006-remember-picks-in-actions-cache.md
+      - "0007 Send the daily email with Resend": decisions/0007-send-email-with-resend.md
   - Knowledge base:
       - kb/index.md
       - Article template: kb/_template.md
@@ -60,6 +61,7 @@ nav:
       - Daily collection: developer/daily-collection.md
       - Rank jobs: developer/rank-jobs.md
       - Remember picked jobs: developer/remember-picks.md
+      - Daily email: developer/daily-email.md
   - Privacy: privacy.md
   - Contributing: contributing.md
   - Changelog: changelog.md

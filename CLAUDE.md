@@ -71,11 +71,17 @@ Read `docs/sources.md` before touching the collector. In short:
   `data/jobs-YYYY-MM-DD.json`. Standard library only.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
-- `.github/workflows/collect.yml`: runs the collector and the ranker daily at
-  10:37 UTC. It doesn't keep the job file (ADR 0004). It keeps only SHA-256
-  hashes of picked job IDs in the Actions cache (ADR 0006). The log and summary
-  must show counts only, so the ranker runs with `--quiet`. Don't start it by
-  hand to test it, because each run reads Himalayas.
+- `.github/workflows/collect.yml`: daily at 10:37 UTC: collect, rank, email,
+  remember. It doesn't keep the job file (ADR 0004). It keeps only SHA-256
+  hashes of picked job IDs in the Actions cache (ADR 0006), saved only after
+  the email is sent (ADR 0007). The log and summary must show counts only:
+  never job details, `RESEND_API_KEY`, or `WFHEAVEN_TO_EMAIL`. Don't start a
+  `daily` run by hand to test it, because each run reads Himalayas. Use the
+  `test email` mode instead: it reads no job source.
+- `mailer/send_email.py`: builds and sends the daily email with Resend's HTTP
+  API. Standard library only. `--preview` writes the email to files instead.
+- `samples/jobs-sample.json`: fictional jobs for test emails. Keep them
+  clearly fake, with `example.com` links.
 - `ranker/rank_jobs.py`: rule-based ranker, no AI (ADR 0005). Reads a job file
   and a profile, removes jobs that break the rules, scores the rest, and shows
   the top 10 with reasons, plus up to 5 near misses. Reads the profile with
@@ -86,17 +92,20 @@ Read `docs/sources.md` before touching the collector. In short:
 - `profiles/gergely.yaml`: the profile. The repository is public, so it holds
   non-sensitive preferences only.
 - `ranker/seen_jobs.py`: memory of picked jobs. Stores hashes and dates only,
-  never job data, and drops hashes after 60 days.
+  never job data, and drops hashes after 60 days. The ranker only reads it;
+  `seen_jobs.py --seen ... --picks ...` adds picks after the email is sent.
 - `tests/test_rank_jobs.py`: ranker tests, including experience parsing.
 - `tests/test_seen_jobs.py`: memory tests, including that no job data is
   stored and `--quiet` prints no job details.
+- `tests/test_send_email.py`: email tests. Always mock the HTTP call; never
+  call Resend from tests.
 - `data/` is not committed.
 
 ## Next steps
 
 1. Location labelling beyond the sources' own fields (ADR 0003). Start with a
    hand-labelled test set of real postings.
-2. A daily email with the top picks (Milestone 1). Ranking (ADR 0005) and the
-   memory of picked jobs (ADR 0006) are built; tune the profile as real picks
-   come in. If profiles become private, the memory needs a keyed hash or
-   private storage.
+2. Tune the profile as real daily emails come in. Ranking (ADR 0005), memory
+   (ADR 0006), and email (ADR 0007) are built.
+3. Before Milestone 2 sends to anyone else: verify a domain in Resend, add an
+   unsubscribe link, and use a keyed hash or private storage for the memory.

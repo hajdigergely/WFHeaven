@@ -15,12 +15,15 @@ the EU, the General Data Protection Regulation (GDPR) applies.
 | CV file | To build your profile | Deleted after your profile is created |
 | Profile (roles, skills, languages) | To match jobs | Until you delete your account |
 | Preferences | To filter jobs | Until you delete your account |
-| Jobs sent to you | To avoid sending them twice | 90 days |
+| Jobs sent to you, as SHA-256 hashes of their IDs | To avoid sending them twice | 60 days |
 
 ## What's shared
 
 Your CV text and profile are sent to an AI provider to build your profile and
 rank jobs. They aren't sold or shared with employers.
+
+Your email address and the content of each daily email go to
+[Resend](https://resend.com), which delivers the email.
 
 ## Your choices
 
@@ -31,7 +34,7 @@ rank jobs. They aren't sold or shared with employers.
 
 ## Open items
 
-- [ ] Name the AI and email providers and link their data terms
+- [ ] Name the AI provider and link the AI and email providers' data terms
 - [ ] Confirm the AI provider doesn't train on submitted data
 - [ ] Decide the legal basis for processing (likely consent)
 - [ ] Add a contact address for privacy requests

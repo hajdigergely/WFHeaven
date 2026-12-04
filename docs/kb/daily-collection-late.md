@@ -27,8 +27,9 @@ or not at all that day.
 4. If no scheduled run has appeared, wait. Don't click **Run workflow** yet.
    GitHub can start a scheduled run hours late, and if it does after a manual
    run, Himalayas is read twice that day.
-5. If no scheduled run has appeared by 16:00 UTC, click **Run workflow**, and
-   then click the green **Run workflow** button.
+5. If no scheduled run has appeared by 16:00 UTC, click **Run workflow**.
+   Keep **mode** set to `daily`, and then click the green **Run workflow**
+   button.
 6. If a scheduled run appears after your manual run, cancel it if it hasn't
    started yet: open the run and click **Cancel workflow**.
 7. If runs are late most days, move the schedule to another time in

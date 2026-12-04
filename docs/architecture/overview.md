@@ -56,7 +56,7 @@ posting it:
 !!! success "Built: rule-based ranking"
     A first ranker exists. It scores jobs against one profile file with fixed
     rules and no AI, and shows the best 10 with the reasons for each score. It
-    runs in the daily workflow, which shows only counts until email exists. See
+    runs in the daily workflow, which emails the picks. See
     [Rank jobs](../developer/rank-jobs.md)
     and [ADR 0005](../decisions/0005-rank-before-location-labelling.md), which
     explains why ranking was built before location labelling.
@@ -95,8 +95,16 @@ Jobs a user has already received are never sent again.
 
 ## Delivery
 
+!!! success "Built: daily email for one user"
+    The daily workflow emails the picks and near misses with Resend's HTTP
+    API, from Resend's test sender to one address. The memory of picked jobs is
+    saved only after the email is sent. A "test email" mode sends an email
+    built from sample jobs. See [Daily email](../developer/daily-email.md) and
+    [ADR 0007](../decisions/0007-send-email-with-resend.md).
+
 The delivery step sends one email per user with an unsubscribe link. Sending
-uses a transactional email service.
+uses a transactional email service, Resend. Before it sends to other users,
+it needs a verified domain and the unsubscribe link.
 
 ## Planned stack
 
@@ -105,5 +113,5 @@ uses a transactional email service.
 | Backend | Python with FastAPI | Simple, and FastAPI generates an API description for the reference docs |
 | Database and login | Supabase (PostgreSQL with pgvector) | One service for data, login, and similarity search |
 | Daily job | GitHub Actions on a schedule | Free at this scale, same place as the code |
-| Email | Resend or Postmark | Easy setup, good delivery |
+| Email | Resend ([ADR 0007](../decisions/0007-send-email-with-resend.md)) | Simple HTTP API, idempotency keys, ready for many users |
 | Docs | MkDocs Material on GitHub Pages | Docs-as-code, free hosting |

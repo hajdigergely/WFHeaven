@@ -169,6 +169,10 @@ class ExperienceParsingTests(unittest.TestCase):
     def test_no_years_mentioned(self):
         self.assertEqual(lows("Experience with Confluence is a plus."), [])
 
+    def test_one_year_is_singular(self):
+        texts = [m.text for m in find_required_years("At least one year of experience.")]
+        self.assertEqual(texts, ["at least 1 year"])
+
     def test_shown_text(self):
         texts = [m.text for m in find_required_years("2-4 years of experience. 5+ years of experience.")]
         self.assertEqual(texts, ["2-4 years", "5+ years"])

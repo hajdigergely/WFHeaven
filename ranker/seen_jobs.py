@@ -10,10 +10,16 @@ File format:
     {"version": 1, "seen": {"<sha256 of job id>": "2026-12-05", ...}}
 
 Hashes older than KEEP_DAYS are dropped each time the file is loaded.
+
+The ranker only reads the memory. To add a day's picks after the email has
+been sent, run:
+
+    python ranker/seen_jobs.py --seen data/seen-jobs.json --picks data/picks.json
 """
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import sys
@@ -64,3 +70,22 @@ def save_seen(path: Path, seen: dict[str, str]) -> None:
         json.dumps({"version": FORMAT_VERSION, "seen": dict(sorted(seen.items()))}, indent=1),
         encoding="utf-8",
     )
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Add a picks file's jobs to the memory of picked jobs.")
+    parser.add_argument("--seen", type=Path, required=True, help="memory file to update")
+    parser.add_argument("--picks", type=Path, required=True, help="picks file written by rank_jobs.py --out")
+    args = parser.parse_args(argv)
+
+    picks = json.loads(args.picks.read_text(encoding="utf-8"))
+    today = date.fromisoformat(picks["date"])
+    seen = load_seen(args.seen, today)
+    added = remember(seen, [pick["job"]["id"] for pick in picks["picks"]], today)
+    save_seen(args.seen, seen)
+    print(f"Memory: {len(seen)} picked jobs remembered, {added} new.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
