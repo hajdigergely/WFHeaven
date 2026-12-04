@@ -1,6 +1,6 @@
 # 0005 Rank with rules before labelling locations
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 
 ## Context
