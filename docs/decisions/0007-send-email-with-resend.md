@@ -1,6 +1,6 @@
 # 0007 Send the daily email with Resend
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-04
 
 ## Context
