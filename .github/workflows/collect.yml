@@ -105,11 +105,13 @@ jobs:
           restore-keys: seen-jobs-
 
       # The file goes to the runner's temporary folder, which is deleted
-      # with the runner when the job ends.
+      # with the runner when the job ends. --include-restricted keeps jobs
+      # limited to some countries and jobs with an unclear location: the
+      # ranker decides which ones are open to the profile (ADR 0003).
       - name: Collect jobs
         id: collect
         if: env.TEST_EMAIL != 'true'
-        run: python collector/fetch_jobs.py --out "$RUNNER_TEMP/data"
+        run: python collector/fetch_jobs.py --out "$RUNNER_TEMP/data" --include-restricted
 
       # --quiet prints counts only. The ranker only reads the memory here.
       - name: Rank jobs
@@ -173,6 +175,10 @@ jobs:
               if count == "failed" or count == 0:
                   problems.append(name)
           lines += ["", f"Jobs kept after filtering: {result['job_count']}"]
+          scopes = {}
+          for job in result["jobs"]:
+              scopes[job["location_scope"]] = scopes.get(job["location_scope"], 0) + 1
+          lines.append("Location labels: " + ", ".join(f"{scope} {count}" for scope, count in sorted(scopes.items())))
           if problems:
               lines += ["", "Problem with: " + ", ".join(problems) + ". See the knowledge base article "
                         "[A job source returns no jobs](https://hajdigergely.github.io/WFHeaven/kb/source-returns-no-jobs/)."]
@@ -182,6 +188,7 @@ jobs:
               counts = json.loads(picks_file.read_text())["counts"]
               lines += ["", "| Ranking | Count |", "| --- | --- |",
                         f"| Picks | {counts['picks']} |",
+                        f"| Worth checking (location unclear) | {counts['worth_checking']} |",
                         f"| Near misses | {counts['near_misses']} |",
                         f"| Skipped as already picked | {counts['already_picked']} |"]
               memory = temp / "state" / "seen-jobs.json"

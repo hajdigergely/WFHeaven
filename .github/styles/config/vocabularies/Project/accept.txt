@@ -18,3 +18,5 @@ Hajdi
 Alignerr
 micro1
 Remote OK
+geoscheme
+Pécs

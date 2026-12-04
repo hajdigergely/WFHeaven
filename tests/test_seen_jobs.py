@@ -159,7 +159,7 @@ class CommandLineMemoryTests(unittest.TestCase):
             self.assertEqual((counts["picks"], counts["near_misses"]), (1, 1))
             for detail in ("Secret", "Hidden", "Support Specialist", "himalayas.app"):
                 self.assertNotIn(detail, printed)
-            self.assertIn("Picks: 1. Near misses: 1.", printed)
+            self.assertIn("Picks: 1. Worth checking: 0. Near misses: 1.", printed)
 
 
 if __name__ == "__main__":

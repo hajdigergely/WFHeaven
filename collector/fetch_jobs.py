@@ -27,6 +27,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from location_label import label_location, split_source_timezone
+
 USER_AGENT = "WFHeaven/0.1 (+https://github.com/hajdigergely/WFHeaven)"
 TIMEOUT_SECONDS = 30
 
@@ -58,14 +60,16 @@ class Job:
     apply_url: str  # The link every "Apply" button must use (source terms).
     posted_at: str  # ISO 8601, UTC.
     expires_at: str | None
-    location_scope: str  # WORLDWIDE, RESTRICTED or UNCLEAR.
-    allowed_locations: list[str] = field(default_factory=list)
+    location_scope: str  # WORLDWIDE, RESTRICTED or UNCLEAR, after labelling.
+    allowed_locations: list[str] = field(default_factory=list)  # Countries and regions.
     salary_min: float | None = None
     salary_max: float | None = None
     salary_currency: str | None = None
     salary_period: str | None = None
     categories: list[str] = field(default_factory=list)
     description: str = ""
+    timezone_requirement: str | None = None  # The sentence that asks for certain hours.
+    location_evidence: str = ""  # The text the location label is based on.
 
 
 # ---------------------------------------------------------------------------
@@ -82,7 +86,9 @@ def get_json(url: str, params: dict | None = None, retries: int = 1) -> dict | l
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
                 return json.load(response)
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, TimeoutError) as error:
+            if isinstance(error, urllib.error.HTTPError):
+                error.close()  # It holds the open response; close it before retrying.
             if attempt == retries:
                 raise
             time.sleep(5)
@@ -112,6 +118,17 @@ def to_iso(value: int | float | str | None) -> str | None:
     return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
+def apply_label(job: Job, source_evidence: str, source_timezone: str | None = None) -> Job:
+    """Refine the source's location label with the description (ADR 0003)."""
+    label = label_location(job.location_scope, job.allowed_locations, source_evidence,
+                           job.description, source_timezone)
+    job.location_scope = label.scope
+    job.allowed_locations = label.allowed
+    job.timezone_requirement = label.timezone
+    job.location_evidence = label.evidence
+    return job
+
+
 def is_recent(job: Job, since: datetime) -> bool:
     return datetime.fromisoformat(job.posted_at) >= since
 
@@ -131,7 +148,7 @@ def himalayas_to_job(raw: dict) -> Job:
         place.get("name", "") if isinstance(place, dict) else str(place)
         for place in restrictions
     ]
-    return Job(
+    job = Job(
         id=f"himalayas:{raw['guid']}",
         source="himalayas",
         title=raw["title"].strip(),
@@ -149,6 +166,9 @@ def himalayas_to_job(raw: dict) -> Job:
         categories=raw.get("parentCategories") or [],
         description=html_to_text(raw.get("description")),
     )
+    evidence = (f"Himalayas location restrictions: {', '.join(allowed)}" if allowed
+                else "Himalayas lists no location restrictions")
+    return apply_label(job, evidence)
 
 
 def fetch_himalayas(since: datetime, max_pages: int) -> list[Job]:
@@ -177,14 +197,16 @@ def jobicy_scope(job_geo: str | None) -> tuple[str, list[str]]:
     if not job_geo or not job_geo.strip():
         return UNCLEAR, []
     places = [place.strip() for place in job_geo.split(",") if place.strip()]
-    if any(place.lower() in {"anywhere", "worldwide"} for place in places):
+    # Worldwide only if every part says so: "Anywhere, except US" isn't.
+    if all(place.lower() in {"anywhere", "worldwide"} for place in places):
         return WORLDWIDE, []
     return RESTRICTED, places
 
 
 def jobicy_to_job(raw: dict) -> Job:
-    scope, allowed = jobicy_scope(raw.get("jobGeo"))
-    return Job(
+    geo, timezone_note = split_source_timezone(raw.get("jobGeo"))
+    scope, allowed = jobicy_scope(geo)
+    job = Job(
         id=f"jobicy:{raw['id']}",
         source="jobicy",
         title=html.unescape(raw["jobTitle"]).strip(),
@@ -201,6 +223,8 @@ def jobicy_to_job(raw: dict) -> Job:
         categories=raw.get("jobIndustry") or [],
         description=html_to_text(raw.get("jobDescription")),
     )
+    evidence = f'Jobicy location field: "{raw.get("jobGeo") or ""}"'
+    return apply_label(job, evidence, timezone_note)
 
 
 def fetch_jobicy(count: int) -> list[Job]:
@@ -235,11 +259,12 @@ def is_remoteok_job(item: object) -> bool:
 
 
 def remoteok_to_job(raw: dict) -> Job:
-    scope, allowed = remoteok_scope(raw.get("location"))
+    location, timezone_note = split_source_timezone(raw.get("location"))
+    scope, allowed = remoteok_scope(location)
     salary_min = raw.get("salary_min") or None  # The feed uses 0 for "no salary".
     salary_max = raw.get("salary_max") or None
     has_salary = salary_min is not None or salary_max is not None
-    return Job(
+    job = Job(
         id=f"remoteok:{raw['id']}",
         source="remoteok",
         title=html.unescape(raw["position"]).strip(),
@@ -257,6 +282,8 @@ def remoteok_to_job(raw: dict) -> Job:
         categories=raw.get("tags") or [],
         description=html_to_text(raw.get("description")),
     )
+    evidence = f'Remote OK location field: "{raw.get("location") or ""}"'
+    return apply_label(job, evidence, timezone_note)
 
 
 def fetch_remoteok() -> list[Job]:

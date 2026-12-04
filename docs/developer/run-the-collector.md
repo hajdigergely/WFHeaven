@@ -61,12 +61,8 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
    starts with a legal notice, which is skipped.
 2. **Normalizes.** Turns each posting into the same shape, whatever its source.
    Descriptions become plain text and dates become UTC.
-3. **Labels the location.** Sets `location_scope` to one of:
-    - `worldwide`: Himalayas lists no country limits, Jobicy's location is
-      `Anywhere`, or Remote OK's location says nothing but `Worldwide`,
-      `Anywhere`, or `Remote`.
-    - `restricted`: the job is limited to the countries in `allowed_locations`.
-    - `unclear`: the source gave no location.
+3. **Labels the location.** Combines the source's location field with the
+   description. See [How locations are labelled](#how-locations-are-labelled).
 4. **Filters.** Drops jobs that are older than `--days`, already expired, or not
    `worldwide` (unless you use `--include-restricted`).
 5. **Removes duplicates.** Treats two postings with the same company and title
@@ -76,6 +72,120 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
 If one source fails, the collector still saves the jobs from the other and
 marks the failed source as `"failed"` in the file. If every source fails, it
 saves nothing and exits with an error.
+
+## How locations are labelled
+
+Every job gets four location fields
+([ADR 0003](../decisions/0003-location-eligibility.md)):
+
+| Field | What it holds |
+| --- | --- |
+| `location_scope` | `worldwide`, `restricted`, or `unclear` |
+| `allowed_locations` | Countries and regions, such as `["EMEA", "APAC"]`, when the scope is `restricted` |
+| `timezone_requirement` | The sentence that asks for certain working hours, or `null` |
+| `location_evidence` | Where the label comes from, with the exact sentence or source field in quotes |
+
+First, the source field gives a starting label:
+
+- Himalayas: no country limits means `worldwide`. A list of countries means
+  `restricted`.
+- Jobicy: `Anywhere` means `worldwide`. Other places mean `restricted`. An
+  empty field means `unclear`.
+- Remote OK: a location that says nothing but `Worldwide`, `Anywhere`, or
+  `Remote` means `worldwide`. A place means `restricted`. An empty field means
+  `unclear`.
+
+Source fields follow the same place rules as the description. `Remote` and
+similar words are never places: `Remote, Japan` is `restricted` to Japan. A
+place the table doesn't know, such as `San Francisco, CA`, makes the job
+`unclear`, wherever it appears. A city followed by its country means the
+city: `Taipei, Taiwan` is `restricted` to Taipei.
+
+A timezone note in a source field is taken out first, in brackets or as its
+own comma-separated part: `Worldwide (US timezones)` and `Anywhere (UTC)` are
+`worldwide`, `Americas (EST)` is `restricted` to the Americas, and
+`(CET +/- 3)` alone gives no place, so it's `unclear`. Each note becomes the
+timezone requirement.
+
+Then the labeller reads **every sentence** of the description, not just the
+first one that matches.
+
+**Safety principle.** When a sentence talks about where you can work, but
+the rules can't read it with confidence, the job is `unclear`, with that
+sentence as evidence. The rules never guess that a job passes. A sentence is
+uncertain when it has:
+
+- a negation: `We cannot hire in Germany`, `not open to candidates in
+  California`. Sentences about visa sponsorship don't count.
+- an exception: `anywhere except the US`, `worldwide, excluding India`,
+  `outside of the EU`
+- a preference: `Candidates in the EU are preferred`, `We prefer Europe but
+  are open to anywhere`
+- a rule with no place: `countries where we have an entity`, `our supported
+  countries`
+
+The same applies to an exception in a source field, such as `Worldwide except
+US`.
+
+Places that aren't about where you live are ignored: a place after words like
+`customers`, `clients`, `team`, `offices`, `experience`, or `knowledge`
+(`our customers in Europe`), and a place before words like `time zones`,
+`hours`, `data`, `regulations`, `GAAP`, `company`, or a language
+(`EU-only data regulations`, `US time zones`). Languages after a location
+phrase (`work in English`) aren't places either.
+
+The labeller then decides:
+
+1. Any uncertain sentence makes the job `unclear`.
+2. A sentence that limits where you must live or work makes the job
+   `restricted` to the places it names. It may narrow the source's places,
+   but never widen them: a source of `Germany` with `Candidates based in
+   Europe are welcome` is a conflict, so the job is `unclear`, with both as
+   evidence.
+   Examples:
+    - `Candidates must reside in the United States`, `you're based in the EU`
+    - `eligible to work in Germany`, `must be a citizen of Canada`
+    - `US only`, `Hungary, Japan only`, `US citizens only`, `US-based
+      candidates`
+    - `remote within the US`, `anywhere in LATAM`
+    - `one of the following countries: US, Canada, UK`
+3. Such a sentence naming a place that `collector/places.py` doesn't know,
+   such as a city or a US state, makes the job `unclear`.
+4. Two restriction sentences naming different places, or a restriction and a
+   `work from anywhere` sentence, make the job `unclear`, with both as
+   evidence.
+5. A source that names countries while the description says `work from
+   anywhere` makes the job `unclear`, with both as evidence.
+6. A source with no location and a `work from anywhere` sentence make the job
+   `worldwide`.
+
+Only `restricted` jobs keep places in `allowed_locations`. An `unclear` job's
+list is always empty, even when the source named places, so later code can't
+treat unconfirmed places as true. The evidence still quotes them.
+
+The first sentence that asks for working hours in a timezone, such as `At
+least 4 hours overlap with CET` or `UTC-5 to UTC+1`, becomes
+`timezone_requirement`. It never changes the scope.
+
+Known country and region names, with the countries each region covers, are in
+`collector/places.py`. Sub-regions follow the United Nations geoscheme, so
+`Southeast Asia` covers Singapore and Vietnam but not Japan, and
+`Western Europe` covers Germany and France but not Hungary.
+
+- **Cities.** Major cities are known, including Budapest, Tokyo, Osaka, and
+  Taipei. A city is its own, narrower place: a job open only in Budapest
+  doesn't count as open in Hungary.
+- **Greater China** means mainland China, Hong Kong, and Taiwan, as job
+  postings use it in business. It counts for Taiwan, never for Japan.
+- **Names inside longer names.** A compass word or `New` in front of a known
+  name makes a different place: `North Korea`, `New Mexico`, and
+  `Northeast Asia` are unknown, not South Korea, Mexico, or Asia.
+- **`America` on its own** isn't read as a place, because postings use it for
+  the United States, for the Americas, and in company names.
+- **Middle East and MENA** don't include Kenya, Nigeria, or South Africa.
+  EMEA does.
+
+To teach the labeller a new place, add it there and add a test.
 
 ## The output file
 
@@ -102,6 +212,8 @@ saves nothing and exits with an error.
       "expires_at": "2027-01-02T12:00:00+00:00",
       "location_scope": "worldwide",
       "allowed_locations": [],
+      "timezone_requirement": null,
+      "location_evidence": "Himalayas lists no location restrictions",
       "salary_min": 40000,
       "salary_max": 55000,
       "salary_currency": "USD",
@@ -131,14 +243,31 @@ The tests also run automatically on every pull request.
 
 ## Known limits
 
-- Remote OK's `location` field is free text too. Anything other than
-  `Worldwide`, `Anywhere`, or `Remote` is marked `restricted`, even wording
-  like `Worldwide (US timezones)`. Remote OK salaries are assumed to be in
-  USD a year.
-- Jobicy's `jobGeo` field is free text. A job that says "Europe" or "EMEA" is
-  marked `restricted`, which is correct, but unusual wording may be labelled
-  wrongly. [ADR 0003](../decisions/0003-location-eligibility.md) plans a
-  stronger check.
+- Remote OK salaries are assumed to be in USD a year.
+- Location rules only recognize the phrasings and places they know. Unusual
+  wording can be labelled wrongly. Each wrong label found should become a test
+  in `tests/test_location_label.py`.
+- The safety principle makes some readable jobs `unclear`. For example,
+  `US-based candidates preferred` is `unclear`, even if the rest of the
+  posting says the job is US-only. These jobs can't be picks, but they may
+  take a place in Worth checking.
+- Only major cities are in the place table, and no states or provinces. A
+  restriction naming one that isn't there, such as `Pécs` or `California`,
+  makes the job `unclear`.
+- A job open only in a city can never be a pick, because a city doesn't cover
+  a whole country in `can_work_from`.
+- Greater China is a choice: some postings may mean mainland China and Hong
+  Kong only. A job open to `Greater China` counts for Taiwan.
+- `America` on its own is never read as the United States, so `US-only`
+  wording that says only `America` makes the job `unclear` or is missed.
+- A list that names a region and then examples, such as `LATAM, including
+  Colombia and Mexico`, keeps only the region.
+- Sub-regions follow the United Nations geoscheme. An employer may mean
+  something wider by `Western Europe`, such as including the UK and Spain.
+- Only the first timezone sentence is kept.
+- Himalayas is asked only for worldwide jobs, so its jobs limited to a list of
+  countries aren't collected, even if they cover every country you can work
+  from.
 - Jobicy calls the endpoint used here a legacy endpoint and recommends its newer
   unified API. Moving to it is planned.
 - Duplicate detection only matches identical company and title wording.

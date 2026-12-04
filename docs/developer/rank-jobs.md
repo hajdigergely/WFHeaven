@@ -28,15 +28,16 @@ From the root of the repository, run:
 python3 ranker/rank_jobs.py data/jobs-2026-12-04.json
 ```
 
-The ranker prints how many jobs each rule removed, the picks, and then up to
-five near misses:
+The ranker prints how many jobs each rule removed, the picks, up to three
+jobs worth checking, and up to five near misses:
 
 ```text
-Read 73 jobs. Excluded 72:
+Read 74 jobs. Excluded 73:
     46  excluded company
     10  senior title
      9  excluded title
-     7  no target title
+     6  no target title
+     1  location unclear
 
 Top 1:
 
@@ -44,8 +45,17 @@ Top 1:
    Matched titles: knowledge base (10); skills: confluence (4), kcs (4); levels: junior (+2)
    Experience: asks 2-4 years; mentions junior
    Salary: about USD 55,000 a year
+   Location: worldwide
+   Watch out: You'll need at least 4 hours overlap with CET business hours.
    Apply: https://himalayas.app/companies/example/jobs/kb-specialist
    Source: Himalayas (https://himalayas.app)
+
+Worth checking: these would be picks, but their location is unclear.
+
+- Documentation Specialist at Example Co (score 13)
+  Location unclear: The description names a place WFHeaven doesn't know: "You must reside in Ruritania."
+  Apply: https://himalayas.app/companies/example/jobs/documentation-specialist
+  Source: Himalayas (https://himalayas.app)
 
 Near misses: no target title, but matched skills or languages.
 Add a title to target_titles if it's a job you want.
@@ -60,8 +70,9 @@ Add a title to target_titles if it's a job you want.
 | --- | --- | --- |
 | `--profile` | `profiles/gergely.yaml` | Profile file to rank against |
 | `--limit` | `10` | How many picks to keep |
+| `--worth-checking` | `3` | How many jobs with an unclear location to show |
 | `--near-misses` | `5` | How many near misses to show |
-| `--out` | none | Also save the picks, near misses, reasons, and counts to a JSON file |
+| `--out` | none | Also save the picks, worth checking, near misses, reasons, and counts to a JSON file |
 | `--seen` | none | Memory file of earlier picks to skip. The ranker only reads it. See [Remember picked jobs](remember-picks.md). |
 | `--quiet` | off | Print counts only, never job details. The daily workflow uses it because its logs are public. |
 | `--today` | today in UTC | Date of the run, as `YYYY-MM-DD`. It's saved in the `--out` file and used to drop old hashes. Useful for tests. |
@@ -76,8 +87,9 @@ a job fails removes it, and that rule's name is the reason the ranker counts.
 
 1. **`already picked`:** with `--seen`, the job's hash is in the memory of
    earlier picks.
-2. **`not worldwide`:** `worldwide_only` is `true` and the job isn't labelled
-   `worldwide`.
+2. **`location not open to you`:** the job is `restricted` to places that
+   don't cover every country in `can_work_from`. See
+   [Location](#location).
 3. **`excluded company`:** the company name contains a word from
    `exclude_companies`.
 4. **`senior title`:** the title contains a word from `exclude_seniority`.
@@ -87,8 +99,10 @@ a job fails removes it, and that rule's name is the reason the ranker counts.
    experience than `experience_years` plus `experience_leeway`.
 7. **`salary too low`:** the yearly salary is below `min_salary_usd_per_year`.
 8. **`no target title`:** the title contains none of the `target_titles`.
+9. **`location unclear`:** the job's location is `unclear`. This is checked
+   last, so these jobs keep their score for [Worth checking](#worth-checking).
 
-The last rule means a job is never picked for its description alone. Without
+Rule 8 means a job is never picked for its description alone. Without
 it, any job that mentions Jira would fill the list. To catch good jobs with
 titles you didn't think of, the ranker lists near misses.
 
@@ -100,6 +114,35 @@ those jobs are already removed by `engineer` in `exclude_titles`. In writing
 and editorial work, "Staff Writer" is a regular role at any level, so `staff`
 would remove jobs you want. The list keeps `lead`: a "Team Lead" or "Content
 Lead" role manages other people.
+
+## Location
+
+The collector labels every job `worldwide`, `restricted`, or `unclear`, with
+the places it's open to, any timezone requirement, and the sentence the label
+is based on ([ADR 0003](../decisions/0003-location-eligibility.md)). See
+[Run the collector](run-the-collector.md#how-locations-are-labelled).
+
+The ranker compares the label with `can_work_from`:
+
+- `worldwide` jobs pass.
+- `restricted` jobs pass only if their places cover every country in
+  `can_work_from`, directly or through a region. Regions and the countries
+  they cover are listed in `collector/places.py`. For example, `EMEA` covers
+  Hungary, and `APAC` covers Japan and Taiwan. A city never covers its
+  country: a job open only in Budapest doesn't pass for Hungary.
+- `unclear` jobs never pass. See [Worth checking](#worth-checking).
+
+With an empty `can_work_from`, only `worldwide` jobs pass.
+
+A timezone requirement never removes a job. Each pick shows it as
+`Watch out:`, along with a `Location:` line.
+
+## Worth checking
+
+A job is worth checking when it passed every rule except the location: it has
+a target title, but its location is `unclear`. The ranker shows up to three,
+highest score first, with the evidence that made the location unclear. They
+aren't remembered as picks, so they can appear again the next day.
 
 ## Near misses
 
@@ -185,8 +228,11 @@ preferences you're happy for anyone to read in it.
   than `experience_years` plus `experience_leeway` years.
 - **Change the salary limit.** Set `min_salary_usd_per_year` to a yearly
   amount in USD.
-- **Include jobs limited to some countries.** Set `worldwide_only` to `false`.
-  The collector must also keep them: run it with `--include-restricted`.
+- **Change where you can work from.** Set `can_work_from` to a list of
+  countries, such as `[Hungary, Japan, Taiwan]`. The names must be in
+  `collector/places.py`, or the ranker stops with an error. On your computer,
+  run the collector with `--include-restricted`, or it keeps only worldwide
+  jobs.
 
 The file is YAML. Keep the same layout as the existing file: weighted
 phrases as indented `phrase: number` lines, lists in square brackets, and

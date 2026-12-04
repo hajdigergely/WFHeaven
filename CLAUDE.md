@@ -69,8 +69,12 @@ Read `docs/sources.md` before touching the collector. In short:
 
 ## Code
 
-- `collector/fetch_jobs.py`: fetches, normalizes, filters, and saves jobs to
-  `data/jobs-YYYY-MM-DD.json`. Standard library only.
+- `collector/fetch_jobs.py`: fetches, normalizes, labels, filters, and saves
+  jobs to `data/jobs-YYYY-MM-DD.json`. Standard library only.
+- `collector/location_label.py`: rule-based location labels (ADR 0003): scope,
+  allowed places, timezone requirement, evidence. No AI in the daily run.
+- `collector/places.py`: country and region names and which countries each
+  region covers. Data: add places here, with a test. The ranker imports it.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
 - `.github/workflows/collect.yml`: daily at 10:37 UTC: collect, rank, email,
@@ -99,15 +103,17 @@ Read `docs/sources.md` before touching the collector. In short:
 - `tests/test_rank_jobs.py`: ranker tests, including experience parsing.
 - `tests/test_seen_jobs.py`: memory tests, including that no job data is
   stored and `--quiet` prints no job details.
+- `tests/test_location_label.py`: location tests with real-world phrasings.
+  When a wrong label shows up in an email, add the posting's wording here.
 - `tests/test_send_email.py`: email tests. Always mock the HTTP call; never
   call Resend from tests.
 - `data/` is not committed.
 
 ## Next steps
 
-1. Location labelling beyond the sources' own fields (ADR 0003). Start with a
-   hand-labelled test set of real postings.
-2. Tune the profile as real daily emails come in. Ranking (ADR 0005), memory
-   (ADR 0006), and email (ADR 0007) are built.
-3. Before Milestone 2 sends to anyone else: verify a domain in Resend, add an
+1. Tune the profile and the location rules as real daily emails come in.
+   Every wrong location label becomes a test in `tests/test_location_label.py`.
+   Milestone 1 is built: ranking (ADR 0005), memory (ADR 0006), email
+   (ADR 0007), and location labels (ADR 0003).
+2. Before Milestone 2 sends to anyone else: verify a domain in Resend, add an
    unsubscribe link, and use a keyed hash or private storage for the memory.

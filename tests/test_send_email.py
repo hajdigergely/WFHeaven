@@ -164,6 +164,15 @@ class SendTests(unittest.TestCase):
         self.assertNotIn(TO, message)
         self.assertNotIn(KEY, message)
 
+    def test_error_response_is_closed(self):
+        """Python 3.14 warns (ResourceWarning) about an HTTPError left open."""
+        body = io.BytesIO(b'{"name": "validation_error"}')
+        error = urllib.error.HTTPError(send_email.RESEND_URL, 422, "error", {}, body)
+        with mock.patch("urllib.request.urlopen", side_effect=error):
+            with self.assertRaises(send_email.SendError):
+                send_email.send_email(KEY, "a@b.dev", TO, "s", "h", "t")
+        self.assertTrue(body.closed)
+
     def test_server_error_is_retried_once(self):
         responses = [http_error(503, {"name": "service_unavailable"}), ok_response()]
         with mock.patch("urllib.request.urlopen", side_effect=responses) as urlopen, \
@@ -212,7 +221,7 @@ class CommandLineTests(unittest.TestCase):
     def test_sends_and_prints_counts_only(self):
         code, printed, opener = self.run_main()
         self.assertEqual(code, 0)
-        self.assertEqual(printed.strip(), "Email sent (picks: 1, near misses: 1).")
+        self.assertEqual(printed.strip(), "Email sent (picks: 1, worth checking: 0, near misses: 1).")
         request = opener.call_args[0][0]
         self.assertTrue(request.get_header("Idempotency-key").startswith("wfheaven-daily/"))
         self.assertEqual(json.loads(request.data)["from"], "WFHeaven <onboarding@resend.dev>")

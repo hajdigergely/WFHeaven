@@ -51,6 +51,15 @@ posting it:
 3. Labels where the job can be done from (see
    [ADR 0003](../decisions/0003-location-eligibility.md)).
 
+!!! success "Built: rule-based location labels"
+    The collector combines each source's location field with the description.
+    It stores the scope (`worldwide`, `restricted`, or `unclear`), the allowed
+    countries and regions, any timezone requirement, and the sentence used as
+    evidence. A restriction in the description wins over the source field. No
+    AI is used. An AI fallback for `unclear` jobs is an open question, outside
+    the daily run. See
+    [How locations are labelled](../developer/run-the-collector.md#how-locations-are-labelled).
+
 ## Matching
 
 !!! success "Built: rule-based ranking"
@@ -63,13 +72,16 @@ posting it:
 
 The rule-based ranker works like this:
 
-1. **Exclude.** Removes jobs that aren't worldwide, come from excluded
-   companies, have a senior or excluded title, ask for too many years of
+1. **Exclude.** Removes jobs that aren't open in every country of the
+   profile's `can_work_from` list, come from excluded companies, have a senior or excluded title, ask for too many years of
    experience, pay too little, or match no target title.
 2. **Score.** Adds points for the best matching title, skills, languages, and
    level words, and takes points off when there's no salary.
-3. **Keep the top 10**, each with the keywords it matched and the experience
-   it found.
+3. **Keep the top 10**, each with the keywords it matched, the experience it
+   found, where it's open, and any timezone requirement as a **Watch out**
+   line.
+   Jobs that would be picks but have an unclear location go to a "Worth
+   checking" list of up to three.
 
 The profile is a data file and ranking is a separate function, so supporting
 many users in Milestone 2 means loading many profiles, not rewriting the

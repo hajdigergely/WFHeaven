@@ -7,6 +7,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- Tests run on Python 3.12 and 3.14, and fail if a network response is left
+  open.
+- The daily run collects with `--include-restricted`, so the ranker sees jobs
+  limited to some countries and decides with `can_work_from`.
 - Today's picks are remembered only after the daily email is sent. The ranker
   now only reads the memory, and `ranker/seen_jobs.py` adds the picks.
 - Daily collection now also ranks the jobs and remembers the picks, showing
@@ -16,6 +20,22 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- Location labelling with rules (ADR 0003): every job gets a scope, allowed
+  countries and regions, a timezone requirement, and the sentence used as
+  evidence. Restrictions in the description win over the source's field.
+  Every sentence is read. Negations, exceptions, preferences, and sentences
+  that disagree make a job `unclear`, never a pass.
+- Sub-regions such as Southeast Asia and Western Europe, which cover only
+  their own countries, major cities, and Greater China.
+- Source location fields follow the same rules as the description: unknown
+  places make a job `unclear`, and `Remote` is never a place. A description
+  may narrow the source's places but not widen them. `unclear` jobs never
+  carry places.
+- `can_work_from` in the profile, replacing `worldwide_only`. A job passes if
+  it's worldwide or open in every listed country, directly or through a region.
+- Email: a `Location` line and a `Watch out` line for timezone requirements
+  on each pick, and a "Worth checking" section for up to three jobs with an
+  unclear location.
 - Remote OK as a third job source. Apply links go to the job's page on Remote
   OK, and the email credits `Remote OK` as the source.
 - Daily email with Resend: picks and near misses, in HTML and plain text, sent
@@ -43,3 +63,8 @@ All notable changes are listed here, newest first. The format follows
 - Documentation site with architecture overview, decision records, knowledge
   base, privacy draft, and contributing guide.
 - Style, formatting, link, and build checks on every pull request.
+
+### Fixed
+
+- The collector and the mailer close error responses from the network. Python
+  3.14 warned about them, which failed a test.

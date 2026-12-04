@@ -35,7 +35,7 @@ def make_profile(**overrides):
         experience_years=3,
         experience_leeway=1,
         min_salary_usd_per_year=40000,
-        worldwide_only=True,
+        can_work_from=["Hungary", "Japan", "Taiwan"],
     )
     values.update(overrides)
     return rank_jobs.Profile(**values)
@@ -70,7 +70,7 @@ class ProfileFileTests(unittest.TestCase):
         self.assertEqual(profile.target_titles["technical writer"], 10)
         self.assertIn("micro1", profile.exclude_companies)
         self.assertEqual(profile.experience_years + profile.experience_leeway, 4)
-        self.assertTrue(profile.worldwide_only)
+        self.assertEqual(profile.can_work_from, ["Hungary", "Japan", "Taiwan"])
         self.assertNotIn("staff", profile.exclude_seniority)  # See rank-jobs.md.
         self.assertIn("lead", profile.exclude_seniority)
 
@@ -85,11 +85,19 @@ class ProfileFileTests(unittest.TestCase):
             "target_titles:\n"
             "  Technical Writer: 10\n"
             "exclude_titles: [Engineer, sales]\n"
-            "worldwide_only: false\n"
+            "can_work_from: [hungary, Republic of Korea]\n"
         )
         self.assertEqual(profile.target_titles, {"technical writer": 10})
         self.assertEqual(profile.exclude_titles, ["engineer", "sales"])
-        self.assertIs(profile.worldwide_only, False)
+        self.assertEqual(profile.can_work_from, ["Hungary", "South Korea"])
+
+    def test_unknown_country_is_an_error(self):
+        with self.assertRaisesRegex(ProfileError, "Narnia"):
+            self.load("target_titles:\n  writer: 10\ncan_work_from: [Hungary, Narnia]\n")
+
+    def test_old_worldwide_only_field_is_an_error(self):
+        with self.assertRaisesRegex(ProfileError, "worldwide_only"):
+            self.load("target_titles:\n  writer: 10\nworldwide_only: true\n")
 
     def test_bare_yes_or_no_must_be_quoted(self):
         # YAML reads a bare `no` as false, which would never match a job.
@@ -228,13 +236,9 @@ class ExperienceRuleTests(unittest.TestCase):
 class ExclusionTests(unittest.TestCase):
     profile = make_profile()
 
-    def test_not_worldwide(self):
-        job = make_job(location_scope="restricted")
-        self.assertEqual(assess(job, self.profile).excluded, "not worldwide")
-
-    def test_worldwide_only_off_keeps_restricted_jobs(self):
-        job = make_job(location_scope="restricted")
-        self.assertIsNone(assess(job, make_profile(worldwide_only=False)).excluded)
+    def test_restricted_to_a_country_you_cant_work_from(self):
+        job = make_job(location_scope="restricted", allowed_locations=["United States"])
+        self.assertEqual(assess(job, self.profile).excluded, "location not open to you")
 
     def test_excluded_company(self):
         job = make_job(company="Alignerr", title="Technical Writer (AI training)")

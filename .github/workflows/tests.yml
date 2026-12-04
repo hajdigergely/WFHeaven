@@ -11,12 +11,18 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # 3.12 is what the daily workflow uses. 3.14 is the newest Python, which
+    # warns about network responses left open.
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: pip install -r requirements.txt
+      # -W error::ResourceWarning turns a response left open into a failure.
       - name: Run tests
-        run: python -m unittest discover tests -v
+        run: python -W error::ResourceWarning -m unittest discover tests -v
