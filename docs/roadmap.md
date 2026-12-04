@@ -47,6 +47,8 @@ The same day, the scheduled run started over two hours late. See
 
 - [ ] Verify a sending domain in Resend and add an unsubscribe link, before
       emailing anyone else
+- [ ] Review remoteok.com's general terms of service before accepting other
+      users ([Job sources](sources.md#remote-ok))
 - [ ] Upload a CV and turn it into an editable profile
 - [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
       and asks clarifying questions before the first picks
