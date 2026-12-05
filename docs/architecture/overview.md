@@ -31,9 +31,9 @@ only thing remembered is a SHA-256 hash of each picked job's ID
 
 ## Planned design
 
-!!! success "Built: demo site, Phase 1"
-    The Worker and its two screens are built in `demo/`, but not deployed
-    yet: invite links, CV upload with a bot check, and Claude's draft profile,
+!!! success "Live: demo site, Phase 1"
+    The Worker and its two screens, built in `demo/`, are live at
+    `wfheaven.app` since 2026-12-05: invite links, CV upload with a bot check, and Claude's draft profile,
     remarks, and questions. See [Demo site](../developer/demo-site.md).
 
 Milestone 2 starts with an invite-only demo for 5 to 10 testers, hosted on

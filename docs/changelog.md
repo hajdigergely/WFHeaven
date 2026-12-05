@@ -7,6 +7,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The demo site's Phase 1 is live at `wfheaven.app` since 2026-12-05, with
+  its database ID and Turnstile site key in `demo/wrangler.jsonc`. The deploy
+  steps now cover creating the Anthropic key in the current Console and where
+  to find the Turnstile secret key, and warn to paste a secret only at the
+  `wrangler secret put` prompt.
 - The roadmap: Phase 1 of the demo is ticked as built, with deploying it as
   the next step. Milestone 3 is now about going public, from the
   `INVITE_REQUIRED` switch to a public privacy notice. New sections list

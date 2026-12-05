@@ -15,8 +15,8 @@
     {
       "binding": "DB",
       "database_name": "wfheaven-demo",
-      // Replace with the ID that `wrangler d1 create wfheaven-demo --jurisdiction eu` prints.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // From `wrangler d1 create wfheaven-demo --jurisdiction eu`. Not a secret.
+      "database_id": "aa4d325b-854e-4f68-ab14-b042db05fb6a",
       "migrations_dir": "migrations"
     }
   ],
@@ -33,8 +33,8 @@
     "MAX_UPLOAD_BYTES": "5242880",
     // "true" returns a fictional draft instead of calling Claude (local preview).
     "MOCK_CLAUDE": "false",
-    // Turnstile's public site key. Empty means uploads are refused.
-    "TURNSTILE_SITE_KEY": ""
+    // Turnstile's public site key, not a secret. Empty means uploads are refused.
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGhDeYOuJwkumXeM"
   },
   "observability": { "enabled": true }
 }

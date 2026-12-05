@@ -62,11 +62,12 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       domain, and the privacy notice
 - [x] Phase 1: upload a CV with a personal invite link, and get Claude's
       draft profile on a character sheet, with remarks and questions. Built
-      in `demo/`, not deployed yet ([Demo site](developer/demo-site.md)). The
+      in `demo/` ([Demo site](developer/demo-site.md)). The
       screens and their copy follow mock-up screens the maintainer designed
       and approved first, kept privately in `private/design/`.
-- [ ] Deploy Phase 1 to `wfheaven.app`, and send the first invite links
+- [x] Deploy Phase 1 to `wfheaven.app`: live since 2026-12-05
       ([Deploy](developer/demo-site.md#deploy))
+- [ ] Send the first invite links
 - [ ] Phase 2: email sign-up with double opt-in, and daily picks ranked per
       tester: collect once, rank per user
 - [ ] Phase 3: a follow-up chat that answers Claude's questions and updates

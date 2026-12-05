@@ -3,7 +3,7 @@
 The invite-only demo at `wfheaven.app` is a Cloudflare Worker with static
 pages, in the `demo/` folder
 ([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)). Phase 1 is
-built: a tester opens a personal invite link, uploads a CV, and gets Claude's
+live since 2026-12-05: a tester opens a personal invite link, uploads a CV, and gets Claude's
 draft profile, remarks, and questions. Email sign-up comes in Phase 2
 ([Demo site plan](../architecture/demo-plan.md#phases)).
 
@@ -149,8 +149,17 @@ Do these steps yourself, once:
 
 3. Create the tables: `npx wrangler d1 migrations apply DB --remote`.
 4. In the Cloudflare dashboard, add a Turnstile widget for `wfheaven.app`.
-    Put its site key into `TURNSTILE_SITE_KEY` in `wrangler.jsonc`.
-5. Set the secrets. Each command asks for the value, so it never appears in
+    Put its site key into `TURNSTILE_SITE_KEY` in `wrangler.jsonc`. The site
+    key is public. The widget's secret key is a separate value, shown on the
+    widget's settings page; you need it in step 6.
+5. Create the Anthropic API key. In the Claude Console, at
+    `platform.claude.com`, go to **Settings** > **API keys** > **Create key**,
+    and choose:
+    - **Workspace:** `wfheaven-demo`, the workspace with the spend limit
+    - **Expiry:** a custom date about 90 days ahead
+    - **Linked account:** yourself. When you rotate the key, a service
+      account is an option instead.
+6. Set the secrets. Each command asks for the value, so it never appears in
     the shell history:
 
     ```bash
@@ -158,13 +167,26 @@ Do these steps yourself, once:
     npx wrangler secret put TURNSTILE_SECRET_KEY
     ```
 
-6. Deploy: `npx wrangler deploy`. It attaches `wfheaven.app` as a custom
+    !!! warning "Paste a secret only at the prompt"
+        Paste a secret only at the `wrangler secret put` prompt: never in a
+        chat, a file, or a commit. If a secret lands anywhere else, revoke it
+        and create a new one.
+
+7. Deploy: `npx wrangler deploy`. It attaches `wfheaven.app` as a custom
     domain and creates its DNS record. The domain must have no other `A`,
     `AAAA`, or `CNAME` record at its root.
-7. Create invite links with `--remote`, and test with a fictional CV on a
+8. Create invite links with `--remote`, and test with a fictional CV on a
     computer and a phone.
-8. In the dashboard, check the Worker's CPU time for an upload. The free plan
+9. In the dashboard, check the Worker's CPU time for an upload. The free plan
     allows 10 ms; waiting for Claude doesn't count.
+
+Measured on the live site on 2026-12-05, with `npx wrangler tail`: an upload
+used 7 ms of CPU time, but the first upload after the deploy used 18 ms. The
+whole upload took about 8 seconds, almost all of it waiting for Claude.
+Cloudflare doesn't stop every request that goes over 10 ms, but at that level
+an upload can fail with error 1102. If testers report that something went
+wrong, check the Worker's errors in the dashboard first. The fix is the Workers Paid
+plan, USD 5 a month, or less work in the Worker.
 
 ## Going public
 
