@@ -198,7 +198,9 @@ def send(db: D1 | None, testers: list[dict], jobs_data: dict, today: date, *, ke
         try:
             send_email(keys["resend"], sender, tester["email"], subject, html, text, key,
                        reply_to=REPLY_TO, headers=headers)
-        except SendError:
+        except SendError as error:
+            # Numbered, never named. SendError's message holds no key or address.
+            print(f"Tester {counts['testers']}: email not sent: {error}", file=sys.stderr)
             counts["failed"] += 1
             continue
         counts["sent"] += 1

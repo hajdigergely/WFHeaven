@@ -30,14 +30,17 @@ delete it with one click.
 | Profile: target titles, skills, languages, levels, years of experience, `can_work_from`, minimum salary, `ai_training` | To rank jobs | Same |
 | Consent: the date, and the version of the consent text | To show what the tester agreed to | Same |
 | Sent jobs, as HMAC-SHA256 hashes of the tester's ID and the job's ID, with the date | To avoid sending a job twice | 60 days, or until the tester leaves |
-| The SHA-256 hash of a tester's confirmation and unsubscribe tokens | To check the links in the emails | Same as the email address |
+| The SHA-256 hash of a tester's confirmation token, and of the token that sends the link again | To check the confirmation link | 24 hours, or until it's used |
 | Invite codes, as SHA-256 hashes, with how many CVs each has used | To limit uploads | Until the demo ends |
 | Only if the site goes public: CVs per visitor, by an HMAC of the IP address | To limit uploads without invite codes | Until the next day |
 
 The sent-job hashes use a secret key, `WFHEAVEN_HASH_KEY`, held only in
 GitHub Actions, so nobody can tell from a hash which job was sent. For
-testers, this replaces the Actions cache of ADR 0006. ADR 0006 is marked
-superseded when Phase 2 ships.
+testers, this replaces the Actions cache of ADR 0006, which is superseded.
+
+Unsubscribe links aren't stored: each is signed with a secret key, so the
+daily run can build it for every email
+([ADR 0013](0013-email-links-and-the-tester-run.md#links-in-emails)).
 
 Sign-ups that aren't confirmed are deleted after 7 days. When the demo ends,
 or at the latest 6 months after it opens, every tester's data is deleted.
@@ -104,11 +107,14 @@ At upload, version `upload-1`, the wording of the approved design:
 "Deleted right after" means WFHeaven's copy. Anthropic keeps API inputs for
 up to 30 days, which the privacy notice says.
 
-At sign-up, version `signup-1`:
+At sign-up, version `signup-1`, the wording of the approved design:
 
-> Send me a daily email with job picks for this profile. WFHeaven stores my
-> email address and profile in the EU until I unsubscribe. Every email has a
-> link that unsubscribes me and deletes my data.
+> Send me up to 10 job picks each morning. I can unsubscribe and delete all
+> my data with one click in any email. Privacy notice.
+
+The text links to the privacy notice, which says where the data is stored
+and for how long. The maintainer joins D1 without the form, with the version
+`maintainer`.
 
 ### The site itself
 
@@ -124,13 +130,17 @@ At sign-up, version `signup-1`:
 - **One action.** Every email has an "Unsubscribe and delete my data" link,
   and the `List-Unsubscribe` and `List-Unsubscribe-Post` headers for
   one-click unsubscribing in the mail app. Either deletes the tester's row
-  and their sent-job hashes straight away. A demo has no reason to keep a
+  and their sent-job hashes straight away. The link works without the demo
+  being open. A demo has no reason to keep a
   profile without the email.
 - **A copy or a correction** is answered by email, at
   `privacy@wfheaven.app`, within a month. A download button isn't worth it
   for 10 testers.
 - **Double opt-in.** The address gets one email with a confirmation link,
-  valid for 24 hours. Nothing else is sent until the link is opened.
+  valid for 24 hours. The link opens a page with a button; nothing else is
+  sent until the button is clicked
+  ([ADR 0013](0013-email-links-and-the-tester-run.md#links-in-emails)).
+  "Send it again" sends a new link, counted against the same invite code.
 
 ## Consequences
 
@@ -139,8 +149,8 @@ At sign-up, version `signup-1`:
 - Testers' profiles never enter the public repository. `profiles/gergely.yaml`
   stays as the reference profile, and the maintainer joins D1 as a tester.
 - The CV still goes to the US once, to Anthropic. The consent text says so.
-- The daily run needs two new secrets: a Cloudflare API token for D1, and
-  `WFHEAVEN_HASH_KEY`.
+- The daily run needs new secrets: a Cloudflare API token for D1,
+  `WFHEAVEN_HASH_KEY`, and `UNSUBSCRIBE_KEY`, which the Worker shares.
 - The [privacy notice](../privacy.md) describes this decision for testers.
 
 ## Open questions

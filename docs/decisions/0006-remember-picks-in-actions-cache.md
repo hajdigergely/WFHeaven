@@ -1,7 +1,13 @@
 # 0006 Remember picked jobs as hashes in the Actions cache
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR 0012](0012-demo-privacy.md) and [ADR 0013](0013-email-links-and-the-tester-run.md)
 - **Date:** 2026-12-04
+
+!!! note "Superseded"
+    Since Phase 2 of the demo, the daily run emails each tester and keeps
+    each tester's memory in D1, as HMAC-SHA256 hashes made with a secret key
+    ([ADR 0012](0012-demo-privacy.md)). The Actions cache isn't used anymore.
+    `seen_jobs.py` still works for running the ranker on your computer.
 
 ## Context
 

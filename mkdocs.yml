@@ -57,6 +57,7 @@ nav:
       - "0010 Draft profiles from CVs with the Claude API": decisions/0010-cv-to-profile-with-claude-api.md
       - "0011 Host the invite-only demo on Cloudflare": decisions/0011-host-the-demo-on-cloudflare.md
       - "0012 Keep the demo's personal data to a minimum": decisions/0012-demo-privacy.md
+      - "0013 Secure the email links, and run the daily email per tester": decisions/0013-email-links-and-the-tester-run.md
   - Knowledge base:
       - kb/index.md
       - Article template: kb/_template.md

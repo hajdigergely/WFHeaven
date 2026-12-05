@@ -221,9 +221,12 @@ class SendTests(unittest.TestCase):
         self.assertEqual(counts["sent"], 2)  # An email every day, even with no picks.
 
     def test_a_failed_email_doesnt_stop_the_others_and_isnt_remembered(self):
-        with self.fake_send(failing={"one@example.com"}):
+        err = io.StringIO()
+        with self.fake_send(failing={"one@example.com"}), redirect_stderr(err):
             counts = daily_run.send(self.db, self.testers, JOBS, TODAY, keys=KEYS)
         self.assertEqual((counts["sent"], counts["failed"]), (1, 1))
+        self.assertRegex(err.getvalue(), r"^Tester [12]: email not sent: Resend answered 500\n$")
+        self.assertNotIn("one@example.com", err.getvalue())
         self.assertEqual(self.db.query("SELECT * FROM sent_jobs WHERE tester_id = ?1", ["a" * 32]), [])
 
     def test_counts_picks_that_couldnt_be_remembered(self):

@@ -44,8 +44,14 @@ The Worker serves a static page and five endpoints:
 | `POST /api/access` | 1 | Says whether the invite code in the link is valid, so the page shows the upload card. The code is in the body, not the address, so logs don't record it. |
 | `POST /api/draft` | 1 | Checks Turnstile and the invite code, sends the CV to Claude, and returns the draft, remarks, and questions. Stores nothing but the code's upload count. |
 | `POST /api/signup` | 2 | Checks Turnstile and the code, saves the edited profile as a pending tester, and sends the confirmation email |
-| `GET /confirm` | 2 | Turns a pending tester into an active one |
-| `GET` and `POST /leave` | 2 | Unsubscribes the tester and deletes their data. `POST` is the one-click unsubscribe that mail apps use. |
+| `POST /api/resend` | 2 | Sends the confirmation email again, counted against the same code |
+| `GET /confirm` and `POST /api/confirm` | 2 | The page the email links to, and its button, which turns a pending tester into an active one. Opening the page alone changes nothing, so mail scanners can't confirm. |
+| `GET /leave` and `POST /api/leave` | 2 | The page the unsubscribe link opens, which deletes the tester and their data as it loads |
+| `POST /leave` | 2 | The one-click unsubscribe that mail apps use (RFC 8058) |
+
+[ADR 0013](../decisions/0013-email-links-and-the-tester-run.md) explains the
+two-step confirm, the signed unsubscribe links, and why tokens go after
+`#`.
 
 The prompt and the JSON schema move from `profiler/cv_to_profile.py` into
 one shared file, so the prototype and the Worker always ask Claude the same
@@ -124,9 +130,11 @@ records.
 
 ## How the daily workflow changes
 
-Today, one run collects, ranks against `profiles/gergely.yaml`, emails one
-address, and remembers the picks in the Actions cache. With testers, it
-collects once and ranks per tester, as the [roadmap](../roadmap.md) planned:
+Before Phase 2, one run collected, ranked against `profiles/gergely.yaml`,
+emailed one address, and remembered the picks in the Actions cache. With
+testers, it collects once and ranks per tester, as the
+[roadmap](../roadmap.md) planned. Built in Phase 2, in `daily/`; see
+[Daily collection](../developer/daily-collection.md):
 
 ```mermaid
 flowchart LR
@@ -147,7 +155,9 @@ flowchart LR
 2. **Collect once.** One worldwide Himalayas query, plus one `country=` query
    for each distinct country chosen from the testers' `can_work_from`, as
    [ADR 0008](../decisions/0008-himalayas-country-query.md) does for one
-   profile. Jobicy and Remote OK don't change. With up to 10 country queries
+   profile. [ADR 0013](../decisions/0013-email-links-and-the-tester-run.md#the-daily-run)
+   sets the rule: one country per tester first, then shared ones, up to 10.
+   The log numbers the queries instead of naming the countries. Jobicy and Remote OK don't change. With up to 10 country queries
    of 10 pages, the run can make more than 100 Himalayas requests, so it
    switches to a free Himalayas API key (10,000 requests a day). Himalayas
    is still read in one run a day.
@@ -162,12 +172,13 @@ flowchart LR
    HMAC-SHA256 hashes of the picks to D1, and deletes hashes older than 60
    days ([ADR 0012](../decisions/0012-demo-privacy.md)).
 6. **Summary.** Counts only: testers, profiles skipped, emails sent, and
-   emails failed. Never an address, a profile, or a job.
+   emails failed. Never an address, a profile, a country, or a job.
 
 `profiles/gergely.yaml` stays in the repository as the reference profile and
 test data. The `test email` mode keeps using the fictional sample jobs. The
 Actions cache memory and the `WFHEAVEN_TO_EMAIL` secret are retired once the
-maintainer is a tester in D1.
+maintainer is a tester in D1, added with `daily/add_tester.py`. The
+`test email` mode emails only testers with the `maintainer` role.
 
 ## Phases
 
@@ -204,10 +215,15 @@ ADR 0011.
 
 ### Phase 2: email sign-up and daily picks
 
-**Built:** `POST /api/signup`, `GET /confirm`, and `/leave` in the Worker;
-the confirmation email; the daily workflow changes on this page; the email's footer
-and unsubscribe headers; your profile loaded into D1; tests with a fake D1
-and a mocked Resend; docs.
+**Built:** the sign-up and "check your inbox" screens, from the approved
+mock-ups; `POST /api/signup`, `/api/resend`, the confirm page, and the
+unsubscribe page in the Worker; the confirmation email; the daily workflow
+changes on this page, in `daily/`; the email's footer and unsubscribe
+headers; a script that loads the maintainer's profile into D1; tests with a
+fake D1 and a mocked Resend; docs and
+[ADR 0013](../decisions/0013-email-links-and-the-tester-run.md). Remote OK's
+general terms were reviewed, and its jobs are shown link-only
+([Job sources](../sources.md#remote-ok)).
 
 **By hand, before the pull request:**
 
@@ -216,13 +232,13 @@ and a mocked Resend; docs.
 - Create the two Resend keys, a Cloudflare API token with D1 access for
   GitHub Actions, a Himalayas API key, and a random `WFHEAVEN_HASH_KEY`. Add
   them as secrets yourself.
-- Review remoteok.com's general terms of service, as the
-  [roadmap](../roadmap.md) requires before other users.
 - Accept ADR 0008 if the daily runs have confirmed it.
 
-**By hand, after the pull request:** run one `test email` to your own
-address, then create the invite codes and send them to the testers with the
-link to the privacy notice. Accept ADR 0012.
+**By hand, after the pull request:** follow
+[Deploy Phase 2](../developer/demo-site.md#deploy-phase-2): apply the
+migration, set the secrets, deploy, add yourself with `add_tester.py`, and
+run one `test email`. Then create the invite codes and send them to the
+testers with the link to the privacy notice. Accept ADR 0012 and ADR 0013.
 
 ### Phase 3: follow-up chat
 

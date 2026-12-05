@@ -1,28 +1,41 @@
 # Daily collection
 
-A GitHub Actions workflow runs the [collector](run-the-collector.md) and the
-[ranker](rank-jobs.md) once a day and sends the [daily email](daily-email.md).
-It checks that every job source still works, and it
-[remembers which jobs were picked](remember-picks.md) so no pick repeats. It doesn't keep the jobs it collects
+A GitHub Actions workflow collects jobs once a day, ranks them for each
+tester of the [demo](demo-site.md), and sends each one a
+[daily email](daily-email.md). It checks that every job source still works,
+and it [remembers which jobs each tester got](remember-picks.md) so no pick
+repeats. It doesn't keep the jobs it collects
 ([ADR 0004](../decisions/0004-daily-collection-without-storage.md)). It keeps
-only hashes of picked job IDs
-([ADR 0006](../decisions/0006-remember-picks-in-actions-cache.md)).
+only keyed hashes of picked job IDs, in D1
+([ADR 0012](../decisions/0012-demo-privacy.md)). The maintainer is a tester
+too, with the `maintainer` role
+([ADR 0013](../decisions/0013-email-links-and-the-tester-run.md#the-daily-run)).
 
-The workflow is defined in `.github/workflows/collect.yml`. Its steps:
+The workflow is defined in `.github/workflows/collect.yml`, and the per-tester
+steps in `daily/daily_run.py`. Its steps:
 
 1. Install PyYAML from `requirements.txt`.
-2. Restore the memory of picked jobs from the Actions cache.
-3. Collect today's jobs with `--include-restricted`, so jobs limited to some
-   countries reach the ranker, which checks them against `can_work_from`, and
-   with `--himalayas-country Taiwan`, so Himalayas jobs restricted to a list of
-   countries are read too
-   ([ADR 0008](../decisions/0008-himalayas-country-query.md)). If the
-   profile's `ai_training` is `hide`, it adds `--himalayas-hide-ai-training`
+2. **Read testers** (`daily_run.py prepare`): delete unconfirmed sign-ups
+   older than 7 days and sent-job hashes older than 60 days, read the active
+   testers from D1, and check each profile with the ranking rules. It writes
+   three files to the runner's temporary folder:
+    - `testers.json`: each tester's ID, email address, role, and profile
+    - `countries.txt`: the Himalayas country queries. At least one country
+      of every tester, picked so the fewest queries cover everyone, then
+      their other countries, most shared first, up to 10
+    - `hide_ai_training.txt`: `true` only if every tester's `ai_training`
+      is `hide`
+3. **Collect jobs** once, with `--include-restricted`, so jobs limited to
+   some countries reach the ranker, one `--himalayas-country` per line of
+   `countries.txt` ([ADR 0008](../decisions/0008-himalayas-country-query.md)),
+   and `--himalayas-hide-ai-training` if the file says `true`
    ([ADR 0009](../decisions/0009-tag-ai-training-gigs.md)).
-4. Rank them with `--quiet`, so the log shows counts only.
-5. Send the email with Resend.
-6. Add today's picks to the memory and save it, only if the email was sent.
-7. Write the summary and fail the run if a source failed.
+4. **Rank and email each tester** (`daily_run.py send`). For each tester:
+   read their sent-job hashes, rank the jobs against their profile, send
+   the email with their unsubscribe link, and only if it was sent, save
+   keyed hashes of the picks. A failed email doesn't stop the others. The
+   step fails at the end if any email failed.
+5. Write the summary and fail the run if a source failed.
 
 ## When it runs
 
@@ -43,30 +56,34 @@ to make delays less likely. If a run is late, see
 1. On GitHub, open the repository and click **Actions**.
 2. In the list of workflows, click **Daily collection**.
 3. Click a run. The summary shows:
-    - how many postings each source returned. Himalayas has two rows: the
-      worldwide query, and `Himalayas (restricted, incl. Taiwan)`.
+    - how many postings each source returned. Himalayas has a row for the
+      worldwide query and one for each country query, numbered:
+      `Himalayas (country query 1)`. The country isn't named, because it
+      comes from testers' profiles.
     - how many jobs were kept after filtering, and how many of them are
       labelled `worldwide`, `restricted`, and `unclear`, and how many are
       tagged as AI-training gigs
-    - how many picks, jobs worth checking, AI-training gigs, and near misses
-      the ranker found
-    - how many jobs were skipped because they were already picked
-    - how many picked jobs the memory holds
-    - whether the email was sent
+    - how many testers there were, how many emails were sent and failed,
+      how many picks were sent in all, and how many emails were sent but
+      their picks couldn't be saved
 
 The summary shows counts only. Logs and summaries of a public repository are
-public, so they never contain job details, the API key, or the email address.
+public, so they never contain job details, keys, email addresses, profiles,
+or testers' countries.
 
 ## When a run fails
 
-A run fails when a source fails or returns no postings (the Himalayas country
-query only when it fails, because a day without such jobs is normal), when ranking fails,
-for example because the profile file has a mistake, or when the email can't be
-sent. GitHub then emails the
+A run fails when a source fails or returns no postings (a Himalayas country
+query only when it fails, because a day without such jobs is normal), when
+D1 can't be read, or when any tester's email can't be sent. A tester whose
+stored profile breaks the ranking rules gets no email; the **Read testers**
+step counts them as `Profiles skipped`. GitHub then emails the
 person who last changed the schedule in `collect.yml`.
 
-If ranking or sending fails, today's picks aren't remembered, so the next run
-can pick them again.
+If an email isn't sent, that tester's picks aren't remembered, so the next
+run can pick them again. If an email is sent but saving its picks fails,
+the summary counts it as **Sent but not remembered**, and those jobs may
+come again.
 
 To find the cause:
 
@@ -79,13 +96,15 @@ To find the cause:
 1. Click **Actions**, and then click **Daily collection**.
 2. Click **Run workflow**.
 3. Under **mode**, choose one:
-    - `daily`: the full run. Collects, ranks, emails, and remembers the picks.
-    - `test email`: sends a test email built from fictional sample jobs. It
-      reads no job source and doesn't change the memory. See
-      [Send a test email](daily-email.md#send-a-test-email).
+    - `daily`: the full run. Collects, ranks, emails every tester, and
+      remembers the picks.
+    - `test email`: sends a test email built from fictional sample jobs, to
+      the maintainer only. It reads no job source and doesn't change the
+      memory. See [Send a test email](daily-email.md#send-a-test-email).
 4. Click the green **Run workflow** button.
 
-A `daily` run reads Himalayas again and adds its picks to the memory. Use it
+A `daily` run reads Himalayas again, emails every tester, and adds the
+picks to the memory. Use it
 only if no scheduled run has appeared by 16:00 UTC, or to rerun after that
 day's scheduled run failed and you fixed the cause. Running the collector on
 your computer reads Himalayas too. While you work on the code, run the tests

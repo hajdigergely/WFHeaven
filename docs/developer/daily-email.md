@@ -1,8 +1,9 @@
 # Daily email
 
-Every day, the [daily collection](daily-collection.md) workflow emails the
-day's picks with [Resend](https://resend.com).
-[ADR 0007](../decisions/0007-send-email-with-resend.md) explains the choice.
+Every day, the [daily collection](daily-collection.md) workflow emails each
+tester their picks with [Resend](https://resend.com), from
+`picks@wfheaven.app`. [ADR 0007](../decisions/0007-send-email-with-resend.md)
+explains the choice.
 
 ## What's in the email
 
@@ -24,6 +25,12 @@ For each pick, the email shows:
   (its `url`, as a normal link)
 - the source credit, as text with a link to the job board
 
+Remote OK jobs show no text from the posting: the salary says
+`See the job page`, and the experience asked, the timezone requirement, and
+the sentence behind an unclear location are replaced with a note to read the
+job page ([Job sources](../sources.md#remote-ok)). Their title, company,
+location label, credit, and link stay.
+
 A pick that's an AI-training gig, with `ai_training: mixed`, has
 `[AI-training gig]` after its title.
 
@@ -41,45 +48,57 @@ After the picks come up to three more sections:
 The email has an HTML version and a plain-text version. Your email app shows
 the one it supports.
 
+At the bottom, the email says why the tester gets it, and has an
+**Unsubscribe and delete my data** link and a link to the privacy notice.
+It also has the `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so
+mail apps can show their own unsubscribe button. Replies go to
+`privacy@wfheaven.app`. See
+[ADR 0013](../decisions/0013-email-links-and-the-tester-run.md#links-in-emails).
+
 On a day with no picks, you still get a short email that says so, with the
 jobs worth checking, the AI-training gigs, and the near misses. If no email arrives, something went wrong.
 
 ## How sending works
 
-1. The ranker writes the picks to a file in the runner's temporary folder.
-2. `mailer/send_email.py` builds the email and sends it with Resend's HTTP API.
-3. Only if sending succeeded, `ranker/seen_jobs.py` adds today's picks to the
-   [memory of picked jobs](remember-picks.md), and the workflow saves it.
+For each tester, `daily/daily_run.py`:
 
-If sending fails, the run fails and GitHub emails you. Today's picks aren't
+1. ranks the jobs with `rank_result` from `ranker/rank_jobs.py`, skipping
+   jobs already sent to that tester
+2. builds the email with `mailer/send_email.py`, with the tester's
+   unsubscribe link, and sends it with Resend's HTTP API
+3. only if sending succeeded, saves keyed hashes of the picks in D1
+   ([Remember picked jobs](remember-picks.md))
+
+If sending fails for one tester, the others still get theirs, and the run
+fails at the end, so GitHub emails you. The failed tester's picks aren't
 remembered, so the next run can pick them again.
 
-Each daily email carries an idempotency key built from its content. If the
-same email is sent twice within 24 hours, for example when you restart a
-failed run, Resend delivers it only once.
+Each daily email carries an idempotency key made of the tester's ID and the
+date. If you restart a run the same day, Resend doesn't deliver the same
+tester's email twice within 24 hours.
 
 ## Secrets
 
-The workflow reads two repository secrets:
+The workflow reads these repository secrets:
 
 | Secret | What it holds |
 | --- | --- |
-| `RESEND_API_KEY` | A Resend API key with permission to send emails |
-| `WFHEAVEN_TO_EMAIL` | The address that gets the email |
+| `RESEND_API_KEY` | A Resend key with sending access, limited to `wfheaven.app` |
+| `UNSUBSCRIBE_KEY` | Signs the unsubscribe links. The same value as the Worker's secret. |
+| `WFHEAVEN_HASH_KEY` | Makes the keyed hashes of sent jobs |
+| `CLOUDFLARE_API_TOKEN` | A Cloudflare token with D1 Edit permission, to read testers and save picks |
+| `CLOUDFLARE_ACCOUNT_ID` | The Cloudflare account that holds the database |
+| `HIMALAYAS_API_KEY` | Raises the Himalayas read limit; used by the collector |
 
-To change one, open the repository on GitHub, click **Settings**, and then
-click **Secrets and variables** > **Actions**.
+To set one, run `gh secret set NAME`, or open the repository on GitHub,
+click **Settings**, and then click **Secrets and variables** > **Actions**.
+The steps are in [Deploy Phase 2](demo-site.md#deploy-phase-2). The testers'
+addresses come from D1; `WFHEAVEN_TO_EMAIL` isn't used anymore.
 
-For now, the email comes from Resend's test sender, `onboarding@resend.dev`.
-It can only send to the address of your Resend account, so
-`WFHEAVEN_TO_EMAIL` must be that address. To send from your own domain later,
-verify the domain in Resend and add a `WFHEAVEN_FROM_EMAIL` setting, such as
-`WFHeaven <picks@example.com>`.
-
-The logs and the run summary are public, so they never show the key, the
-address, or job details. The mailer prints only how many picks, jobs worth
-checking, AI-training gigs, and near misses it sent. If Resend returns an error, the mailer removes the key and
-any email address from the message before printing it.
+The logs and the run summary are public, so they never show a key, an
+address, or job details. The run prints only counts. If Resend returns an
+error, the mailer removes the key and any email address from the message
+before printing it.
 
 ## Send a test email
 
@@ -91,10 +110,12 @@ again:
 3. Under **mode**, choose `test email`.
 4. Click the green **Run workflow** button.
 
-The run ranks the fictional jobs in `samples/jobs-sample.json` against your
-profile and sends an email whose subject starts with `[Test]`. It doesn't
-read any job source and doesn't change the memory of picked jobs. The sample
-jobs link to `example.com`.
+The run ranks the fictional jobs in `samples/jobs-sample.json` against each
+tester with the `maintainer` role, and sends them an email whose subject
+starts with `[Test]`. Other testers get nothing. It doesn't read any job
+source and doesn't change the memory of picked jobs. The sample jobs link to
+`example.com`. If D1 has no maintainer, the run fails with a hint to run
+`daily/add_tester.py`.
 
 ## Preview the email on your computer
 
@@ -107,17 +128,18 @@ python3 mailer/send_email.py data/picks.json --test --preview data/email
 ```
 
 Open `data/email/email.html` in a browser, or read `data/email/email.txt`.
-Nothing is sent, and you don't need the secrets.
+Nothing is sent, and you don't need the secrets. The preview has no
+unsubscribe footer; only the daily run adds it.
 
 ## When sending fails
 
-The **Send email** step shows Resend's answer. The key and the address are
-removed from it.
+The **Rank and email each tester** step shows Resend's answer, without the
+key or any address. It numbers the testers instead of naming them.
 
 | Answer | What to do |
 | --- | --- |
 | `401` or `403` with `missing_api_key` or `restricted_api_key` | Check `RESEND_API_KEY`. Create a new key in Resend if needed. |
-| `403 validation_error` | With the test sender, `WFHEAVEN_TO_EMAIL` must be your Resend account's address. |
+| `403 validation_error` | Check that `wfheaven.app` is verified in Resend, and that the key may send from it. |
 | `429` | A sending limit was reached. The mailer retries once. Try again the next day. |
 | `500` or `503` | Resend had a problem. The mailer retries once. Restart the run later. |
 | `Couldn't reach Resend` | A network problem. Restart the run later. |
@@ -128,8 +150,6 @@ again, so follow the rule in
 
 ## Known limits
 
-- Emails from `onboarding@resend.dev` may land in your spam folder until a
-  domain is verified.
-- There's no unsubscribe link yet. It's needed before anyone else gets the
-  email.
 - The salary is shown as the posting gives it, without converting currencies.
+- Resend's free plan sends 100 emails a day, which is why the demo allows at
+  most 20 testers.

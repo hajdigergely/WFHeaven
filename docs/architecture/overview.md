@@ -4,8 +4,8 @@ WFHeaven has four parts: profiles, job collection, matching, and delivery.
 A scheduled job runs collection, matching, and delivery once a day.
 
 Each section says what's built today and what's still planned. Today's
-version serves one person with a profile file. The planned version serves
-many people with CV upload and a database.
+version serves the invite-only demo's testers, with CV upload and a
+database ([Demo site plan](demo-plan.md)). The maintainer is one of them.
 
 ## What runs today
 
@@ -14,20 +14,20 @@ A GitHub Actions workflow runs once a day at 10:37 UTC
 
 ```mermaid
 flowchart LR
+    D[(D1: testers, keyed hashes of sent jobs)] -->|profiles and countries| C
     F[Himalayas, Jobicy, Remote OK] -->|once a day| C[Collector + location labels]
-    C -->|job file, deleted after the run| R[Ranker]
-    P[Profile file in the repository] --> R
-    K[(Actions cache: hashes of picked jobs)] -->|already picked| R
+    C -->|job file, deleted after the run| R[Ranker, once per tester]
+    D -->|already sent| R
     R -->|top 10, worth checking, near misses| E[Mailer: Resend]
-    E -->|daily email| U[One address]
-    E -->|only after sending| S[Remember picks]
-    S --> K
+    E -->|one email each, with unsubscribe link| U[Each tester]
+    E -->|only after sending| D
 ```
 
 No job data is kept after the run
 ([ADR 0004](../decisions/0004-daily-collection-without-storage.md)), and the
-only thing remembered is a SHA-256 hash of each picked job's ID
-([ADR 0006](../decisions/0006-remember-picks-in-actions-cache.md)).
+only thing remembered is a keyed hash of each job sent to a tester
+([ADR 0012](../decisions/0012-demo-privacy.md),
+[ADR 0013](../decisions/0013-email-links-and-the-tester-run.md)).
 
 ## Planned design
 
@@ -104,8 +104,8 @@ The user's corrections always win over what the model extracted.
 
 !!! success "Built"
     The collector reads three sources: Himalayas, Jobicy, and Remote OK. From
-    Himalayas it reads worldwide jobs and, with one more query, jobs
-    restricted to a list of countries that includes Taiwan
+    Himalayas it reads worldwide jobs and, with up to 10 more queries, jobs
+    restricted to lists of countries that include the testers' countries
     ([ADR 0008](../decisions/0008-himalayas-country-query.md)). See
     [Run the collector](../developer/run-the-collector.md). It runs once a
     day, together with the ranker, without keeping the jobs. See
@@ -173,24 +173,22 @@ The planned AI matching runs in two steps to keep costs low:
 Jobs a user has already received are never sent again.
 
 !!! success "Built: memory of picked jobs"
-    The ranker remembers the SHA-256 hash of every job it picks for 60 days and
-    skips those jobs on later days. The daily workflow keeps the hashes in the
-    GitHub Actions cache: no job data is stored, and a lost cache only causes a
-    few repeats. See [Remember picked jobs](../developer/remember-picks.md) and
-    [ADR 0006](../decisions/0006-remember-picks-in-actions-cache.md).
+    The daily run remembers a keyed hash of every job it sends to a tester
+    for 60 days and skips those jobs on later days. The hashes are in D1:
+    no job data is stored, and a lost memory only causes a few repeats. See
+    [Remember picked jobs](../developer/remember-picks.md) and
+    [ADR 0012](../decisions/0012-demo-privacy.md).
 
 ## Delivery
 
-!!! success "Built: daily email for one user"
-    The daily workflow emails the picks, the jobs worth checking, and the near
-    misses with Resend's HTTP API, from Resend's test sender to one address. The memory of picked jobs is
-    saved only after the email is sent. A "test email" mode sends an email
-    built from sample jobs. See [Daily email](../developer/daily-email.md) and
+!!! success "Built: one daily email per tester"
+    The daily workflow emails each tester their picks, the jobs worth
+    checking, and the near misses with Resend's HTTP API, from
+    `picks@wfheaven.app`, with an "Unsubscribe and delete my data" link and
+    one-click unsubscribe headers. The memory is saved only after each email
+    is sent. A "test email" mode emails the maintainer from sample jobs. See
+    [Daily email](../developer/daily-email.md) and
     [ADR 0007](../decisions/0007-send-email-with-resend.md).
-
-Planned: one email per tester, from `picks@wfheaven.app`, with an
-"Unsubscribe and delete my data" link and one-click unsubscribe headers. See
-[Email from the WFHeaven domain](demo-plan.md#email-from-the-wfheaven-domain).
 
 ## Stack
 
@@ -198,7 +196,7 @@ Planned: one email per tester, from `picks@wfheaven.app`, with an
 | --- | --- | --- |
 | Code | Python: standard library, plus PyYAML for the profile | Small, no server to run |
 | Daily job | GitHub Actions on a schedule | Free at this scale, same place as the code |
-| Memory of picks | GitHub Actions cache | No database needed for one user |
+| Testers and memory of picks | Cloudflare D1 in the EU, read by the daily run over D1's HTTP API ([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)) | The demo's database; keyed hashes only |
 | Email | Resend ([ADR 0007](../decisions/0007-send-email-with-resend.md)) | Simple HTTP API, idempotency keys, ready for many users |
 | Docs | MkDocs Material on GitHub Pages | Docs-as-code, free hosting |
 | CV to profile (local prototype) | Claude API, `claude-sonnet-5-5`, with Anthropic's Python SDK ([ADR 0010](../decisions/0010-cv-to-profile-with-claude-api.md)) | One call per CV; reads PDFs directly; structured output |
