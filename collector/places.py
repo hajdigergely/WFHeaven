@@ -254,3 +254,11 @@ def covers(allowed: list[str], country: str) -> bool:
         if place in REGIONS and country in REGIONS[place][1]:
             return True
     return False
+
+
+if __name__ == "__main__":
+    # The country list the demo's sign-up page offers. Regenerate it after
+    # adding a country: python3 collector/places.py > demo/public/countries.json
+    import json
+
+    print(json.dumps(sorted(COUNTRIES), indent=1, ensure_ascii=False))

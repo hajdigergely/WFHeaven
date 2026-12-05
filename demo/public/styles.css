@@ -193,7 +193,61 @@ input:focus, a:focus-visible, button:focus-visible, .dropzone:focus-within { out
 .feedback-actions > a { font-size: 15px; }
 
 /* Phones */
+/* ---- 3 · Daily picks sign-up ---- */
+.signup { max-width: 760px; margin: 0 auto; padding: 48px 24px 72px; display: flex; flex-direction: column; gap: 28px; }
+.signup-intro { display: flex; flex-direction: column; gap: 10px; }
+.signup-intro h1 { margin: 0; font-family: var(--heading); font-weight: 700; font-size: 44px; line-height: 1.1; letter-spacing: -0.03em; }
+.signup-intro h1:focus { outline: none; }
+.signup-intro p { margin: 0; font-size: 18px; color: var(--ink-2); }
+.signup-form { display: flex; flex-direction: column; gap: 28px; }
+.signup-card { padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+.signup-card.mail { gap: 18px; }
+.signup-card h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.signup-card-head { display: flex; flex-direction: column; gap: 4px; }
+.signup-card-head p { margin: 0; font-size: 14px; color: var(--muted); }
+.country-row, .country-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.country-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--pink-soft); color: var(--pink-dark); font-size: 15px; font-weight: 500; }
+.country-chip button { width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: var(--pink-dark); cursor: pointer; font: inherit; font-size: 16px; }
+#country { font: inherit; font-size: 15px; padding: 8px 12px; border: 1px solid var(--field); border-radius: 999px; width: 180px; }
+.choices { display: flex; flex-direction: column; gap: 10px; }
+.choice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--field); border-radius: 12px; cursor: pointer; }
+.choice:has(input:checked) { border: 2px solid var(--pink); background: #FFF4F8; padding: 13px 15px; }
+.choice input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--pink); flex: none; }
+.choice strong { font-weight: 600; }
+.choice-hint { font-size: 14px; color: var(--ink-2); }
+.mail-fields { display: flex; flex-wrap: wrap; gap: 16px; }
+.grow-email { flex: 1 1 260px; }
+.grow-salary { flex: 1 1 200px; }
+.mail-fields input { font: inherit; font-size: 16px; padding: 12px 14px; border: 1px solid var(--field); border-radius: 10px; }
+.label-note { font-weight: 400; color: var(--muted); }
+.back-link { font-size: 15px; align-self: flex-start; }
+
+/* ---- 4 · Check your inbox ---- */
+.sky-band { position: relative; overflow: hidden; background: var(--sky); min-height: calc(100vh - 69px); }
+.inbox-cloud-1 { left: 8%; top: 40px; }
+.inbox-cloud-2 { left: 70%; top: 120px; }
+.inbox-cloud-3 { left: 20%; top: 420px; opacity: 0.85; }
+.inbox { max-width: 640px; position: relative; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.inbox-icon { width: 80px; height: 80px; border-radius: 999px; background: var(--pink-soft); display: flex; align-items: center; justify-content: center; }
+.inbox h1 { margin: 0; font-family: var(--heading); font-weight: 700; font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; }
+.inbox h1:focus { outline: none; }
+.inbox-lead { margin: 0; font-size: 18px; color: var(--ink-2); overflow-wrap: anywhere; }
+.inbox-lead strong { color: var(--ink); }
+.inbox-help { width: 100%; box-sizing: border-box; background: #FFFFFF; border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; display: flex; flex-direction: column; gap: 10px; text-align: left; font-size: 15px; color: var(--ink-2); }
+.inbox-help-title { font-weight: 600; color: var(--ink); }
+.resend-status { font-weight: 600; color: var(--pink); }
+.inbox .back-link { align-self: center; }
+
 @media (max-width: 640px) {
+  .signup { padding: 32px 16px 56px; }
+  .signup-intro h1 { font-size: 32px; }
+  .signup-intro p { font-size: 16px; }
+  .signup-card { padding: 22px; }
+  .inbox { padding: 48px 16px; }
+  .inbox h1 { font-size: 30px; }
+  .inbox-lead { font-size: 16px; }
+  .inbox-cloud-2, .inbox-cloud-3 { display: none; }
+  .inbox-cloud-1 { left: -90px; top: 16px; }
   .topbar-inner, .hero-inner, .how, .footer-inner, .feedback { padding-left: 16px; padding-right: 16px; }
   .hero-inner { padding-top: 32px; padding-bottom: 32px; gap: 28px; }
   .pitch h1 { font-size: 36px; }
@@ -211,3 +265,8 @@ input:focus, a:focus-visible, button:focus-visible, .dropzone:focus-within { out
   .bubble { max-width: 100%; }
   .btn-primary.inline { width: 100%; }
 }
+
+.state { display: flex; flex-direction: column; align-items: center; gap: 20px; }
+.state[hidden] { display: none; }
+.state h1:focus { outline: none; }
+#turnstile-signup { min-height: 0; margin-top: -18px; }

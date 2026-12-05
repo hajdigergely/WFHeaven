@@ -19,12 +19,28 @@ const ERRORS = {
   ip: "The demo has reached today's limit. Try again tomorrow.",
   refusal: "Claude couldn't draft a profile from this CV. Try a text copy with only your work history.",
   failed: "Something went wrong. Try again in a minute.",
+  // Sign-up (step 3) and "Send it again" (step 4).
+  countries: "Add at least one country you'll work from.",
+  email: "Enter your email address, like you@example.com.",
+  salary: "Enter the salary as a number, like 40,000, or leave it empty.",
+  signups: "This invite link has sent 3 confirmation emails already. Ask Gergely for help.",
+  full: "The demo is full right now. Ask Gergely for help.",
+  email_failed: "The confirmation email couldn't be sent. Try again in a minute.",
+  profile: "Your profile couldn't be saved. Start over with your CV.",
 };
+
+const RESENT = "Sent again. Check your inbox.";
 
 const $ = (id) => document.getElementById(id);
 const invite = new URLSearchParams(location.search).get("invite") || "";
 let widgetId = null;
+let signupWidgetId = null;
+let siteKey = "";
 let file = null;
+let draft = null; // The profile on the character sheet, kept in memory only.
+let countries = []; // Every country the sign-up offers (countries.json).
+let chosen = []; // The tester's countries, in the order they added them.
+let resendToken = "";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -57,7 +73,8 @@ async function start() {
   loadTurnstile(access.siteKey);
 }
 
-function loadTurnstile(siteKey) {
+function loadTurnstile(key) {
+  siteKey = key;
   window.onTurnstileLoad = () => {
     widgetId = window.turnstile.render("#turnstile", { sitekey: siteKey, action: "draft" });
   };
@@ -77,8 +94,8 @@ function formatSize(bytes) {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function showError(code) {
-  const box = $("form-error");
+function showError(code, boxId = "form-error") {
+  const box = $(boxId);
   box.textContent = code ? ERRORS[code] || ERRORS.failed : "";
   box.hidden = !code;
 }
@@ -121,8 +138,8 @@ async function submit(event) {
   }
 }
 
-function setBusy(busy) {
-  const button = $("analyse");
+function setBusy(busy, buttonId = "analyse") {
+  const button = $(buttonId);
   button.disabled = busy;
   button.classList.toggle("busy", busy);
   button.setAttribute("aria-busy", String(busy));
@@ -150,7 +167,8 @@ function levelText(draft) {
   return draft.level ? `${draft.level} · ${about}` : capitalize(about);
 }
 
-function showFeedback(draft) {
+function showFeedback(result) {
+  draft = result;
   const p = draft.profile;
   $("sheet-title").textContent = draft.headline || "Your draft profile";
   $("sheet-level").textContent = levelText(draft);
@@ -197,20 +215,145 @@ function showFeedback(draft) {
   }
   $("chat-log").replaceChildren(bubble);
 
-  for (const id of ["soon-edit", "soon-picks"]) $(id).hidden = true;
-  $("view-start").hidden = true;
-  $("view-feedback").hidden = false;
+  $("soon-edit").hidden = true;
+  showView("feedback", "feedback-title");
+}
+
+const VIEWS = ["start", "feedback", "signup", "inbox"];
+
+function showView(name, focusId) {
+  for (const view of VIEWS) $(`view-${view}`).hidden = view !== name;
   window.scrollTo(0, 0);
-  $("feedback-title").focus();
+  if (focusId) $(focusId).focus();
+}
+
+// ---------------------------------------------------------------- sign-up
+
+async function showSignup() {
+  showView("signup", "signup-title");
+  if (!countries.length) {
+    try {
+      countries = await (await fetch("/countries.json")).json();
+    } catch {
+      countries = [];
+    }
+    $("country-list").replaceChildren(...countries.map((name) => Object.assign(document.createElement("option"), { value: name })));
+  }
+  if (signupWidgetId === null && window.turnstile && siteKey) {
+    // Shows itself only if Cloudflare needs the visitor to do something.
+    signupWidgetId = window.turnstile.render("#turnstile-signup", {
+      sitekey: siteKey,
+      action: "signup",
+      appearance: "interaction-only",
+    });
+  }
+}
+
+function addCountry() {
+  const input = $("country");
+  const typed = input.value.trim().toLowerCase();
+  const match = countries.find((name) => name.toLowerCase() === typed);
+  if (!match) return;
+  if (!chosen.includes(match)) chosen.push(match);
+  input.value = "";
+  renderCountries();
+  showError("", "signup-error");
+}
+
+function renderCountries() {
+  $("country-chips").replaceChildren(
+    ...chosen.map((name) => {
+      const chip = el("span", "country-chip", name);
+      const remove = el("button", "", "×");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Remove ${name}`);
+      remove.addEventListener("click", () => {
+        chosen = chosen.filter((other) => other !== name);
+        renderCountries();
+        $("country").focus();
+      });
+      chip.append(remove);
+      return chip;
+    }),
+  );
+}
+
+function salaryValue() {
+  const raw = $("salary").value.replace(/[\s,.]/g, "");
+  if (raw === "") return "";
+  return /^\d{1,8}$/.test(raw) ? Number(raw) : null;
+}
+
+async function submitSignup(event) {
+  event.preventDefault();
+  addCountry();
+  const email = $("email").value.trim();
+  const salary = salaryValue();
+  let problem = "";
+  if (!chosen.length) problem = "countries";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problem = "email";
+  else if (salary === null) problem = "salary";
+  else if (!$("consent2").checked) problem = "consent";
+  if (problem) return showError(problem, "signup-error");
+
+  const token = signupWidgetId !== null ? window.turnstile.getResponse(signupWidgetId) : "";
+  if (!token) return showError("bot", "signup-error");
+
+  setBusy(true, "signup-button");
+  showError("", "signup-error");
+  try {
+    const response = await fetch("/api/signup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        invite,
+        turnstile: token,
+        consent: "yes",
+        email,
+        min_salary: salary,
+        ai_training: document.querySelector('input[name="ai"]:checked').value,
+        countries: chosen,
+        profile: draft.profile,
+      }),
+    });
+    const result = await response.json().catch(() => ({ error: "failed" }));
+    if (!response.ok || !result.ok) return showError(result.error || "failed", "signup-error");
+    resendToken = result.resend || "";
+    $("inbox-email").textContent = email;
+    $("resend-status").hidden = true;
+    showView("inbox", "inbox-title");
+  } catch {
+    showError("failed", "signup-error");
+  } finally {
+    setBusy(false, "signup-button");
+    if (signupWidgetId !== null) window.turnstile.reset(signupWidgetId);
+  }
+}
+
+async function sendAgain(event) {
+  event.preventDefault();
+  const status = $("resend-status");
+  let message = ERRORS.failed;
+  try {
+    const response = await fetch("/api/resend", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ resend: resendToken }),
+    });
+    const result = await response.json().catch(() => ({ error: "failed" }));
+    message = response.ok ? RESENT : ERRORS[result.error] || ERRORS.failed;
+  } catch {
+    // Keep the general message.
+  }
+  status.textContent = message;
+  status.hidden = false;
 }
 
 function startOver(event) {
   event.preventDefault();
   $("upload-form").reset();
   chooseFile(null);
-  $("view-feedback").hidden = true;
-  $("view-start").hidden = false;
-  window.scrollTo(0, 0);
+  showView("start");
 }
 
 // --------------------------------------------------------------- wiring
@@ -229,6 +372,20 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.dataTransfer.files.length) chooseFile(e.dataTransfer.files[0]);
   });
   $("upload-form").addEventListener("submit", submit);
+  $("to-signup").addEventListener("click", showSignup);
+  $("signup-form").addEventListener("submit", submitSignup);
+  $("country").addEventListener("change", addCountry);
+  $("country").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addCountry();
+    }
+  });
+  $("back-to-profile").addEventListener("click", (e) => {
+    e.preventDefault();
+    showView("feedback", "feedback-title");
+  });
+  $("send-again").addEventListener("click", sendAgain);
   for (const link of document.querySelectorAll('[data-action="start-over"]')) link.addEventListener("click", startOver);
   for (const button of document.querySelectorAll("[data-soon]")) {
     button.addEventListener("click", () => {

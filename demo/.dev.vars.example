@@ -8,3 +8,8 @@ MOCK_CLAUDE=true
 # To try real Claude locally: set MOCK_CLAUDE=false and paste the demo
 # workspace's key after the = sign yourself. Never commit it.
 ANTHROPIC_API_KEY=
+# Phase 2: print the confirmation link to this console instead of emailing it.
+MOCK_EMAIL=true
+SITE_URL=http://localhost:8787
+# Signs unsubscribe links. Any text works locally; production has its own secret.
+UNSUBSCRIBE_KEY=local-preview-only

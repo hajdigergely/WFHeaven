@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 import sys
 import time
@@ -79,11 +80,19 @@ class Job:
 # ---------------------------------------------------------------------------
 
 
-def get_json(url: str, params: dict | None = None, retries: int = 1) -> dict | list:
+def himalayas_headers() -> dict:
+    """The free Himalayas API key, if the run has one: 10,000 requests a day
+    instead of the allowance shared by every caller (docs/sources.md). It's
+    sent as a header, never in the address, so it stays out of logs."""
+    key = os.environ.get("HIMALAYAS_API_KEY", "")
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
+def get_json(url: str, params: dict | None = None, retries: int = 1, headers: dict | None = None) -> dict | list:
     """Download a URL and return its JSON. Retries once on a network error."""
     if params:
         url = f"{url}?{urllib.parse.urlencode(params)}"
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
     for attempt in range(retries + 1):
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
@@ -192,7 +201,7 @@ def fetch_himalayas(since: datetime, max_pages: int, country: str | None = None,
         params["ai_training"] = "hide"
     jobs: list[Job] = []
     for page in range(1, max_pages + 1):
-        data = get_json(HIMALAYAS_SEARCH_URL, {**params, "page": page})
+        data = get_json(HIMALAYAS_SEARCH_URL, {**params, "page": page}, headers=himalayas_headers())
         page_jobs = [himalayas_to_job(raw) for raw in data.get("jobs", [])]
         jobs.extend(page_jobs)
         if not page_jobs or not any(is_recent(job, since) for job in page_jobs):
@@ -341,7 +350,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--himalayas-pages", type=int, default=10, help="most Himalayas pages to read, 20 jobs each (default: 10)")
     parser.add_argument("--jobicy-count", type=int, default=100, help="newest Jobicy jobs to read (default: 100)")
     parser.add_argument("--include-restricted", action="store_true", help="also keep jobs limited to some countries")
-    parser.add_argument("--himalayas-country", help="also read Himalayas jobs restricted to countries including this one (ADR 0008)")
+    parser.add_argument("--himalayas-country", action="append", default=[],
+                        help="also read Himalayas jobs restricted to countries including this one; repeat for more (ADR 0008)")
     parser.add_argument("--himalayas-hide-ai-training", action="store_true", help="ask Himalayas to leave out AI-training gigs (ADR 0009)")
     args = parser.parse_args(argv)
 
@@ -356,19 +366,24 @@ def main(argv: list[str] | None = None) -> int:
         "jobicy": lambda: fetch_jobicy(args.jobicy_count),
         "remoteok": lambda: fetch_remoteok(),
     }
-    if args.himalayas_country:
-        # Counted separately, so the summary shows what the country query adds.
+    for country in dict.fromkeys(args.himalayas_country):
+        # Counted separately, so the summary shows what each country query adds.
         # Its jobs are still Himalayas jobs, with the Himalayas credit.
-        fetchers[f"himalayas:{args.himalayas_country}"] = lambda: fetch_himalayas(
-            since, args.himalayas_pages, args.himalayas_country, args.himalayas_hide_ai_training)
+        fetchers[f"himalayas:{country}"] = lambda country=country: fetch_himalayas(
+            since, args.himalayas_pages, country, args.himalayas_hide_ai_training)
+    # The daily run's log is public, and the countries come from testers'
+    # profiles, so the output numbers the country queries instead of naming them.
+    labels = {name: f"himalayas country query {n}" for n, name in enumerate(
+        (name for name in fetchers if ":" in name), start=1)}
     for name, fetch in fetchers.items():
+        label = labels.get(name, name)
         try:
             jobs = fetch()
         except Exception as error:  # One broken source must not stop the other.
-            print(f"[{name}] failed: {error}", file=sys.stderr)
+            print(f"[{label}] failed: {error}", file=sys.stderr)
             source_counts[name] = "failed"
             continue
-        print(f"[{name}] fetched {len(jobs)} postings")
+        print(f"[{label}] fetched {len(jobs)} postings")
         source_counts[name] = len(jobs)
         fetched.extend(jobs)
 

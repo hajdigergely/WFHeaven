@@ -9,7 +9,8 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    // /leave too: mail apps unsubscribe with a POST to it. A GET still gets leave.html.
+    "run_worker_first": ["/api/*", "/leave"]
   },
   "d1_databases": [
     {
@@ -34,7 +35,15 @@
     // "true" returns a fictional draft instead of calling Claude (local preview).
     "MOCK_CLAUDE": "false",
     // Turnstile's public site key, not a secret. Empty means uploads are refused.
-    "TURNSTILE_SITE_KEY": "0x4AAAAAAGhDeYOuJwkumXeM"
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGhDeYOuJwkumXeM",
+    // Phase 2: confirmation emails per invite code (or per visitor a day, when public).
+    "SIGNUP_EMAILS_PER_CODE": "3",
+    // Most testers, pending and active together. Resend's free plan sends 100 emails a day.
+    "MAX_TESTERS": "20",
+    "EMAIL_FROM": "WFHeaven <picks@wfheaven.app>",
+    // "true" prints the confirmation link to the local console instead of emailing it (local preview).
+    "MOCK_EMAIL": "false",
+    "SITE_URL": "https://wfheaven.app"
   },
   "observability": { "enabled": true }
 }
