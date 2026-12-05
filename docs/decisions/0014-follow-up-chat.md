@@ -26,6 +26,11 @@ draft costs about USD 0.03.
 
 ### The conversation stays in the browser
 
+The chat goes to Anthropic like the CV did, so a line under the chat input
+says: "Your messages go to Anthropic, like your CV. Don't share anything you
+wouldn't put in a CV." The privacy notice explains it. There's no second
+consent box.
+
 The conversation is never stored. It lives in the page's memory, like the
 draft profile. Each message sends Claude the current profile, the draft's
 questions, the conversation so far, and the new message. Claude answers with
@@ -89,9 +94,11 @@ The CV draft stays on Sonnet, because reading a whole CV well matters more.
 - These estimates aren't measured. After the deploy, check the usage in
   the Claude Console and the Worker's CPU time for a chat message.
 - **Risk: Haiku's answers are too weak**, for example it changes phrases it
-  wasn't asked to change, or picks title phrases that match few jobs. Try it
-  with a fictional CV before inviting testers. **Fallback:** set `model` in
-  `profiler/chat_prompt.json` to `claude-sonnet-5-5`. A full chat then costs
-  about USD 0.21, so raise the spend limit or lower the message limit.
+  wasn't asked to change, or picks title phrases that match few jobs. The
+  maintainer checks the answers' quality with a fictional CV after the
+  deploy, before inviting testers. **Fallback:** switching to Sonnet is one
+  line: set `model` in `profiler/chat_prompt.json` to `claude-sonnet-5-5`. A
+  full chat then costs about USD 0.21, so raise the spend limit or lower the
+  message limit.
 - Haiku has no server-side fallback for refusals. A declined message shows
-  an error and stays counted.
+  an error, goes back into the input box, and stays counted.

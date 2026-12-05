@@ -30,7 +30,7 @@ const ERRORS = {
   // The follow-up chat (step 2).
   chat_limit: "You've used all 20 messages for this profile. Your sheet keeps every change so far.",
   chat_expired: "This chat has ended. Start over with your CV to tune your profile again.",
-  chat_refusal: "Claude couldn't answer that. Try saying it another way.",
+  chat_refusal: "Claude couldn't answer that. Your message is back in the box, so you can send it again.",
 };
 
 // The chat's own words, besides Claude's answers.

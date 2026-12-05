@@ -41,7 +41,8 @@ again.
 - Anthropic handles your messages as it handles your CV: it doesn't use them
   to train models, and deletes them within 30 days.
 - Only the updated profile is kept, and only if you sign up.
-- Don't write personal details in the chat that the profile doesn't need.
+- A line under the chat says so: "Your messages go to Anthropic, like your
+  CV. Don't share anything you wouldn't put in a CV."
 
 The decision behind this is
 [ADR 0014](decisions/0014-follow-up-chat.md).
