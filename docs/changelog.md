@@ -7,6 +7,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The roadmap: Phase 2's deploy is ticked (live since 2026-12-05, with the
+  maintainer as the first tester), and a duplicate CV-upload item is
+  removed. CLAUDE.md's next steps now start from all three demo phases
+  being live.
 - ADR 0012 (the demo's personal data) and ADR 0014 (the follow-up chat) are
   accepted. ADR 0013 stays proposed until the first daily run for testers.
 - Phase 3 of the demo is live since 2026-12-05. A chat message uses 2 to
