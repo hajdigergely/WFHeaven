@@ -1,20 +1,16 @@
 # WFHeaven
 
-WFHeaven sends job seekers a short daily list of remote jobs that match
-their CV and where they can actually work from.
+WFHeaven emails a short daily list of remote jobs that match a person's
+profile and the countries they can actually work from. Many "work from
+anywhere" jobs turn out to be limited to one country or region; WFHeaven
+reads each posting, decides where it can really be done from, and explains
+every pick. It's a docs-as-code portfolio project: built in three days
+through 24 reviewed pull requests, with 238 tests and a decision record for
+every significant choice.
 
-> **Status:** a single-user version runs every day for one profile. Accounts,
-> CV upload, and email for other people are planned. See the
-> [roadmap](docs/roadmap.md), or read
-> [how WFHeaven was built](docs/how-it-was-built.md),
-> step by step, in five minutes.
-
-## Why this exists
-
-Remote job boards label many jobs "work from anywhere" that turn out to be
-limited to one country or region. WFHeaven reads each posting, decides
-where the job can really be done from, and only sends jobs that fit both the
-person's CV and their location.
+**[How WFHeaven was built](https://hajdigergely.github.io/WFHeaven/how-it-was-built/)** ·
+[Decision records](https://hajdigergely.github.io/WFHeaven/decisions/) ·
+[Docs site](https://hajdigergely.github.io/WFHeaven/)
 
 ## What runs today
 
@@ -32,40 +28,33 @@ Once a day, a GitHub Actions workflow:
 5. **Remembers the picks**, as hashes only, so no job is sent twice.
 
 The profile is a file in this repository, `profiles/gergely.yaml`, and the
-email goes to one address.
+email goes to one address. CV upload and more users are planned: see the
+[roadmap](docs/roadmap.md).
 
-## What's planned
+## A sample daily email
 
-- Upload a CV and get an editable profile drafted from it.
-- Choose where you can work from, role types, and minimum salary in the
-  service itself.
-- Sign-up, unsubscribe, and email for more than one person.
+Built by the email's test mode from the fictional jobs in
+[`samples/jobs-sample.json`](samples/jobs-sample.json). The jobs aren't real.
 
-Read [How matching works](docs/user-guide/how-matching-works.md) for details,
-and the [roadmap](docs/roadmap.md) for what comes next.
+<img src="docs/assets/sample-email.png" width="480"
+     alt="A sample WFHeaven email: three picks, each with why it fits, its location, and an apply link, then sections for jobs worth checking, AI-training gigs, and near misses.">
 
-## Documentation
+## Architecture at a glance
 
-The documentation lives in [`docs/`](docs/) and is published with
-[MkDocs Material](https://squidfunk.github.io/mkdocs-material/).
-
-To preview it on your computer:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements-docs.txt
-mkdocs serve
+```mermaid
+flowchart LR
+    F[Job feeds] --> C[Collect]
+    C --> L[Label locations]
+    L --> R[Rank against the profile]
+    R --> E[Email the top 10]
+    E --> M[Remember picks as hashes]
+    M -.->|skip next time| R
 ```
 
-Then open <http://127.0.0.1:8000>.
+Read more in the [architecture overview](docs/architecture/overview.md).
 
 ## Contributing
 
-Documentation and code changes go through pull requests. Every pull request
-runs style, formatting, and link checks. See [Contributing](docs/contributing.md).
-
-## License
-
-To be decided. See [ADR 0001](docs/decisions/0001-record-architecture-decisions.md)
-for how decisions like this are recorded.
+Every change goes through a pull request with style, formatting, link, and
+test checks. See [Contributing](docs/contributing.md). License: to be
+decided.

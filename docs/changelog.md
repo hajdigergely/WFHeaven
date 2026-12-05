@@ -7,6 +7,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The README is now a short front page: a pitch, what runs today, a sample
+  daily email built from fictional jobs, and an architecture diagram.
+
 - Tests run on Python 3.12 and 3.14, and fail if a network response is left
   open.
 - The daily run collects with `--include-restricted`, so the ranker sees jobs
