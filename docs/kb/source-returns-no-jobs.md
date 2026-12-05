@@ -53,7 +53,7 @@ and Himalayas and Remote OK allow one read a day.
 
     | Source | Feed | The collector expects |
     | --- | --- | --- |
-    | Himalayas | `https://himalayas.app/jobs/api/search?worldwide=true&sort=recent` | A `jobs` list. Each job has `guid`, `title`, `companyName`, `applicationLink`, `pubDate`, and `locationRestrictions`. |
+    | Himalayas | `https://himalayas.app/jobs/api/search?worldwide=true&sort=recent`, and for the country row `https://himalayas.app/jobs/api/search?country=Taiwan&exclude_worldwide=true&sort=recent` | A `jobs` list. Each job has `guid`, `title`, `companyName`, `applicationLink`, `pubDate`, and `locationRestrictions`. |
     | Jobicy | `https://jobicy.com/api/v2/remote-jobs?count=100` | A `jobs` list. Each job has `id`, `jobTitle`, `companyName`, `url`, `pubDate`, and `jobGeo`. |
     | Remote OK | `https://remoteok.com/api` | A list whose first item is a legal notice. Each later item has `id`, `position`, `company`, `url`, `epoch` or `date`, and `location`. |
 

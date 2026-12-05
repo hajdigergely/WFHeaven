@@ -71,7 +71,10 @@ The user's corrections always win over what the model extracted.
 ## Job collection
 
 !!! success "Built"
-    The collector reads three sources: Himalayas, Jobicy, and Remote OK. See
+    The collector reads three sources: Himalayas, Jobicy, and Remote OK. From
+    Himalayas it reads worldwide jobs and, with one more query, jobs
+    restricted to a list of countries that includes Taiwan
+    ([ADR 0008](../decisions/0008-himalayas-country-query.md)). See
     [Run the collector](../developer/run-the-collector.md). It runs once a
     day, together with the ranker, without keeping the jobs. See
     [Daily collection](../developer/daily-collection.md).

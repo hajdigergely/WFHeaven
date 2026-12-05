@@ -4,7 +4,8 @@ The collector fetches new remote jobs from WFHeaven's
 [job sources](../sources.md), labels where each can be done from, and saves
 them to a JSON file. On its own it keeps only worldwide jobs. The daily run
 adds `--include-restricted`, so the [ranker](rank-jobs.md) can check the rest
-against the profile. The [daily email](daily-email.md) sends the picks.
+against the profile, and `--himalayas-country Taiwan`, so Himalayas jobs
+restricted to a list of countries are read too. The [daily email](daily-email.md) sends the picks.
 
 ## Before you start
 
@@ -47,6 +48,7 @@ the day, and running it again on the same day replaces that day's file.
 | `--himalayas-pages` | `10` | Most Himalayas pages to read, at 20 jobs a page |
 | `--jobicy-count` | `100` | How many of the newest Jobicy jobs to read |
 | `--include-restricted` | off | Also keep jobs limited to some countries |
+| `--himalayas-country` | none | Also read Himalayas jobs restricted to countries that include this one, such as `Taiwan` ([ADR 0008](../decisions/0008-himalayas-country-query.md)) |
 
 For example, to look back a week and keep every job:
 
@@ -57,7 +59,10 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
 ## What it does
 
 1. **Fetches.** Reads the newest worldwide jobs from Himalayas, page by page,
-   until the postings are older than `--days`. Reads the newest Jobicy jobs in
+   until the postings are older than `--days`. With `--himalayas-country`, it
+   then reads, the same way, the jobs restricted to a list of countries that
+   includes that country. Those are counted as a separate source, such as
+   `himalayas:Taiwan`, but keep the Himalayas credit. Reads the newest Jobicy jobs in
    one request, and the whole Remote OK feed in one request. Remote OK's feed
    starts with a legal notice, which is skipped.
 2. **Normalizes.** Turns each posting into the same shape, whatever its source.
@@ -266,9 +271,12 @@ The tests also run automatically on every pull request.
 - Sub-regions follow the United Nations geoscheme. An employer may mean
   something wider by `Western Europe`, such as including the UK and Spain.
 - Only the first timezone sentence is kept.
-- Himalayas is asked only for worldwide jobs, so its jobs limited to a list of
-  countries aren't collected, even if they cover every country you can work
-  from.
+- The Himalayas country query reads jobs that list one country. That finds
+  every job open in all `can_work_from` countries only if the country is one
+  of them. A test checks the daily workflow's country against the profile.
+- Himalayas doesn't document its search page size or say in words that a
+  `country` query matches every job listing that country. The run summary's
+  country row shows whether it does.
 - Jobicy calls the endpoint used here a legacy endpoint and recommends its newer
   unified API. Moving to it is planned.
 - Duplicate detection only matches identical company and title wording.

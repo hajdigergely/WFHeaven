@@ -13,7 +13,7 @@ accepts other users. To take a source out, follow
 
 | Source | Feed | Location data | Terms checked |
 | --- | --- | --- | --- |
-| Himalayas | `https://himalayas.app/jobs/api/search` | `locationRestrictions` lists allowed countries; empty means worldwide. The collector asks only for worldwide jobs today. | 2026-12-03 |
+| Himalayas | `https://himalayas.app/jobs/api/search` | `locationRestrictions` lists allowed countries; empty means worldwide. Read with a worldwide query and one `country` query ([ADR 0008](decisions/0008-himalayas-country-query.md)). | 2026-12-03, API docs 2026-12-05 |
 | Jobicy | `https://jobicy.com/api/v2/remote-jobs` | `jobGeo`, free text; `Anywhere` means worldwide | 2026-12-03 |
 | Remote OK | `https://remoteok.com/api` | `location`, free text; only `Worldwide`, `Anywhere`, or `Remote` means worldwide | 2026-12-04 |
 
@@ -37,12 +37,16 @@ WFHeaven's location rule needs ([ADR 0003](decisions/0003-location-eligibility.m
 
 **How WFHeaven uses it:**
 
-- Reads the feed once a day, at 10:37 UTC, up to 10 pages of 20 jobs. Himalayas
-  refreshes its data every 24 hours.
-- Asks only for worldwide jobs (`worldwide=true`). Jobs restricted to regions
-  or countries aren't collected yet. See the [roadmap](roadmap.md).
-- Works without an API key at first. If the shared limit becomes a problem, a
-  free key allows 60 requests a minute.
+- Reads the search endpoint in one run a day, at 10:37 UTC, with two queries
+  ([ADR 0008](decisions/0008-himalayas-country-query.md)):
+    - worldwide jobs (`worldwide=true`), up to 10 pages
+    - jobs restricted to countries that include Taiwan (`country=Taiwan`,
+      `exclude_worldwide=true`), up to 10 pages. A job open in every
+      `can_work_from` country must list Taiwan.
+- Waits 1 second between pages. That's at most 20 requests a day. Search
+  results are cached by Himalayas for about an hour.
+- Works without an API key, on the allowance shared by every caller. If that
+  becomes a problem, a free key allows 60 requests a minute and 10,000 a day.
 - Never publishes jobs in a public feed or as search-engine structured data.
 
 ### Jobicy
