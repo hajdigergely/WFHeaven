@@ -440,7 +440,7 @@ def _quote(sentence: str) -> str:
 
 
 def label_location(source_scope: str, source_places: list[str], source_evidence: str,
-                   description: str, source_timezone: str | None = None) -> Label:
+                   description: str, source_timezone: str | None = None, title: str = "") -> Label:
     """Combine the source's location label with every sentence of the description.
 
     The safety principle: when the rules can't read a location sentence with
@@ -454,8 +454,23 @@ def label_location(source_scope: str, source_places: list[str], source_evidence:
     timezone = find_timezone(description)
     timezone = shorten(timezone) if timezone else source_timezone
     label = _decide(source_scope, source_places, source_evidence, read_description(description))
-    scope, allowed, evidence = label
+    scope, allowed, evidence = _check_title(title, label)
     return Label(scope, allowed if scope == RESTRICTED else [], timezone, evidence)
+
+
+def _check_title(title: str, label: tuple[str, list[str], str]) -> tuple[str, list[str], str]:
+    """A title such as "Project Manager - India" names where the job is. If the
+    label says worldwide, or names places that don't include the title's, the
+    posting disagrees with itself, so the job is unclear."""
+    scope, allowed, _ = label
+    if scope == UNCLEAR:
+        return label
+    places = find_places(mask_other_places(title))
+    if not places:
+        return label
+    if scope == WORLDWIDE or not all(contained_in(place, allowed) for place in places):
+        return UNCLEAR, [], f"The title names a place: {_quote(title)}"
+    return label
 
 
 def _decide(source_scope: str, source_places: list[str], source_evidence: str,

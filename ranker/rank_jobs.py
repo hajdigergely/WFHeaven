@@ -382,8 +382,10 @@ def assess(job: dict, profile: Profile) -> Assessment:
     result.matched_titles = {p: profile.target_titles[p] for p in found(profile.target_titles, title)}
     if not result.matched_titles:
         # Kept for near_misses(): its skills and languages are already known.
+        # A job whose location is unclear isn't known to be open to you, so
+        # it's never a near miss.
         result.score = sum(result.matched_skills.values()) + sum(result.matched_languages.values())
-        return exclude("no target title")
+        return exclude(LOCATION_UNCLEAR if location_problem == LOCATION_UNCLEAR else "no target title")
 
     result.score = (
         max(result.matched_titles.values())  # Best title phrase only; see docs.
@@ -457,7 +459,7 @@ def worth_checking(jobs: list[dict], assessments: list[Assessment], limit: int =
     """
     unclear = [
         (job, a) for job, a in zip(jobs, assessments)
-        if a.excluded == LOCATION_UNCLEAR and (include_ai_training or not a.ai_training_gig)
+        if a.excluded == LOCATION_UNCLEAR and a.matched_titles and (include_ai_training or not a.ai_training_gig)
     ]
     unclear.sort(key=lambda pair: pair[1].score, reverse=True)
     return unclear[:limit]

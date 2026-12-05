@@ -171,6 +171,12 @@ The labeller then decides:
    anywhere` makes the job `unclear`, with both as evidence.
 6. A source with no location and a `work from anywhere` sentence make the job
    `worldwide`.
+7. Last, the title. A title that names a place, such as
+   `Project Manager - India (Gift City)` or `EMEA Support Specialist`, makes
+   a `worldwide` job `unclear`, and a `restricted` job too, unless its places
+   include the title's. The evidence quotes the title. Languages and
+   customers aren't places here either: `Japanese Support Specialist` and
+   `Customer Success, US Customers` stay as they are.
 
 Only `restricted` jobs keep places in `allowed_locations`. An `unclear` job's
 list is always empty, even when the source named places, so later code can't

@@ -135,5 +135,12 @@ All notable changes are listed here, newest first. The format follows
 
 ### Fixed
 
+- A job whose location is unclear can no longer appear among the near
+  misses. Before, a job with no target title was excluded as `no target
+  title` before the location rule ran.
+- The location labeller reads the job title too. A title that names a place,
+  such as `Project Manager - India (Gift City)`, makes a job the board lists
+  as worldwide `unclear`.
+
 - The collector and the mailer close error responses from the network. Python
   3.14 warned about them, which failed a test.
