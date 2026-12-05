@@ -71,8 +71,9 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 - [x] Phase 2: email sign-up with double opt-in, an unsubscribe link in
       every email, and daily picks ranked per tester: collect once, rank per
       tester ([ADR 0013](decisions/0013-email-links-and-the-tester-run.md))
-- [ ] Deploy Phase 2: apply the database migration, set the new secrets, and
-      add the maintainer as the first tester
+- [x] Deploy Phase 2: apply the database migration, set the new secrets, and
+      add the maintainer as the first tester. Deployed 2026-12-05; a test
+      email was sent from `picks@wfheaven.app`
       ([Deploy Phase 2](developer/demo-site.md#deploy-phase-2))
 - [x] Phase 3: a follow-up chat that answers Claude's questions and updates
       the profile, 20 messages per profile, answered by Haiku 5.5
@@ -89,7 +90,6 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       clarifying questions, and a comparison with a hand-made profile. Runs
       locally only
       ([ADR 0010](decisions/0010-cv-to-profile-with-claude-api.md))
-- [ ] Upload a CV and turn it into an editable profile (Phases 1 and 2)
 - [x] Conversational onboarding: Claude drafts a profile from the uploaded CV
       and asks clarifying questions before the first picks (Phase 3)
 - [x] Choose countries, AI-training gigs, and a minimum salary at sign-up

@@ -160,15 +160,24 @@ Read `docs/sources.md` before touching the collector. In short:
 
 ## Next steps
 
-1. Tune the profile and the location rules as real daily emails come in.
-   Every wrong location label becomes a test in `tests/test_location_label.py`.
-   Milestone 1 is built: ranking (ADR 0005), memory (now in D1, ADR 0012),
-   email (ADR 0007), and location labels (ADR 0003).
-2. Milestone 2 is an invite-only demo at `wfheaven.app`, planned in
-   `docs/architecture/demo-plan.md` (ADR 0011: Cloudflare Workers, D1 in the
-   EU, Turnstile; ADR 0012: personal data; ADR 0013: email links and the
-   per-tester run). Phases 1 to 3 are one pull request each. Phases 1 and 2
-   are built, and Phase 3, the follow-up chat (ADR 0014), is built. Never store a CV; testers' data lives in D1, never in the
-   repository; sent-job memory uses keyed hashes. Never set or read a key
-   for the maintainer: they set secrets with `wrangler secret put` and
-   `gh secret set` themselves.
+Milestone 1 is built: ranking (ADR 0005), memory (now in D1, ADR 0012),
+email (ADR 0007), and location labels (ADR 0003). Milestone 2's invite-only
+demo at `wfheaven.app` is built and live: Phase 1 (CV upload and draft),
+Phase 2 (sign-up and the per-tester daily run), and Phase 3 (the follow-up
+chat, ADR 0014), all deployed on 2026-12-05. The maintainer is the first
+tester. Plan: `docs/architecture/demo-plan.md`.
+
+1. Send the first invite links (`npm run invite -- --remote`).
+2. Check the near-miss location fix (PR #32) in the next daily emails. Every
+   wrong location label becomes a test in `tests/test_location_label.py`.
+3. Accept ADR 0013 after a daily run reaches two or more testers without a
+   failed email.
+4. Accept ADR 0008 after a daily run's summary shows the Himalayas country
+   query row with postings.
+5. Collect tester feedback, and tune the profile rules, the prompts, and the
+   limits from it.
+
+Never store a CV; testers' data lives in D1, never in the repository;
+sent-job memory uses keyed hashes. Never set or read a key for the
+maintainer: they set secrets with `wrangler secret put` and `gh secret set`
+themselves.
