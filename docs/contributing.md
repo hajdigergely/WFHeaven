@@ -17,6 +17,32 @@ Docs and code live in the same repository and go through the same review.
 When the pull request is merged into `main`, the docs site is rebuilt and
 published automatically.
 
+## Preview the docs
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements-docs.txt
+mkdocs serve
+```
+
+Then open <http://127.0.0.1:8000>.
+
+## Update the sample email
+
+The README shows `docs/assets/sample-email.png`, built from the fictional
+jobs in `samples/jobs-sample.json`. Nothing is sent. After a change to the
+email, rebuild it:
+
+```bash
+python ranker/rank_jobs.py samples/jobs-sample.json --quiet --out /tmp/wfh/picks.json
+python mailer/send_email.py /tmp/wfh/picks.json --test --preview /tmp/wfh
+```
+
+`/tmp/wfh/email.html` is the email's HTML. Wrap it in a page, save the page
+as `docs/assets/sample-email.html`, and take a 700-pixel-wide screenshot of
+it, for example with headless Chrome, as `docs/assets/sample-email.png`.
+
 ## Automatic checks
 
 Every pull request runs these checks. A failing check blocks the merge.
