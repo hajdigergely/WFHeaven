@@ -1,0 +1,4 @@
+# lychee settings, read automatically when lychee runs in the repository root.
+# The demo Worker's installed packages hold thousands of Markdown files that
+# aren't part of this project.
+exclude_path = ["demo/node_modules"]

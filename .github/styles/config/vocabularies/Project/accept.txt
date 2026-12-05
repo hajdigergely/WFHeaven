@@ -28,3 +28,5 @@ Vercel
 DMARC
 DKIM
 SCCs?
+Vitest
+workerd

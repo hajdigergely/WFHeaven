@@ -70,6 +70,7 @@ nav:
       - Remember picked jobs: developer/remember-picks.md
       - Daily email: developer/daily-email.md
       - Draft a profile from a CV: developer/cv-to-profile.md
+      - Demo site: developer/demo-site.md
   - Privacy: privacy.md
   - Contributing: contributing.md
   - Changelog: changelog.md

@@ -48,7 +48,7 @@ What this means for the next steps:
 - Because of these findings, ranking was built before location labelling
   ([ADR 0005](decisions/0005-rank-before-location-labelling.md)).
 
-The same day, the scheduled run started over two hours late. See
+The same day, the scheduled run started more than 8 hours late. See
 [The daily collection didn't run on time](kb/daily-collection-late.md).
 
 ## Milestone 2: CV upload and preferences
@@ -60,10 +60,13 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       ([ADR 0011](decisions/0011-host-the-demo-on-cloudflare.md)), personal
       data ([ADR 0012](decisions/0012-demo-privacy.md)), limits, email
       domain, and the privacy notice
-- [ ] Phase 1: upload a CV with an invite code and get Claude's remarks,
-      questions, and draft profile. The screens and their copy were designed
-      and approved as mock-up screens first, which are kept privately in
-      `private/design/`.
+- [x] Phase 1: upload a CV with a personal invite link, and get Claude's
+      draft profile on a character sheet, with remarks and questions. Built
+      in `demo/`, not deployed yet ([Demo site](developer/demo-site.md)). The
+      screens and their copy follow mock-up screens the maintainer designed
+      and approved first, kept privately in `private/design/`.
+- [ ] Deploy Phase 1 to `wfheaven.app`, and send the first invite links
+      ([Deploy](developer/demo-site.md#deploy))
 - [ ] Phase 2: email sign-up with double opt-in, and daily picks ranked per
       tester: collect once, rank per user
 - [ ] Phase 3: a follow-up chat that answers Claude's questions and updates
@@ -88,11 +91,13 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 
 ## Milestone 3: going public (optional)
 
-- [ ] Turn off the invite check: set `INVITE_REQUIRED` to `false`, a switch
-      the demo gets in Phase 1
-- [ ] Replace the per-code limits with per-email and per-IP limits
-- [ ] Raise the spend caps, starting with the Anthropic workspace's monthly
-      limit
+- [ ] Turn off the invite check: set `INVITE_REQUIRED` to `false` and the
+      `IP_HASH_KEY` secret. The switch and the per-visitor limit that replaces
+      the per-code limit are built in Phase 1
+      ([Going public](developer/demo-site.md#going-public))
+- [ ] Add a per-email limit, once email sign-up exists in Phase 2
+- [ ] Raise the limits that cap costs: `CVS_PER_DAY` and the Anthropic
+      workspace's USD 5 monthly spend limit
 - [ ] Recheck every job source's terms for a public service: Himalayas,
       Jobicy, and Remote OK ([Job sources](sources.md))
 - [ ] A public privacy notice that covers everyone, not only invited testers
@@ -108,7 +113,7 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 
 - [ ] Late scheduled runs. On 2026-12-04, the daily run scheduled for 06:17
       UTC started at 14:46 UTC, more than 8 hours late. On 2026-12-05, the run
-      scheduled for 10:37 UTC still hadn't started at 12:58 UTC. If this goes
+      scheduled for 10:37 UTC still hadn't started at 13:20 UTC. If this goes
       on, decide in an ADR whether to start the workflow from an external
       scheduler ([The daily collection didn't run on time](kb/daily-collection-late.md)).
 

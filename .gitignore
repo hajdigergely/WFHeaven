@@ -15,3 +15,10 @@ private/
 *.doc
 *.docx
 .DS_Store
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# The demo Worker's packages and local Cloudflare state.
+node_modules/
+.wrangler/

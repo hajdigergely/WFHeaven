@@ -284,5 +284,21 @@ class CommandLineTests(unittest.TestCase):
         self.assertIn("Put the CV in private/ first", err.getvalue())
 
 
+
+class SharedPromptTests(unittest.TestCase):
+    """The prototype and the demo Worker read the same prompt file."""
+
+    def test_prompt_comes_from_the_shared_file(self):
+        shared = json.loads((ROOT / "profiler" / "prompt.json").read_text(encoding="utf-8"))
+        self.assertEqual(cv_to_profile.SYSTEM_PROMPT, shared["system"])
+        self.assertEqual(cv_to_profile.SCHEMA, shared["schema"])
+        self.assertEqual(cv_to_profile.INSTRUCTION, shared["instruction"])
+        self.assertEqual(cv_to_profile.DEFAULT_MODEL, shared["model"])
+        self.assertEqual(cv_to_profile.MAX_TOKENS, shared["max_tokens"])
+
+    def test_schema_asks_for_the_character_sheet_fields(self):
+        self.assertEqual(cv_to_profile.SCHEMA["required"], ["headline", "level", "profile", "remarks", "questions"])
+        self.assertIn("Never a name or an employer", cv_to_profile.SYSTEM_PROMPT)
+
 if __name__ == "__main__":
     unittest.main()

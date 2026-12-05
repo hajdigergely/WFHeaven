@@ -78,6 +78,24 @@ fails, so a check that's missing from TypeScript can't break ranking.
 The maintainer's profile, `profiles/gergely.yaml`, stays in the repository as
 the reference profile, and is also loaded into D1 as one tester.
 
+### One switch for going public
+
+The invite check is one setting, `INVITE_REQUIRED`, read in one place in the
+Worker, `demo/src/access.ts`. Anything but exactly `false` keeps it on, so a
+typo can't open the site.
+
+- **`true`, the demo:** a valid invite code is needed, and each code allows
+  3 CVs.
+- **`false`, a public site:** no code. The per-code limit is replaced by a
+  per-visitor limit, counted by an HMAC of the IP address with a secret key,
+  and later by a per-email limit once sign-up exists. If the key is missing,
+  the site stays closed.
+
+The daily cap and the Anthropic spend limit apply in both modes. Going
+public needs no code change, only this setting, a secret, and the reviews in
+Milestone 3 of the [roadmap](../roadmap.md). See
+[Demo site](../developer/demo-site.md#going-public).
+
 ## Consequences
 
 - Everything runs on the free plans: Workers, D1, and Turnstile on
