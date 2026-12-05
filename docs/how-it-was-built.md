@@ -224,9 +224,9 @@ be wrong for anyone, not to match one CV.
 
 ## What I learned
 
-- **Working closely with AI is a skill in itself.** I learned to cowork with Claude and Claude Code: building a GitHub repository, shipping changes through pull requests, and documenting every step for future reference and improvement. The work was far smoother and faster than I expected.
+- **Working closely with AI is a skill in itself.** I learned to work alongside Claude and Claude Code: building a GitHub repository, shipping changes through pull requests, and documenting every step for future reference and improvement. The work was far smoother and faster than I expected.
 - **Code and documentation change constantly.** What surprised me most was how often both had to be updated. Even with a rule that every change ships with its docs, an audit after two days still found a dozen outdated pages.
-- **AI peer review catches what one pass misses.** Having Claude and Claude Code check each other's work, with me supervising both, caught many mistakes early, including a location rule that turned "cannot hire in EMEA" into a match. It's the first thing I'll set up in my next project.
+- **AI peer review catches what one pass misses.** Having Claude and Claude Code check each other's work, with me supervising both, caught many mistakes early, including a location rule that read "We cannot hire in Germany" as permission to hire there. It's the first thing I'll set up in my next project.
 - **Knowledge management skills transfer directly.** My KM background helped me structure the workflow, keep decisions and changes on record in chronological order, and write clear, efficient prompts for both agents. I also kept a private log of the whole process to learn the coding side and deepen my KCS knowledge.
 - **Real data beats assumptions.** More than half of one job pool turned out to be AI-training gigs, a market signal no plan predicted. Building from real data, not guesses, shaped most of the project's decisions.
 - **Golden rule: nothing merges unread.** Reading every change before merging keeps me aware of what's happening behind the scenes, makes documentation easier, and keeps both agents in sync with each other's work.
