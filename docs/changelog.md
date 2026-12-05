@@ -7,6 +7,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The front pages describe what works today: the home page, the README,
+  and How matching works now cover the invite-only demo, the chat, sign-up,
+  and per-tester picks. How WFHeaven was built gains Step 15, the demo site.
+  A new knowledge base article covers uploads that fail with error 1102.
 - The roadmap: Phase 2's deploy is ticked (live since 2026-12-05, with the
   maintainer as the first tester), and a duplicate CV-upload item is
   removed. CLAUDE.md's next steps now start from all three demo phases

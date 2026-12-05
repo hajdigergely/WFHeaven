@@ -1,9 +1,9 @@
 # How matching works
 
-!!! note "Partly built"
-    Matching works today for one user, with a profile file. Uploading a CV and
-    setting preferences in the service come in Milestone 2. Sections that
-    describe planned behavior say so.
+!!! note "Invite-only demo"
+    Matching works today for every tester of the invite-only demo at
+    `wfheaven.app`. Each tester gets their own picks, ranked against their
+    own profile.
 
 Each day WFHeaven picks up to 10 jobs for you. This page explains how
 it chooses them, so you know why a job is on your list and how to change what
@@ -12,18 +12,19 @@ you get.
 ## What WFHeaven looks at
 
 - **Your profile.** The job titles you want, your skills, tools, languages,
-  and years of experience. Today they're in a profile file. Later they'll be
-  drafted from your CV and corrected by you.
-- **Your preferences.** The countries you can work from, titles and companies
-  to avoid, and your minimum salary.
+  and years of experience. Claude drafts them from your CV, and you correct
+  them in the chat on the same screen. Your CV is read once and never stored.
+- **Your sign-up choices.** The countries you can work from, whether to see
+  AI-training gigs, and your minimum salary. Words to avoid in job titles,
+  shown on your profile as **Never show me**, come from the draft and the
+  chat.
 - **The posting.** Its title, description, salary, date, and where it says the
   job can be done from.
 
 ## The location rule comes first
 
 !!! success "Built"
-    The location rule works for the single-user version. Your countries are
-    set in the profile file as `can_work_from`.
+    You choose your countries, 1 to 10 of them, when you sign up.
 
 A job is only sent to you if you're allowed to do it from every country where
 you want to work. You list those countries, for example Hungary, Japan, and
@@ -77,11 +78,20 @@ contracts with irregular hours and income. WFHeaven tags them, and you choose:
 - **Mixed:** they're ranked with every other job and tagged
   **AI-training gig**.
 
-Today you set this in the profile file as `ai_training`. See
-[AI-training gigs](../developer/rank-jobs.md#ai-training-gigs).
+You choose this when you sign up. See
+[AI-training gigs](../developer/rank-jobs.md#ai-training-gigs) for how the
+ranker applies it.
 
 WFHeaven recognizes them by company and by clear title words. A gig from an
 unknown company with an ordinary title can slip through untagged.
+
+## How strongly each part counts
+
+Each target role and skill on your profile has a strength. A job whose
+title matches a role with a high strength ranks above one that matches a
+weaker role. A role with a strength of 1 or 2 is tagged `fallback`: jobs
+with that title still count, but rank below your main roles. Ask in the chat
+to change a strength, for example `make communications a fallback`.
 
 ## Why a job is on your list
 
@@ -91,17 +101,21 @@ asks for certain working hours, a "Watch out" line says so.
 
 ## Getting better picks
 
-Today you change these in the profile file. See
-[Edit the profile](../developer/rank-jobs.md#edit-the-profile).
+Tune your profile in the chat right after Claude drafts it. Each answer
+updates the profile on the screen, with a **Sheet updated** note and
+**Undo**. The demo allows 20 messages per profile. Your profile is saved
+when you sign up, and can't be changed after that in this demo. To change
+it, unsubscribe, which deletes your profile, and start again with your CV
+and your invite link.
 
 - **Add titles from your near misses.** The email lists up to five jobs that
   matched your skills but no target title. If one is a job you want, add its
-  title to your target titles.
+  title to your target roles the next time you tune your profile.
 - **Narrow your target titles.** Fewer titles give a more focused list.
 - **Check your minimum salary.** Many postings don't show a salary. Those
   aren't excluded, but they rank lower.
-- **Correct your profile.** Planned: when WFHeaven drafts a profile from your
-  CV, fix anything it misread. Your edits always win.
+- **Correct your profile.** If Claude misread your CV, say so in the chat,
+  for example `I have 6 years of experience` or `remove sales`.
 
 ## Fewer than 10 jobs
 

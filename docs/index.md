@@ -3,27 +3,30 @@
 WFHeaven sends you a short daily list of remote jobs that match your CV and
 where you can actually work from.
 
-!!! note "Status: single-user version running"
-    A single-user version runs every day. It collects jobs from three job
-    feeds, labels where each job can be done from, ranks the jobs against one
-    profile file, emails the top 10, and remembers the picks so none repeats.
-    CV upload, preferences in the service, and email for more than one person
-    are planned. The [roadmap](roadmap.md) shows what's built and what comes
-    next, and [How WFHeaven was built](how-it-was-built.md) tells the story
-    in 14 steps.
+!!! note "Status: invite-only demo running"
+    Every day, WFHeaven collects jobs from three job feeds, labels where each
+    job can be done from, ranks the jobs for each tester, emails each one
+    their top 10, and remembers the picks so none repeats. Testers join
+    through the invite-only demo at `wfheaven.app`: they upload a CV, get
+    Claude's feedback and a draft profile, tune it in a short chat, and sign
+    up for the daily email. Opening it to everyone is the next milestone. The
+    [roadmap](roadmap.md) shows what's built and what comes next, and
+    [How WFHeaven was built](how-it-was-built.md) tells the story in 15
+    steps.
 
 ## What works today and what's planned
 
 | Feature | Status |
 | --- | --- |
-| Daily collection from Himalayas, Jobicy, and Remote OK | Built |
-| Location labels: worldwide, limited to some places, or unclear | Built |
-| Ranking against your profile, with the reasons for each pick | Built, with a profile file |
-| Daily email with the top 10 and up to three jobs worth checking | Built, for one address |
-| No job sent twice | Built |
-| Upload a CV and edit the profile drafted from it | Planned (Milestone 2) |
-| Choose locations, role types, and salary in the service | Planned (Milestone 2) |
-| Sign-up, unsubscribe, and email for more than one person | Planned |
+| Daily collection from Himalayas, Jobicy, and Remote OK | Works today |
+| Location labels: worldwide, limited to some places, or unclear | Works today |
+| Upload a CV and get Claude's feedback and a draft profile | Works today, with an invite link |
+| Tune the profile in a chat that answers Claude's questions | Works today, with an invite link |
+| Choose your countries, AI-training gigs, and a minimum salary | Works today, at sign-up |
+| Sign-up with a confirmation email, and an unsubscribe link in every email | Works today |
+| Daily picks ranked for each tester, with the reasons for each pick | Works today |
+| No job sent twice | Works today |
+| Open to everyone, without an invite | Planned (Milestone 3) |
 
 ## Who it's for
 
@@ -39,5 +42,6 @@ out to be limited to one country.
 | See how the system is built | [Architecture overview](architecture/overview.md) |
 | Know why it's built that way | [Decisions](decisions/index.md) |
 | Fix a problem | [Knowledge base](kb/index.md) |
-| Know what happens to your CV | [Privacy](privacy.md) |
+| Know what happens to your CV and your chat | [Privacy](privacy.md) |
+| Run or change the demo site | [Demo site](developer/demo-site.md) |
 | Help write the docs or code | [Contributing](contributing.md) |
