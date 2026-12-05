@@ -9,7 +9,8 @@ where you can actually work from.
     profile file, emails the top 10, and remembers the picks so none repeats.
     CV upload, preferences in the service, and email for more than one person
     are planned. The [roadmap](roadmap.md) shows what's built and what comes
-    next.
+    next, and [How WFHeaven was built](how-it-was-built.md) tells the story
+    in 14 steps.
 
 ## What works today and what's planned
 

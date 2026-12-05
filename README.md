@@ -5,7 +5,9 @@ their CV and where they can actually work from.
 
 > **Status:** a single-user version runs every day for one profile. Accounts,
 > CV upload, and email for other people are planned. See the
-> [roadmap](docs/roadmap.md).
+> [roadmap](docs/roadmap.md), or read
+> [how WFHeaven was built](docs/how-it-was-built.md),
+> step by step, in five minutes.
 
 ## Why this exists
 

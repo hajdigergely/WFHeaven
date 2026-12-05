@@ -36,6 +36,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - How it was built: how-it-was-built.md
   - Roadmap: roadmap.md
   - User guide:
       - How matching works: user-guide/how-matching-works.md

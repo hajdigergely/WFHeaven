@@ -20,6 +20,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- A public page, [How WFHeaven was built](how-it-was-built.md), tells the
+  project's 14 build steps and the decisions behind them, linked from the
+  README and the home page.
+
 - A local prototype drafts a profile from a CV with the Claude API
   (`profiler/cv_to_profile.py`, ADR 0010): one call per CV, with remarks,
   3 to 5 clarifying questions, a check against the profile rules, and a
