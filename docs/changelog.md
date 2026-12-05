@@ -7,6 +7,8 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- ADR 0012 (the demo's personal data) and ADR 0014 (the follow-up chat) are
+  accepted. ADR 0013 stays proposed until the first daily run for testers.
 - Phase 3 of the demo is live since 2026-12-05. A chat message uses 2 to
   5 ms of CPU time, measured with `wrangler tail`.
 - Phase 3 of the demo: a **Tune your profile** chat on the feedback screen.

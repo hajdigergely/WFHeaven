@@ -1,6 +1,6 @@
 # 0014 Keep the follow-up chat in the browser, and answer it with Haiku
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context

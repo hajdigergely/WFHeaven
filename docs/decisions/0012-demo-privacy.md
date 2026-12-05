@@ -1,6 +1,6 @@
 # 0012 Keep the demo's personal data to a minimum
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context

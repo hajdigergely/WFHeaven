@@ -17,9 +17,9 @@ consequences.
 | [0009](0009-tag-ai-training-gigs.md) | Tag AI-training gigs and let the profile decide | Accepted |
 | [0010](0010-cv-to-profile-with-claude-api.md) | Draft profiles from CVs with the Claude API | Accepted |
 | [0011](0011-host-the-demo-on-cloudflare.md) | Host the invite-only demo on Cloudflare | Proposed |
-| [0012](0012-demo-privacy.md) | Keep the demo's personal data to a minimum | Proposed |
+| [0012](0012-demo-privacy.md) | Keep the demo's personal data to a minimum | Accepted |
 | [0013](0013-email-links-and-the-tester-run.md) | Secure the email links, and run the daily email per tester | Proposed |
-| [0014](0014-follow-up-chat.md) | Keep the follow-up chat in the browser, and answer it with Haiku | Proposed |
+| [0014](0014-follow-up-chat.md) | Keep the follow-up chat in the browser, and answer it with Haiku | Accepted |
 
 ## Writing a new ADR
 
