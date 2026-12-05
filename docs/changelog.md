@@ -20,6 +20,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- The daily run also reads Himalayas jobs restricted to a list of countries
+  that includes Taiwan, so jobs open in Hungary, Japan, and Taiwan can reach
+  the ranker (ADR 0008). The collector has a new `--himalayas-country`
+  option, and the run summary a new Himalayas row.
+
 - Location labelling with rules (ADR 0003): every job gets a scope, allowed
   countries and regions, a timezone requirement, and the sentence used as
   evidence. Restrictions in the description win over the source's field.

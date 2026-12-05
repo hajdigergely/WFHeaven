@@ -13,7 +13,10 @@ The workflow is defined in `.github/workflows/collect.yml`. Its steps:
 1. Install PyYAML from `requirements.txt`.
 2. Restore the memory of picked jobs from the Actions cache.
 3. Collect today's jobs with `--include-restricted`, so jobs limited to some
-   countries reach the ranker, which checks them against `can_work_from`.
+   countries reach the ranker, which checks them against `can_work_from`, and
+   with `--himalayas-country Taiwan`, so Himalayas jobs restricted to a list of
+   countries are read too
+   ([ADR 0008](../decisions/0008-himalayas-country-query.md)).
 4. Rank them with `--quiet`, so the log shows counts only.
 5. Send the email with Resend.
 6. Add today's picks to the memory and save it, only if the email was sent.
@@ -38,7 +41,8 @@ to make delays less likely. If a run is late, see
 1. On GitHub, open the repository and click **Actions**.
 2. In the list of workflows, click **Daily collection**.
 3. Click a run. The summary shows:
-    - how many postings each source returned
+    - how many postings each source returned. Himalayas has two rows: the
+      worldwide query, and `Himalayas (restricted, incl. Taiwan)`.
     - how many jobs were kept after filtering, and how many of them are
       labelled `worldwide`, `restricted`, and `unclear`
     - how many picks, jobs worth checking, and near misses the ranker found
@@ -51,7 +55,8 @@ public, so they never contain job details, the API key, or the email address.
 
 ## When a run fails
 
-A run fails when a source fails or returns no postings, when ranking fails,
+A run fails when a source fails or returns no postings (the Himalayas country
+query only when it fails, because a day without such jobs is normal), when ranking fails,
 for example because the profile file has a mistake, or when the email can't be
 sent. GitHub then emails the
 person who last changed the schedule in `collect.yml`.

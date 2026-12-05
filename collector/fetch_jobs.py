@@ -171,14 +171,20 @@ def himalayas_to_job(raw: dict) -> Job:
     return apply_label(job, evidence)
 
 
-def fetch_himalayas(since: datetime, max_pages: int) -> list[Job]:
-    """Read the newest worldwide jobs, page by page, until they get too old."""
+def fetch_himalayas(since: datetime, max_pages: int, country: str | None = None) -> list[Job]:
+    """Read the newest jobs, page by page, until they get too old.
+
+    Without a country, reads worldwide jobs. With a country, reads only jobs
+    restricted to a list of countries that includes it, without the worldwide
+    ones, which the first query already has (ADR 0008).
+    """
+    if country:
+        params = {"country": country, "exclude_worldwide": "true", "sort": "recent"}
+    else:
+        params = {"worldwide": "true", "sort": "recent"}
     jobs: list[Job] = []
     for page in range(1, max_pages + 1):
-        data = get_json(
-            HIMALAYAS_SEARCH_URL,
-            {"worldwide": "true", "sort": "recent", "page": page},
-        )
+        data = get_json(HIMALAYAS_SEARCH_URL, {**params, "page": page})
         page_jobs = [himalayas_to_job(raw) for raw in data.get("jobs", [])]
         jobs.extend(page_jobs)
         if not page_jobs or not any(is_recent(job, since) for job in page_jobs):
@@ -327,6 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--himalayas-pages", type=int, default=10, help="most Himalayas pages to read, 20 jobs each (default: 10)")
     parser.add_argument("--jobicy-count", type=int, default=100, help="newest Jobicy jobs to read (default: 100)")
     parser.add_argument("--include-restricted", action="store_true", help="also keep jobs limited to some countries")
+    parser.add_argument("--himalayas-country", help="also read Himalayas jobs restricted to countries including this one (ADR 0008)")
     args = parser.parse_args(argv)
 
     now = datetime.now(timezone.utc)
@@ -339,6 +346,11 @@ def main(argv: list[str] | None = None) -> int:
         "jobicy": lambda: fetch_jobicy(args.jobicy_count),
         "remoteok": lambda: fetch_remoteok(),
     }
+    if args.himalayas_country:
+        # Counted separately, so the summary shows what the country query adds.
+        # Its jobs are still Himalayas jobs, with the Himalayas credit.
+        fetchers[f"himalayas:{args.himalayas_country}"] = lambda: fetch_himalayas(
+            since, args.himalayas_pages, args.himalayas_country)
     for name, fetch in fetchers.items():
         try:
             jobs = fetch()
@@ -350,7 +362,7 @@ def main(argv: list[str] | None = None) -> int:
         source_counts[name] = len(jobs)
         fetched.extend(jobs)
 
-    if all(count == "failed" for count in source_counts.values()):
+    if all(count == "failed" for name, count in source_counts.items() if ":" not in name):
         print("Every source failed. Nothing was saved.", file=sys.stderr)
         return 1
 

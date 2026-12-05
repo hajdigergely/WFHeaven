@@ -19,7 +19,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "collector"))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "collector"))
 
 import fetch_jobs  # noqa: E402
 
@@ -261,6 +262,52 @@ class RemoteOKTests(unittest.TestCase):
         self.assertEqual(fetch_jobs.CREDITS["remoteok"], {"name": "Remote OK", "url": "https://remoteok.com"})
 
 
+class HimalayasCountryQueryTests(unittest.TestCase):
+    """ADR 0008: one extra query for jobs restricted to countries that include
+    a can_work_from country."""
+
+    def pages(self, *pages):
+        """Fake search responses, one per page, then an empty page."""
+        return [{"jobs": list(page)} for page in pages] + [{"jobs": []}]
+
+    def test_worldwide_query_parameters(self):
+        with mock.patch.object(fetch_jobs, "get_json", side_effect=self.pages([himalayas_raw()])) as get, \
+                mock.patch("time.sleep"):
+            fetch_jobs.fetch_himalayas(LAST_MONTH, 10)
+        params = get.call_args_list[0][0][1]
+        self.assertEqual(params, {"worldwide": "true", "sort": "recent", "page": 1})
+
+    def test_country_query_parameters(self):
+        with mock.patch.object(fetch_jobs, "get_json", side_effect=self.pages([himalayas_raw()])) as get, \
+                mock.patch("time.sleep"):
+            fetch_jobs.fetch_himalayas(LAST_MONTH, 10, country="Taiwan")
+        params = get.call_args_list[0][0][1]
+        self.assertEqual(params, {"country": "Taiwan", "exclude_worldwide": "true", "sort": "recent", "page": 1})
+        self.assertNotIn("worldwide", params)
+        self.assertEqual(get.call_args_list[1][0][1]["page"], 2)
+
+    def test_country_query_stops_at_old_jobs(self):
+        old = himalayas_raw(pubDate=int(LAST_MONTH.timestamp()))
+        with mock.patch.object(fetch_jobs, "get_json", side_effect=self.pages([old], [old])) as get, \
+                mock.patch("time.sleep"):
+            fetch_jobs.fetch_himalayas(YESTERDAY - timedelta(days=1), 10, country="Taiwan")
+        self.assertEqual(get.call_count, 1)
+
+    def test_country_query_respects_the_page_limit(self):
+        recent = [himalayas_raw()]
+        with mock.patch.object(fetch_jobs, "get_json", side_effect=self.pages(*[recent] * 5)) as get, \
+                mock.patch("time.sleep"):
+            fetch_jobs.fetch_himalayas(LAST_MONTH, 2, country="Taiwan")
+        self.assertEqual(get.call_count, 2)
+
+    def test_emea_and_apac_job_is_labelled_restricted_to_its_countries(self):
+        """A job "open to EMEA and APAC" lists each country by name."""
+        countries = ["Germany", "Hungary", "Poland", "United Kingdom", "Japan", "Singapore", "Taiwan"]
+        job = fetch_jobs.himalayas_to_job(himalayas_raw(locationRestrictions=countries))
+        self.assertEqual(job.location_scope, "restricted")
+        self.assertEqual(job.allowed_locations, countries)
+
+
 class MainTests(unittest.TestCase):
     def test_one_failing_source_still_saves_the_other(self):
         good_job = fetch_jobs.himalayas_to_job(
@@ -287,6 +334,68 @@ class MainTests(unittest.TestCase):
         ):
             self.assertEqual(fetch_jobs.main(["--out", folder]), 1)
             self.assertEqual(list(Path(folder).iterdir()), [])
+
+    def run_with_country(self, country_result):
+        """main() with --himalayas-country. country_result is a job list or an exception."""
+        now = int(datetime.now(timezone.utc).timestamp())
+        worldwide = fetch_jobs.himalayas_to_job(himalayas_raw(pubDate=now))
+        shared = ["Hungary", "Japan", "Taiwan", "Germany"]
+
+        def fake_himalayas(since, pages, country=None):
+            if country is None:
+                return [worldwide]
+            if isinstance(country_result, Exception):
+                raise country_result
+            return [fetch_jobs.himalayas_to_job(himalayas_raw(
+                pubDate=now, guid=f"https://himalayas.app/jobs/{n}", title=f"Docs Writer {n}",
+                locationRestrictions=shared)) for n in range(country_result)]
+
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(fetch_jobs, "fetch_himalayas", side_effect=fake_himalayas) as himalayas, \
+                mock.patch.object(fetch_jobs, "fetch_jobicy", return_value=[]), \
+                mock.patch.object(fetch_jobs, "fetch_remoteok", return_value=[]):
+            code = fetch_jobs.main(["--out", folder, "--include-restricted", "--himalayas-country", "Taiwan"])
+            saved = json.loads(next(Path(folder).glob("jobs-*.json")).read_text())
+        return code, saved, himalayas
+
+    def test_country_query_adds_restricted_jobs(self):
+        code, saved, himalayas = self.run_with_country(2)
+        self.assertEqual(code, 0)
+        self.assertEqual(saved["sources"]["himalayas"], 1)
+        self.assertEqual(saved["sources"]["himalayas:Taiwan"], 2)
+        self.assertEqual(saved["job_count"], 3)
+        restricted = [job for job in saved["jobs"] if job["location_scope"] == "restricted"]
+        self.assertEqual(len(restricted), 2)
+        self.assertTrue(all(job["source"] == "himalayas" for job in saved["jobs"]))  # Same credit.
+        self.assertEqual(himalayas.call_count, 2)  # One worldwide query, one country query.
+
+    def test_failing_country_query_keeps_the_worldwide_jobs(self):
+        code, saved, _ = self.run_with_country(OSError("down"))
+        self.assertEqual(code, 0)
+        self.assertEqual(saved["sources"]["himalayas:Taiwan"], "failed")
+        self.assertEqual(saved["job_count"], 1)
+
+    def test_no_country_query_by_default(self):
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(fetch_jobs, "fetch_himalayas", return_value=[]) as himalayas, \
+                mock.patch.object(fetch_jobs, "fetch_jobicy", return_value=[]), \
+                mock.patch.object(fetch_jobs, "fetch_remoteok", return_value=[]):
+            fetch_jobs.main(["--out", folder])
+        self.assertEqual(himalayas.call_count, 1)
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_himalayas_country_is_one_of_the_profile_countries(self):
+        """ADR 0008: the country query only finds every eligible job if its
+        country is in can_work_from."""
+        import re
+
+        import yaml
+
+        workflow = (ROOT / ".github" / "workflows" / "collect.yml").read_text()
+        country = re.search(r"fetch_jobs\.py .*--himalayas-country (\w+)", workflow).group(1)
+        profile = yaml.safe_load((ROOT / "profiles" / "gergely.yaml").read_text())
+        self.assertIn(country, profile["can_work_from"])
 
 
 def to_iso_for(moment):

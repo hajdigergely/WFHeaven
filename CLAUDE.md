@@ -61,6 +61,8 @@ Google developer documentation style, enforced by Vale.
 Read `docs/sources.md` before touching the collector. In short:
 
 - Only Himalayas, Jobicy, and Remote OK. No scraping (ADR 0002).
+- Himalayas: one worldwide query and one `country=Taiwan` query per daily run
+  (ADR 0008). The workflow's country must be in `can_work_from`.
 - Apply links: Himalayas `applicationLink`, Jobicy job page URL, Remote OK job
   page `url` (never its `apply_url`, never `nofollow`).
 - Always show the source credit next to a job. Remote OK: the name "Remote OK"

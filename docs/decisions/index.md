@@ -13,6 +13,7 @@ consequences.
 | [0005](0005-rank-before-location-labelling.md) | Rank with rules before labelling locations | Accepted |
 | [0006](0006-remember-picks-in-actions-cache.md) | Remember picked jobs as hashes in the Actions cache | Accepted |
 | [0007](0007-send-email-with-resend.md) | Send the daily email with Resend | Accepted |
+| [0008](0008-himalayas-country-query.md) | Read restricted Himalayas jobs with one country query | Proposed |
 
 ## Writing a new ADR
 

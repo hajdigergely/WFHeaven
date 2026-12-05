@@ -108,10 +108,16 @@ jobs:
       # with the runner when the job ends. --include-restricted keeps jobs
       # limited to some countries and jobs with an unclear location: the
       # ranker decides which ones are open to the profile (ADR 0003).
+      # --himalayas-country also reads Himalayas jobs restricted to countries
+      # that include Taiwan (ADR 0008). A job open in every can_work_from
+      # country must include Taiwan, so any of the three finds the same jobs.
+      # Taiwan is the smallest job market of the three, so it should need the
+      # fewest pages. It must be one of the profile's can_work_from
+      # countries; a test checks that.
       - name: Collect jobs
         id: collect
         if: env.TEST_EMAIL != 'true'
-        run: python collector/fetch_jobs.py --out "$RUNNER_TEMP/data" --include-restricted
+        run: python collector/fetch_jobs.py --out "$RUNNER_TEMP/data" --include-restricted --himalayas-country Taiwan
 
       # --quiet prints counts only. The ranker only reads the memory here.
       - name: Rank jobs
@@ -170,9 +176,12 @@ jobs:
           lines = ["## Daily collection", "", "| Source | Postings fetched |", "| --- | --- |"]
           problems = []
           for source, count in result["sources"].items():
-              name = result["credits"][source]["name"]
+              # "himalayas:Taiwan" is the extra Himalayas country query (ADR 0008).
+              # It may find no jobs on a quiet day, so only a failure is a problem.
+              base, _, country = source.partition(":")
+              name = result["credits"][base]["name"] + (f" (restricted, incl. {country})" if country else "")
               lines.append(f"| {name} | {count} |")
-              if count == "failed" or count == 0:
+              if count == "failed" or (count == 0 and not country):
                   problems.append(name)
           lines += ["", f"Jobs kept after filtering: {result['job_count']}"]
           scopes = {}

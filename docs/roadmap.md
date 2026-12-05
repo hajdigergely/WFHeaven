@@ -16,9 +16,9 @@ Target: before mid-January 2027.
 - [x] Remember picked jobs so the daily list never repeats one ([ADR 0006](decisions/0006-remember-picks-in-actions-cache.md))
 - [x] Location labelling for each job, with rules ([ADR 0003](decisions/0003-location-eligibility.md))
 - [x] A daily email with the top picks ([ADR 0007](decisions/0007-send-email-with-resend.md))
-- [ ] Collect Himalayas jobs that are restricted to regions or countries (not
+- [x] Collect Himalayas jobs that are restricted to regions or countries (not
       only worldwide), so EMEA+APAC jobs can reach the ranker; check the API
-      read limits first
+      read limits first ([ADR 0008](decisions/0008-himalayas-country-query.md))
 - [x] Docs: architecture overview updated to match what was built, first
       knowledge base articles, runbook for a broken job source
       ([A job source returns no jobs](kb/source-returns-no-jobs.md))
@@ -58,6 +58,10 @@ The same day, the scheduled run started over two hours late. See
 - [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
       and asks clarifying questions before the first picks
 - [ ] Choose locations, role types, minimum salary
+- [ ] Derive the Himalayas country queries from all users' `can_work_from`
+      (one query per distinct rarest country, shared job pool, rank per user),
+      and switch to a Himalayas API key
+      ([ADR 0008](decisions/0008-himalayas-country-query.md))
 - [ ] Docs: user guide, generated API reference, privacy page finished
 
 ## Milestone 3: more than one user (optional)
