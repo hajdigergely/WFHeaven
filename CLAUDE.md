@@ -135,5 +135,10 @@ Read `docs/sources.md` before touching the collector. In short:
    Every wrong location label becomes a test in `tests/test_location_label.py`.
    Milestone 1 is built: ranking (ADR 0005), memory (ADR 0006), email
    (ADR 0007), and location labels (ADR 0003).
-2. Before Milestone 2 sends to anyone else: verify a domain in Resend, add an
-   unsubscribe link, and use a keyed hash or private storage for the memory.
+2. Milestone 2 is an invite-only demo at `wfheaven.app`, planned in
+   `docs/architecture/demo-plan.md` (ADR 0011: Cloudflare Workers, D1 in the
+   EU, Turnstile; ADR 0012: personal data). Phases 1 to 3 are one pull
+   request each. Never store a CV; testers' data lives in D1, never in the
+   repository; sent-job memory uses keyed hashes. Never set or read a key
+   for the maintainer: they set secrets with `wrangler secret put` and
+   `gh secret set` themselves.

@@ -31,18 +31,27 @@ only thing remembered is a SHA-256 hash of each picked job's ID
 
 ## Planned design
 
-For more than one user, a profile service and a database are added:
+Milestone 2 starts with an invite-only demo for 5 to 10 testers, hosted on
+Cloudflare ([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)).
+A Worker at `wfheaven.app` takes an invite code and a CV, asks Claude for a
+draft profile, and stores confirmed testers in a D1 database in the EU. The
+daily GitHub Actions run collects once, ranks for each tester, and sends
+each one an email. The job data still never leaves the runner, and the CV is
+never stored ([ADR 0012](../decisions/0012-demo-privacy.md)).
 
 ```mermaid
 flowchart LR
-    U[User] -->|uploads CV, sets preferences| P[Profile service]
-    P --> DB[(Database)]
-    F[Public job feeds] -->|daily| C[Collector]
-    C -->|cleaned postings + location label| DB
-    DB --> M[Matcher]
-    M -->|top 10 per user| D[Email delivery]
-    D -->|daily email| U
+    T[Tester] -->|code, CV, sign-up| W[Worker at wfheaven.app]
+    W -->|CV, once| A[Claude API]
+    W <--> D[(D1, EU)]
+    F[Public job feeds] -->|daily| G[GitHub Actions: collect once, rank per tester]
+    D <-->|profiles, keyed hashes| G
+    G -->|one email per tester| R[Resend]
+    R --> T
 ```
+
+See the [Demo site plan](demo-plan.md) for the endpoints, the limits, the
+email domain, and the phases.
 
 ## Profiles
 
@@ -74,7 +83,7 @@ flowchart LR
 !!! note "Planned: Milestone 2"
     Everything below in this section is planned.
 
-The user uploads a CV as PDF or Word. The profile service sends it to the
+The user uploads a CV as PDF or Word. The demo's Worker sends it to the
 Claude API, as the prototype does, to turn it into a structured profile:
 
 - roles and seniority
@@ -174,9 +183,9 @@ Jobs a user has already received are never sent again.
     built from sample jobs. See [Daily email](../developer/daily-email.md) and
     [ADR 0007](../decisions/0007-send-email-with-resend.md).
 
-Planned: one email per user, with an unsubscribe link. Before it sends to
-other users, Resend needs a verified domain, and the email needs the
-unsubscribe link.
+Planned: one email per tester, from `picks@wfheaven.app`, with an
+"Unsubscribe and delete my data" link and one-click unsubscribe headers. See
+[Email from the WFHeaven domain](demo-plan.md#email-from-the-wfheaven-domain).
 
 ## Stack
 
@@ -191,7 +200,12 @@ unsubscribe link.
 
 ## Planned stack
 
+For the demo ([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)):
+
 | Part | Choice | Why |
 | --- | --- | --- |
-| Backend | Python with FastAPI | Simple, and FastAPI generates an API description for the reference docs |
-| Database and login | Supabase (PostgreSQL with pgvector) | One service for data, login, and similarity search |
+| Site and server-side endpoints | Cloudflare Workers with static assets, in TypeScript | Free at this scale, keys stay server-side, and the domain is already at Cloudflare |
+| Database | Cloudflare D1, EU jurisdiction | Free, encrypted at rest, reachable from GitHub Actions over HTTP |
+| Bot check | Cloudflare Turnstile | Free, with unlimited checks |
+| Email | Resend, from `picks@wfheaven.app` | Already used; needs the domain verified |
+| Daily job | GitHub Actions, Python | Unchanged; collects once and ranks per tester |

@@ -7,9 +7,13 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The privacy page is now a notice for the demo's testers: what's stored,
+  who processes it, the consent texts, and how to unsubscribe and delete
+  your data.
+- The architecture overview's planned design and stack now describe the
+  Cloudflare demo, instead of FastAPI and Supabase.
 - The README is now a short front page: a pitch, what runs today, a sample
   daily email built from fictional jobs, and an architecture diagram.
-
 - Tests run on Python 3.12 and 3.14, and fail if a network response is left
   open.
 - The daily run collects with `--include-restricted`, so the ranker sees jobs
@@ -23,6 +27,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- A plan for the invite-only demo at `wfheaven.app`: hosting on Cloudflare
+  (ADR 0011), personal data kept to a minimum (ADR 0012), limits on cost and
+  abuse, the steps to verify the email domain, the daily run per tester, and
+  three phases ([Demo site plan](architecture/demo-plan.md)).
 - A public page, [How WFHeaven was built](how-it-was-built.md), tells the
   project's 14 build steps and the decisions behind them, linked from the
   README and the home page.

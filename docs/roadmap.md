@@ -53,22 +53,35 @@ The same day, the scheduled run started over two hours late. See
 
 ## Milestone 2: CV upload and preferences
 
-- [ ] Verify a sending domain in Resend and add an unsubscribe link, before
-      emailing anyone else
+Milestone 2 starts with an invite-only demo for 5 to 10 testers at
+`wfheaven.app` ([Demo site plan](architecture/demo-plan.md)).
+
+- [x] Phase 0: plan the demo: hosting on Cloudflare
+      ([ADR 0011](decisions/0011-host-the-demo-on-cloudflare.md)), personal
+      data ([ADR 0012](decisions/0012-demo-privacy.md)), limits, email
+      domain, and the privacy notice
+- [ ] Phase 1: upload a CV with an invite code and get Claude's remarks,
+      questions, and draft profile
+- [ ] Phase 2: email sign-up with double opt-in, and daily picks ranked per
+      tester: collect once, rank per user
+- [ ] Phase 3: a follow-up chat that answers Claude's questions and updates
+      the profile
+- [ ] Verify `wfheaven.app` in Resend and add an unsubscribe link, before
+      emailing anyone else (Phase 2)
 - [ ] Review remoteok.com's general terms of service before accepting other
-      users ([Job sources](sources.md#remote-ok))
+      users ([Job sources](sources.md#remote-ok)) (Phase 2)
 - [x] Prototype: draft a profile from a CV with the Claude API, with remarks,
       clarifying questions, and a comparison with a hand-made profile. Runs
       locally only
       ([ADR 0010](decisions/0010-cv-to-profile-with-claude-api.md))
-- [ ] Upload a CV and turn it into an editable profile
+- [ ] Upload a CV and turn it into an editable profile (Phases 1 and 2)
 - [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
-      and asks clarifying questions before the first picks
-- [ ] Choose locations, role types, minimum salary
+      and asks clarifying questions before the first picks (Phase 3)
+- [ ] Choose locations, role types, minimum salary (Phase 2)
 - [ ] Derive the Himalayas country queries from all users' `can_work_from`
       (one query per distinct rarest country, shared job pool, rank per user),
       and switch to a Himalayas API key
-      ([ADR 0008](decisions/0008-himalayas-country-query.md))
+      ([ADR 0008](decisions/0008-himalayas-country-query.md)) (Phase 2)
 - [ ] Docs: user guide, generated API reference, privacy page finished
 
 ## Milestone 3: more than one user (optional)

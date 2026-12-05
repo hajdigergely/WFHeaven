@@ -16,6 +16,8 @@ consequences.
 | [0008](0008-himalayas-country-query.md) | Read restricted Himalayas jobs with one country query | Proposed |
 | [0009](0009-tag-ai-training-gigs.md) | Tag AI-training gigs and let the profile decide | Accepted |
 | [0010](0010-cv-to-profile-with-claude-api.md) | Draft profiles from CVs with the Claude API | Accepted |
+| [0011](0011-host-the-demo-on-cloudflare.md) | Host the invite-only demo on Cloudflare | Proposed |
+| [0012](0012-demo-privacy.md) | Keep the demo's personal data to a minimum | Proposed |
 
 ## Writing a new ADR
 
