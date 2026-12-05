@@ -1,6 +1,6 @@
 # 0011 Host the invite-only demo on Cloudflare
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context

@@ -7,6 +7,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- ADR 0011 (hosting the demo on Cloudflare) is accepted. The architecture
+  overview and the Demo site page describe Phases 1 to 3 as live, and the
+  roadmap adds editing a profile after sign-up.
 - The front pages describe what works today: the home page, the README,
   and How matching works now cover the invite-only demo, the chat, sign-up,
   and per-tester picks. How WFHeaven was built gains Step 15, the demo site.

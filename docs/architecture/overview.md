@@ -29,25 +29,38 @@ only thing remembered is a keyed hash of each job sent to a tester
 ([ADR 0012](../decisions/0012-demo-privacy.md),
 [ADR 0013](../decisions/0013-email-links-and-the-tester-run.md)).
 
-## Planned design
+## The demo site
 
-!!! success "Live: demo site, Phase 1"
-    The Worker and its two screens, built in `demo/`, are live at
-    `wfheaven.app` since 2026-12-05: invite links, CV upload with a bot check, and Claude's draft profile,
-    remarks, and questions. See [Demo site](../developer/demo-site.md).
+!!! success "Live: Phases 1 to 3"
+    The invite-only demo, built in `demo/`, is live at `wfheaven.app`. All
+    three phases were deployed on 2026-12-05. See
+    [Demo site](../developer/demo-site.md).
 
-Milestone 2 starts with an invite-only demo for 5 to 10 testers, hosted on
+Milestone 2 is an invite-only demo for 5 to 10 testers, hosted on
 Cloudflare ([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)).
-A Worker at `wfheaven.app` takes an invite code and a CV, asks Claude for a
-draft profile, and stores confirmed testers in a D1 database in the EU. The
-daily GitHub Actions run collects once, ranks for each tester, and sends
-each one an email. The job data still never leaves the runner, and the CV is
-never stored ([ADR 0012](../decisions/0012-demo-privacy.md)).
+A Worker at `wfheaven.app` serves the screens and the endpoints:
+
+1. **Upload and feedback.** The tester opens a personal invite link and
+   uploads a CV, behind a bot check. The Worker sends it to Claude once, and
+   shows the draft profile, remarks, and questions on a character sheet.
+2. **Sign-up and daily picks.** The tester chooses countries, AI-training
+   gigs, and a minimum salary, and confirms an email address. Confirmed
+   testers are stored in a D1 database in the EU. The daily GitHub Actions
+   run collects once, ranks for each tester, and sends each one an email
+   with an unsubscribe link
+   ([ADR 0013](../decisions/0013-email-links-and-the-tester-run.md)).
+3. **The follow-up chat.** Claude asks its questions one at a time, and each
+   answer updates the profile. The conversation stays in the browser, and
+   the CV is never sent again
+   ([ADR 0014](../decisions/0014-follow-up-chat.md)).
+
+The job data still never leaves the runner, and neither the CV nor the
+chat is stored ([ADR 0012](../decisions/0012-demo-privacy.md)).
 
 ```mermaid
 flowchart LR
-    T[Tester] -->|code, CV, sign-up| W[Worker at wfheaven.app]
-    W -->|CV, once| A[Claude API]
+    T[Tester] -->|code, CV, chat, sign-up| W[Worker at wfheaven.app]
+    W -->|CV once, then chat messages| A[Claude API]
     W <--> D[(D1, EU)]
     F[Public job feeds] -->|daily| G[GitHub Actions: collect once, rank per tester]
     D <-->|profiles, keyed hashes| G
@@ -85,20 +98,19 @@ email domain, and the phases.
         D -->|the person reviews and edits| P[profiles/*.yaml]
     ```
 
-!!! note "Planned: Milestone 2"
-    Everything below in this section is planned.
+!!! success "Built: profiles from the demo site"
+    A tester uploads a CV as PDF, Word, or text. The demo's Worker sends it
+    to the Claude API, as the prototype does, and gets a structured profile:
+    target roles, skills and tools, languages, words to avoid in job titles,
+    and years of experience. The tester corrects it in the chat, then adds
+    the countries they can work from, the AI-training choice, and a minimum
+    salary at sign-up. The profile is stored in D1 in the same format as the
+    profile file, and the daily run checks it with the same rules. See
+    [Demo site](../developer/demo-site.md).
 
-The user uploads a CV as PDF or Word. The demo's Worker sends it to the
-Claude API, as the prototype does, to turn it into a structured profile:
-
-- roles and seniority
-- skills and tools
-- languages and level
-- years of experience
-
-The user reviews and corrects the profile, then adds preferences: where they
-want to work from, role types, minimum salary, and how often to get email.
-The user's corrections always win over what the model extracted.
+!!! note "Planned"
+    Editing the profile after sign-up. Today a tester unsubscribes and
+    starts again with their CV.
 
 ## Job collection
 
@@ -201,14 +213,16 @@ Jobs a user has already received are never sent again.
 | Docs | MkDocs Material on GitHub Pages | Docs-as-code, free hosting |
 | CV to profile (local prototype) | Claude API, `claude-sonnet-5-5`, with Anthropic's Python SDK ([ADR 0010](../decisions/0010-cv-to-profile-with-claude-api.md)) | One call per CV; reads PDFs directly; structured output |
 
-## Planned stack
+## Demo stack
 
-For the demo ([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)):
+Built and live for the demo
+([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)):
 
 | Part | Choice | Why |
 | --- | --- | --- |
 | Site and server-side endpoints | Cloudflare Workers with static assets, in TypeScript | Free at this scale, keys stay server-side, and the domain is already at Cloudflare |
 | Database | Cloudflare D1, EU jurisdiction | Free, encrypted at rest, reachable from GitHub Actions over HTTP |
 | Bot check | Cloudflare Turnstile | Free, with unlimited checks |
-| Email | Resend, from `picks@wfheaven.app` | Already used; needs the domain verified |
+| Email | Resend, from `picks@wfheaven.app` | Already used; the domain is verified |
+| AI | Claude API: Sonnet 5.5 for the CV draft, Haiku 5.5 for the chat ([ADR 0014](../decisions/0014-follow-up-chat.md)) | A whole CV needs the stronger model; small profile edits don't |
 | Daily job | GitHub Actions, Python | Unchanged; collects once and ranks per tester |

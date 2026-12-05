@@ -2,16 +2,20 @@
 
 The invite-only demo at `wfheaven.app` is a Cloudflare Worker with static
 pages, in the `demo/` folder
-([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)). Phase 1 is
-live since 2026-12-05: a tester opens a personal invite link, uploads a CV, and gets Claude's
-draft profile, remarks, and questions. Phase 3 adds a chat on the same
-screen, where the tester answers Claude's questions and tunes the profile
-([ADR 0014](../decisions/0014-follow-up-chat.md)). Phase 2 adds the sign-up: the tester
-chooses countries, AI-training gigs, and a minimum salary, confirms an email
-address, and gets daily picks from the
-[daily run](daily-collection.md), with an unsubscribe link in every email
-([Demo site plan](../architecture/demo-plan.md#phases),
-[ADR 0013](../decisions/0013-email-links-and-the-tester-run.md)).
+([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)). Phases 1 to
+3 are live since 2026-12-05
+([Demo site plan](../architecture/demo-plan.md#phases)):
+
+1. **Upload and feedback.** A tester opens a personal invite link, uploads a
+    CV, and gets Claude's draft profile, remarks, and questions.
+2. **Sign-up and daily picks.** The tester chooses countries, AI-training
+    gigs, and a minimum salary, confirms an email address, and gets daily
+    picks from the [daily run](daily-collection.md), with an unsubscribe
+    link in every email
+    ([ADR 0013](../decisions/0013-email-links-and-the-tester-run.md)).
+3. **The follow-up chat.** On the feedback screen, the tester answers
+    Claude's questions and tunes the profile before signing up
+    ([ADR 0014](../decisions/0014-follow-up-chat.md)).
 
 ## What's in the folder
 
