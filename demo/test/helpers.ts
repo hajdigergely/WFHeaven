@@ -58,6 +58,13 @@ export function makeEnv(overrides: Partial<Env> = {}): Env & { DB: FakeD1 } {
     TURNSTILE_SITE_KEY: "site-key",
     TURNSTILE_SECRET_KEY: "turnstile-secret",
     ANTHROPIC_API_KEY: "test-key",
+    SIGNUP_EMAILS_PER_CODE: "3",
+    MAX_TESTERS: "20",
+    EMAIL_FROM: "WFHeaven <picks@wfheaven.app>",
+    MOCK_EMAIL: "false",
+    SITE_URL: "https://wfheaven.app",
+    RESEND_API_KEY: "resend-test-key",
+    UNSUBSCRIBE_KEY: "leave-test-key",
     ...overrides,
   } as Env & { DB: FakeD1 };
 }
@@ -114,6 +121,63 @@ export const turnstileFetch = (async (_url: string | URL | Request, init?: Reque
   const token = (init?.body as FormData).get("response");
   return Response.json({ success: token === "good" });
 }) as typeof fetch;
+
+export interface SentEmail {
+  headers: Record<string, string>;
+  body: { from: string; to: string[]; reply_to: string; subject: string; html: string; text: string };
+}
+
+/** Turnstile and Resend together. Resend records each email and answers `resendStatus`. */
+export function fakeServices(resendStatus = 200) {
+  const emails: SentEmail[] = [];
+  const fetchFn = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (String(url).startsWith("https://api.resend.com/")) {
+      emails.push({ headers: init?.headers as Record<string, string>, body: JSON.parse(String(init?.body)) });
+      return Response.json({ id: "email-1" }, { status: resendStatus });
+    }
+    return turnstileFetch(url, init);
+  }) as typeof fetch;
+  return { fetch: fetchFn, emails };
+}
+
+/** The confirmation token in an email's link, after the #. */
+export const linkToken = (email: SentEmail) => /\/confirm#([0-9a-f]{64})/.exec(email.body.text)![1];
+
+export interface Signup {
+  invite?: string;
+  email?: string;
+  consent?: string;
+  turnstile?: string;
+  countries?: unknown;
+  ai_training?: string;
+  min_salary?: unknown;
+  profile?: unknown;
+  ip?: string;
+}
+
+export function signupRequest(signup: Signup = {}): Request {
+  const { ip, ...fields } = signup;
+  const body = {
+    invite: "K7QM-2XRP-9TWD",
+    email: "alex@example.com",
+    consent: "yes",
+    turnstile: "good",
+    countries: ["Hungary", "Japan"],
+    ai_training: "separate",
+    min_salary: 40000,
+    profile: DRAFT.profile,
+    ...fields,
+  };
+  return post("/api/signup", body, ip);
+}
+
+export function post(path: string, body: unknown, ip = "203.0.113.7"): Request {
+  return new Request(`https://wfheaven.app${path}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+    headers: { "content-type": "application/json", "cf-connecting-ip": ip },
+  });
+}
 
 export function app(claude: FakeClaude, fetchFn: typeof fetch = turnstileFetch) {
   return createApp({ makeClient: () => claude.client, fetch: fetchFn });

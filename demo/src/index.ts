@@ -5,15 +5,19 @@
  * - POST /api/access  { invite }  whether to show the upload card. A POST,
  *   so the code stays out of the request URL that Cloudflare's logs record.
  * - POST /api/draft               CV in, draft profile, remarks, and questions out
+ * - POST /api/signup, /api/resend, /api/confirm, /api/leave, and POST /leave:
+ *   sign-up and unsubscribing (Phase 2, see signup.ts)
  *
  * The CV exists only in the memory of one /api/draft request. Logs show
- * counts and error codes only: never a CV, a profile, or an invite code.
+ * counts and error codes only: never a CV, a profile, an email address, a
+ * token, or an invite code.
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { accessMode, mayUpload, reserveUpload } from "./access.ts";
 import { type ClaudeClient, draftProfile, makeClient, mockDraftProfile } from "./claude.ts";
 import { cvContent } from "./cv.ts";
 import { type Env, intSetting, UserError } from "./env.ts";
+import { confirm, leave, resendConfirmation, signup } from "./signup.ts";
 import { verifyTurnstile } from "./turnstile.ts";
 
 export interface Deps {
@@ -29,6 +33,24 @@ export function createApp(deps: Deps) {
       const url = new URL(request.url);
       if (url.pathname === "/api/access" && request.method === "POST") return access(request, env);
       if (url.pathname === "/api/draft" && request.method === "POST") return draft(request, env, deps);
+      if (request.method === "POST") {
+        const ip = request.headers.get("cf-connecting-ip") ?? "";
+        switch (url.pathname) {
+          case "/api/signup":
+            return step("signup", env, true, async () => ({ ok: true, ...(await signup(request, env, deps, ip)) }));
+          case "/api/resend":
+            return step("resend", env, true, async () => (await resendConfirmation(request, env, deps, ip), { ok: true }));
+          case "/api/confirm":
+            return step("confirm", env, false, async () => (await confirm(request, env), { ok: true }));
+          case "/api/leave": {
+            const body = (await request.json().catch(() => ({}))) as { token?: unknown };
+            return step("leave", env, false, async () => (await leave(env, String(body.token ?? "")), { ok: true }));
+          }
+          case "/leave":
+            // The one-click unsubscribe that mail apps send (RFC 8058): the token is in the address.
+            return step("leave", env, false, async () => (await leave(env, url.searchParams.get("t") ?? ""), { ok: true }));
+        }
+      }
       if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
       return env.ASSETS.fetch(request);
     },
@@ -93,6 +115,33 @@ async function draft(request: Request, env: Env, deps: Deps): Promise<Response> 
   }
 }
 
+/**
+ * Run one sign-up step and log its outcome. Steps that send email need the
+ * demo to be open and Resend to be set up; confirming and leaving always work,
+ * so a tester can leave even when the demo is closed.
+ */
+async function step(
+  event: string,
+  env: Env,
+  sendsEmail: boolean,
+  run: () => Promise<Record<string, unknown>>,
+): Promise<Response> {
+  const started = Date.now();
+  try {
+    const canEmail = env.MOCK_EMAIL === "true" || Boolean(env.RESEND_API_KEY);
+    if (sendsEmail && (env.DEMO_OPEN !== "true" || !configured(env) || !canEmail)) {
+      throw new UserError("paused", 503);
+    }
+    const result = await run();
+    log({ event, ok: true, ms: Date.now() - started });
+    return json(result);
+  } catch (error) {
+    const userError = error instanceof UserError ? error : new UserError("failed", 500);
+    log({ event, ok: false, error: userError.code, ms: Date.now() - started });
+    return json({ error: userError.code }, userError.status);
+  }
+}
+
 function toUserError(error: unknown): UserError {
   if (error instanceof UserError) return error;
   // Spend limits pause the demo. The organization's tier cap has a stable code;
@@ -110,7 +159,7 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-/** Counts and codes only. Never pass a CV, a profile, an IP address, or an invite code. */
+/** Counts and codes only. Never pass a CV, a profile, an email address, a token, an IP address, or an invite code. */
 function log(fields: Record<string, string | number | boolean>): void {
   console.log(JSON.stringify(fields));
 }

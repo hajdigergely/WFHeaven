@@ -83,9 +83,11 @@ class HimalayasQueryTests(unittest.TestCase):
             fetch_jobs.main(["--out", folder, "--himalayas-country", "Taiwan", "--himalayas-hide-ai-training"])
         self.assertEqual(calls, [True, True])
 
-    def test_workflow_hides_only_for_hide_profiles(self):
+    def test_workflow_hides_only_when_every_tester_hides(self):
+        # daily_run.py writes "true" only if every tester's ai_training is hide
+        # (tests/test_daily_run.py); the workflow adds the flag only then.
         workflow = (ROOT / ".github" / "workflows" / "collect.yml").read_text()
-        self.assertRegex(workflow, r'if \[ "\$mode" = "hide" \]; then extra="--himalayas-hide-ai-training"')
+        self.assertRegex(workflow, r'hide_ai_training\.txt"\)" = "true" \]; then\s+args\+=\(--himalayas-hide-ai-training\)')
 
 
 class ProfileTests(unittest.TestCase):

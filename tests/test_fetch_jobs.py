@@ -15,6 +15,7 @@ import sys
 import urllib.error
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
@@ -385,17 +386,37 @@ class MainTests(unittest.TestCase):
 
 
 class WorkflowTests(unittest.TestCase):
-    def test_himalayas_country_is_one_of_the_profile_countries(self):
-        """ADR 0008: the country query only finds every eligible job if its
-        country is in can_work_from."""
-        import re
-
-        import yaml
-
+    def test_every_chosen_country_becomes_a_query(self):
+        """ADR 0008: daily_run.py picks at least one country of every tester
+        (tests/test_daily_run.py); the workflow passes each one to the collector."""
         workflow = (ROOT / ".github" / "workflows" / "collect.yml").read_text()
-        country = re.search(r"fetch_jobs\.py .*--himalayas-country (\w+)", workflow).group(1)
-        profile = yaml.safe_load((ROOT / "profiles" / "gergely.yaml").read_text())
-        self.assertIn(country, profile["can_work_from"])
+        self.assertIn('args+=(--himalayas-country "$country")', workflow)
+        self.assertIn('done < "$RUNNER_TEMP/testers/countries.txt"', workflow)
+
+    def test_several_countries_are_separate_queries_numbered_in_the_output(self):
+        countries = []
+
+        def fake(since, pages, country=None, hide_ai_training=False):
+            countries.append(country)
+            return []
+
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(out), \
+                mock.patch.object(fetch_jobs, "fetch_himalayas", side_effect=fake), \
+                mock.patch.object(fetch_jobs, "fetch_jobicy", return_value=[]), \
+                mock.patch.object(fetch_jobs, "fetch_remoteok", return_value=[]):
+            fetch_jobs.main(["--out", folder, "--himalayas-country", "Japan", "--himalayas-country", "Taiwan",
+                             "--himalayas-country", "Japan"])
+        self.assertEqual(countries, [None, "Japan", "Taiwan"])
+        self.assertIn("[himalayas country query 2] fetched 0 postings", out.getvalue())
+        # The public log never names a tester's country.
+        self.assertNotIn("Taiwan", out.getvalue())
+
+    def test_sends_the_himalayas_key_as_a_header_only_when_set(self):
+        with mock.patch.dict("os.environ", {"HIMALAYAS_API_KEY": "hk_secret"}):
+            self.assertEqual(fetch_jobs.himalayas_headers(), {"Authorization": "Bearer hk_secret"})
+        with mock.patch.dict("os.environ", {}, clear=True):
+            self.assertEqual(fetch_jobs.himalayas_headers(), {})
 
 
 def to_iso_for(moment):

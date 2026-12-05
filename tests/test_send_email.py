@@ -224,7 +224,7 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(printed.strip(), "Email sent (picks: 1, worth checking: 0, AI-training gigs: 0, near misses: 1).")
         request = opener.call_args[0][0]
         self.assertTrue(request.get_header("Idempotency-key").startswith("wfheaven-daily/"))
-        self.assertEqual(json.loads(request.data)["from"], "WFHeaven <onboarding@resend.dev>")
+        self.assertEqual(json.loads(request.data)["from"], "WFHeaven <picks@wfheaven.app>")
 
     def test_failure_returns_error_and_prints_no_secrets(self):
         error = http_error(403, {"name": "validation_error", "message": f"Only to {TO}"})
@@ -270,6 +270,69 @@ class SampleJobsTests(unittest.TestCase):
             self.assertIn("Fictional sample job", job["description"])
             self.assertTrue(job["apply_url"].startswith("https://example.com/"))
 
+
+
+class TesterEmailTests(unittest.TestCase):
+    """Phase 2 of the demo: the footer, the unsubscribe headers, and sources whose descriptions are never quoted."""
+
+    UNSUBSCRIBE = "https://wfheaven.app/leave#" + "a" * 32 + "." + "b" * 32
+
+    def test_footer_says_why_and_links_to_unsubscribe(self):
+        data = picks_data()
+        text = send_email.build_text(data, False, self.UNSUBSCRIBE)
+        html = send_email.build_html(data, False, self.UNSUBSCRIBE)
+        self.assertIn("You get this email because you signed up for WFHeaven's invite-only demo.", text)
+        self.assertIn(f"Unsubscribe and delete my data: {self.UNSUBSCRIBE}", text)
+        self.assertIn(f'<a href="{self.UNSUBSCRIBE}">Unsubscribe and delete my data</a>', html)
+        self.assertNotIn("Unsubscribe", send_email.build_text(data, False))
+
+    def test_sends_reply_to_and_extra_headers(self):
+        with mock.patch("urllib.request.urlopen", side_effect=ok_response) as urlopen:
+            send_email.send_email(KEY, "WFHeaven <picks@wfheaven.app>", TO, "s", "h", "t",
+                                  reply_to="privacy@wfheaven.app",
+                                  headers={"List-Unsubscribe": "<https://wfheaven.app/leave?t=x>",
+                                           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"})
+        body = json.loads(urlopen.call_args[0][0].data)
+        self.assertEqual(body["reply_to"], "privacy@wfheaven.app")
+        self.assertEqual(body["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
+
+    def test_remote_ok_jobs_never_show_description_text(self):
+        """docs/sources.md: a Remote OK job shows its title, company, salary,
+        location label, the "Remote OK" credit, and a link to its page, but no
+        text from its description."""
+        quote_location = "Candidates must be based in the EMEA region (Remote OK description)."
+        quote_hours = "You must overlap 9am to 5pm Pacific time (Remote OK description)."
+        quote_years = "asks 3-5 years of documentation experience"
+        remote_ok = pick(id="remoteok:9", source="remoteok", apply_url="https://remoteok.com/remote-jobs/9")
+        remote_ok["assessment"].update(location="open to EMEA", timezone_requirement=quote_hours,
+                                       location_evidence=quote_location, experience=f"{quote_years}; mentions junior")
+        unclear = pick(id="remoteok:10", source="remoteok", apply_url="https://remoteok.com/remote-jobs/10")
+        unclear["assessment"].update(location_evidence=quote_location, timezone_requirement=quote_hours)
+        data = {"date": "2026-12-05", "picks": [remote_ok], "worth_checking": [unclear],
+                "ai_training_gigs": [remote_ok], "near_misses": [],
+                "credits": {"remoteok": {"name": "Remote OK", "url": "https://remoteok.com"}}}
+        for body in (send_email.build_text(data, False), send_email.build_html(data, False)):
+            for quote in (quote_location, quote_hours, quote_years):
+                self.assertNotIn(quote, body)
+            self.assertIn("USD 45,000–60,000 a year", body)  # A factual field, not description text.
+            self.assertIn("Technical Writer", body)
+            self.assertIn("open to EMEA", body)
+            self.assertIn("Remote OK", body)
+            self.assertIn("https://remoteok.com/remote-jobs/9", body)
+            self.assertIn("certain working hours", body)
+            self.assertNotIn("nofollow", body)
+
+    def test_remote_ok_location_field_is_still_shown(self):
+        unclear = pick(id="remoteok:10", source="remoteok")
+        unclear["assessment"]["location_evidence"] = 'Remote OK location field: "Planet Earth"'
+        self.assertEqual(send_email.evidence_text(unclear["job"], unclear["assessment"]),
+                         'Remote OK location field: "Planet Earth"')
+
+    def test_other_sources_keep_their_quotes(self):
+        himalayas = pick()
+        himalayas["assessment"]["timezone_requirement"] = "Overlap with CET hours."
+        self.assertIn(("Watch out", "Overlap with CET hours."),
+                      send_email.location_lines(himalayas["assessment"], himalayas["job"]))
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,13 +11,14 @@ consequences.
 | [0003](0003-location-eligibility.md) | Label where a job can be done | Accepted |
 | [0004](0004-daily-collection-without-storage.md) | Collect daily without keeping the job file | Accepted |
 | [0005](0005-rank-before-location-labelling.md) | Rank with rules before labelling locations | Accepted |
-| [0006](0006-remember-picks-in-actions-cache.md) | Remember picked jobs as hashes in the Actions cache | Accepted |
+| [0006](0006-remember-picks-in-actions-cache.md) | Remember picked jobs as hashes in the Actions cache | Superseded by 0012 and 0013 |
 | [0007](0007-send-email-with-resend.md) | Send the daily email with Resend | Accepted |
 | [0008](0008-himalayas-country-query.md) | Read restricted Himalayas jobs with one country query | Proposed |
 | [0009](0009-tag-ai-training-gigs.md) | Tag AI-training gigs and let the profile decide | Accepted |
 | [0010](0010-cv-to-profile-with-claude-api.md) | Draft profiles from CVs with the Claude API | Accepted |
 | [0011](0011-host-the-demo-on-cloudflare.md) | Host the invite-only demo on Cloudflare | Proposed |
 | [0012](0012-demo-privacy.md) | Keep the demo's personal data to a minimum | Proposed |
+| [0013](0013-email-links-and-the-tester-run.md) | Secure the email links, and run the daily email per tester | Proposed |
 
 ## Writing a new ADR
 

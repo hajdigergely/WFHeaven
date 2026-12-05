@@ -9,12 +9,19 @@
  *   A per-email limit joins it when sign-up exists (Phase 2).
  *
  * In both modes, CVS_PER_DAY caps all uploads together.
+ *
+ * Sign-up (Phase 2) follows the same switch: with a code, only a code that
+ * has drafted a profile may sign up, and each code allows
+ * SIGNUP_EMAILS_PER_CODE confirmation emails. Without codes, each visitor
+ * allows that many a day, counted like the uploads.
  */
 import { type Env, intSetting } from "./env.ts";
 import { hashCode, hex } from "./invite-code.ts";
 
 export type AccessMode = "invite" | "public";
 export type Refusal = "invite" | "daily" | "ip" | "config";
+export type SignupRefusal = "invite" | "signups" | "config";
+export type EmailReservation = { ok: true; release: () => Promise<void> } | { ok: false; reason: SignupRefusal };
 export type Reservation = { ok: true; release: () => Promise<void> } | { ok: false; reason: Refusal };
 
 /** Anything but an explicit "false" keeps the invite check on. */
@@ -103,6 +110,67 @@ export async function reserveUpload(env: Env, invite: string, ip: string): Promi
     release: async () => {
       await undoDaily(env, day);
       await env.DB.prepare("UPDATE ip_usage SET cvs = cvs - 1 WHERE ip_hash = ?1 AND day = ?2 AND cvs > 0")
+        .bind(ipHash, day)
+        .run();
+    },
+  };
+}
+
+/**
+ * Count one confirmation email before it's sent. `inviteHash` is the hash of
+ * the tester's invite code, or "" in public mode. `release` gives it back if
+ * Resend fails.
+ */
+export async function reserveConfirmationEmail(env: Env, inviteHash: string, ip: string): Promise<EmailReservation> {
+  const limit = intSetting(env.SIGNUP_EMAILS_PER_CODE, 3);
+  if (accessMode(env) === "invite") {
+    // used_cvs > 0: the code has drafted a profile, so this sign-up follows one.
+    const row = inviteHash
+      ? await env.DB.prepare(
+          `UPDATE invite_codes SET signup_emails = signup_emails + 1
+           WHERE code_hash = ?1 AND used_cvs > 0 AND signup_emails < ?2 AND expires_at > ?3
+           RETURNING signup_emails`,
+        )
+          .bind(inviteHash, limit, now())
+          .first()
+      : null;
+    if (row !== null) {
+      return {
+        ok: true,
+        release: async () => {
+          await env.DB.prepare(
+            "UPDATE invite_codes SET signup_emails = signup_emails - 1 WHERE code_hash = ?1 AND signup_emails > 0",
+          )
+            .bind(inviteHash)
+            .run();
+        },
+      };
+    }
+    // Tell a used-up code apart from an unknown one only for a code that exists.
+    const known = inviteHash
+      ? await env.DB.prepare("SELECT 1 FROM invite_codes WHERE code_hash = ?1 AND used_cvs > 0 AND expires_at > ?2")
+          .bind(inviteHash, now())
+          .first()
+      : null;
+    return { ok: false, reason: known ? "signups" : "invite" };
+  }
+
+  if (!env.IP_HASH_KEY) return { ok: false, reason: "config" };
+  const day = today();
+  const ipHash = await hmac(env.IP_HASH_KEY, ip);
+  await env.DB.prepare("DELETE FROM ip_usage WHERE day < ?1").bind(day).run();
+  const row = await env.DB.prepare(
+    `INSERT INTO ip_usage (ip_hash, day, cvs, signups) VALUES (?1, ?2, 0, 1)
+     ON CONFLICT(ip_hash, day) DO UPDATE SET signups = signups + 1 WHERE signups < ?3
+     RETURNING signups`,
+  )
+    .bind(ipHash, day, limit)
+    .first();
+  if (row === null) return { ok: false, reason: "signups" };
+  return {
+    ok: true,
+    release: async () => {
+      await env.DB.prepare("UPDATE ip_usage SET signups = signups - 1 WHERE ip_hash = ?1 AND day = ?2 AND signups > 0")
         .bind(ipHash, day)
         .run();
     },

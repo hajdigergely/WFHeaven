@@ -12,9 +12,9 @@ See docs/developer/rank-jobs.md for how scoring works and how to edit the
 profile. The design choices are in ADR 0005.
 Needs PyYAML to read the profile: pip install -r requirements.txt
 
-The profile is data and ranking is a separate function, so one profile can
-later become many: load each profile with load_profile() and pass it to
-rank_jobs().
+The profile is data and ranking is a separate function. The daily run ranks
+once per tester: daily/daily_run.py builds each profile with
+profile_from_dict() and calls rank_result().
 
 With --seen, the ranker skips jobs it has picked before. It only reads the
 memory: seen_jobs.py adds today's picks, after the email is sent (ADR 0006,
@@ -404,18 +404,20 @@ def assess(job: dict, profile: Profile) -> Assessment:
 ALREADY_PICKED = "already picked"
 
 
-def rank_jobs(jobs: list[dict], profile: Profile, limit: int = DEFAULT_LIMIT, seen=None):
+def rank_jobs(jobs: list[dict], profile: Profile, limit: int = DEFAULT_LIMIT, seen=None, hash_job=job_hash):
     """Return (picks, assessments): the best `limit` jobs and every decision.
 
     Picks are (job, assessment) pairs, highest score first. Ties go to the job
     with a known salary, then to the newest. `seen` holds hashes of jobs
     picked before (see seen_jobs.py). Those jobs are skipped before any other
-    rule, so they can't be picks or near misses again.
+    rule, so they can't be picks or near misses again. `hash_job` turns a job
+    ID into the hash `seen` holds: the daily run passes a keyed hash for each
+    tester (ADR 0012).
     """
     seen = seen or {}
     assessments = [
         Assessment(job_id=job.get("id", ""), excluded=ALREADY_PICKED)
-        if job_hash(job.get("id", "")) in seen
+        if hash_job(job.get("id", "")) in seen
         else assess(job, profile)
         for job in jobs
     ]
@@ -551,6 +553,41 @@ def describe_ai_training_gig(job: dict, a: Assessment, credits: dict) -> str:
         lines.append(f"  Watch out: {a.timezone_requirement}")
     lines += [f"  Apply: {job.get('apply_url')}", f"  Source: {_credit(job, credits)}"]
     return "\n".join(lines)
+
+
+def rank_result(jobs: list[dict], credits: dict, profile: Profile, today: date, *, seen=None,
+                hash_job=job_hash, limit: int = DEFAULT_LIMIT, worth_checking_limit: int = DEFAULT_WORTH_CHECKING,
+                ai_training_limit: int = DEFAULT_AI_TRAINING_GIGS, near_miss_limit: int = DEFAULT_NEAR_MISSES) -> dict:
+    """Rank jobs for one profile, as the picks file that the mailer reads.
+
+    The same shape `--out` writes, without the file names.
+    """
+    seen = seen or {}
+    picks, assessments = rank_jobs(jobs, profile, limit, seen, hash_job)
+    mixed = profile.ai_training == "mixed"
+    misses = near_misses(jobs, assessments, near_miss_limit, include_ai_training=mixed)
+    checking = worth_checking(jobs, assessments, worth_checking_limit, include_ai_training=mixed)
+    gigs = ai_training_gigs(jobs, assessments, ai_training_limit)
+    reasons = Counter(a.excluded for a in assessments if a.excluded)
+    counts = {
+        "jobs": len(jobs),
+        "picks": len(picks),
+        "worth_checking": len(checking),
+        "ai_training_gigs": len(gigs),
+        "near_misses": len(misses),
+        "already_picked": reasons.get(ALREADY_PICKED, 0),
+        "remembered_before": len(seen),
+    }
+    return {
+        "credits": credits,
+        "date": today.isoformat(),
+        "counts": counts,
+        "excluded": dict(reasons),
+        "picks": [{"job": job, "assessment": asdict(a)} for job, a in picks],
+        "worth_checking": [{"job": job, "assessment": asdict(a)} for job, a in checking],
+        "ai_training_gigs": [{"job": job, "assessment": asdict(a)} for job, a in gigs],
+        "near_misses": [{"job": job, "assessment": asdict(a)} for job, a in misses],
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

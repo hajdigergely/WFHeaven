@@ -68,14 +68,19 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 - [x] Deploy Phase 1 to `wfheaven.app`: live since 2026-12-05
       ([Deploy](developer/demo-site.md#deploy))
 - [ ] Send the first invite links
-- [ ] Phase 2: email sign-up with double opt-in, and daily picks ranked per
-      tester: collect once, rank per user
+- [x] Phase 2: email sign-up with double opt-in, an unsubscribe link in
+      every email, and daily picks ranked per tester: collect once, rank per
+      tester ([ADR 0013](decisions/0013-email-links-and-the-tester-run.md))
+- [ ] Deploy Phase 2: apply the database migration, set the new secrets, and
+      add the maintainer as the first tester
+      ([Deploy Phase 2](developer/demo-site.md#deploy-phase-2))
 - [ ] Phase 3: a follow-up chat that answers Claude's questions and updates
       the profile
-- [ ] Verify `wfheaven.app` in Resend and add an unsubscribe link, before
+- [x] Verify `wfheaven.app` in Resend, and add an unsubscribe link, before
       emailing anyone else (Phase 2)
-- [ ] Review remoteok.com's general terms of service before accepting other
-      users ([Job sources](sources.md#remote-ok)) (Phase 2)
+- [x] Review remoteok.com's general terms of service before accepting other
+      users: reviewed 2026-12-05, Remote OK jobs never quote descriptions
+      ([Job sources](sources.md#remote-ok)) (Phase 2)
 - [x] Prototype: draft a profile from a CV with the Claude API, with remarks,
       clarifying questions, and a comparison with a hand-made profile. Runs
       locally only
@@ -83,11 +88,13 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 - [ ] Upload a CV and turn it into an editable profile (Phases 1 and 2)
 - [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
       and asks clarifying questions before the first picks (Phase 3)
-- [ ] Choose locations, role types, minimum salary (Phase 2)
-- [ ] Derive the Himalayas country queries from all users' `can_work_from`
-      (one query per distinct rarest country, shared job pool, rank per user),
-      and switch to a Himalayas API key
-      ([ADR 0008](decisions/0008-himalayas-country-query.md)) (Phase 2)
+- [x] Choose countries, AI-training gigs, and a minimum salary at sign-up
+      (Phase 2)
+- [x] Derive the Himalayas country queries from all testers' `can_work_from`
+      (at least one country per tester, up to 10, shared job pool, rank per
+      tester), and use a Himalayas API key
+      ([ADR 0008](decisions/0008-himalayas-country-query.md),
+      [ADR 0013](decisions/0013-email-links-and-the-tester-run.md)) (Phase 2)
 - [ ] Docs: user guide, generated API reference, privacy page finished
 
 ## Milestone 3: going public (optional)
@@ -96,11 +103,13 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       `IP_HASH_KEY` secret. The switch and the per-visitor limit that replaces
       the per-code limit are built in Phase 1
       ([Going public](developer/demo-site.md#going-public))
-- [ ] Add a per-email limit, once email sign-up exists in Phase 2
+- [ ] Add a per-email limit. Phase 2 limits confirmation emails per invite
+      code (`SIGNUP_EMAILS_PER_CODE`) and per visitor
 - [ ] Raise the limits that cap costs: `CVS_PER_DAY` and the Anthropic
       workspace's USD 5 monthly spend limit
 - [ ] Recheck every job source's terms for a public service: Himalayas,
-      Jobicy, and Remote OK ([Job sources](sources.md))
+      Jobicy, and Remote OK, whose general terms were last checked on
+      2026-12-05 ([Job sources](sources.md))
 - [ ] A public privacy notice that covers everyone, not only invited testers
       ([ADR 0012](decisions/0012-demo-privacy.md))
 

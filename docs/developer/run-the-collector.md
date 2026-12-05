@@ -4,8 +4,8 @@ The collector fetches new remote jobs from WFHeaven's
 [job sources](../sources.md), labels where each can be done from, and saves
 them to a JSON file. On its own it keeps only worldwide jobs. The daily run
 adds `--include-restricted`, so the [ranker](rank-jobs.md) can check the rest
-against the profile, and `--himalayas-country Taiwan`, so Himalayas jobs
-restricted to a list of countries are read too. The [daily email](daily-email.md) sends the picks.
+against each tester's profile, and one `--himalayas-country` per country
+query, so Himalayas jobs restricted to a list of countries are read too. The [daily email](daily-email.md) sends the picks.
 
 ## Before you start
 
@@ -49,7 +49,7 @@ the day, and running it again on the same day replaces that day's file.
 | `--jobicy-count` | `100` | How many of the newest Jobicy jobs to read |
 | `--include-restricted` | off | Also keep jobs limited to some countries |
 | `--himalayas-hide-ai-training` | off | Ask Himalayas to leave out AI-training gigs (`ai_training=hide`), for a profile set to `hide` ([ADR 0009](../decisions/0009-tag-ai-training-gigs.md)) |
-| `--himalayas-country` | none | Also read Himalayas jobs restricted to countries that include this one, such as `Taiwan` ([ADR 0008](../decisions/0008-himalayas-country-query.md)) |
+| `--himalayas-country` | none | Also read Himalayas jobs restricted to countries that include this one, such as `Taiwan`. Repeat it for more countries; each is one more query ([ADR 0008](../decisions/0008-himalayas-country-query.md)) |
 
 For example, to look back a week and keep every job:
 
@@ -62,8 +62,11 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
 1. **Fetches.** Reads the newest worldwide jobs from Himalayas, page by page,
    until the postings are older than `--days`. With `--himalayas-country`, it
    then reads, the same way, the jobs restricted to a list of countries that
-   includes that country. Those are counted as a separate source, such as
-   `himalayas:Taiwan`, but keep the Himalayas credit. Reads the newest Jobicy jobs in
+   includes that country, once per country. Each is counted as a separate
+   source, such as `himalayas:Taiwan`, but keeps the Himalayas credit. The
+   output numbers them, `himalayas country query 1`, and never prints the
+   country, because in the daily run it comes from testers' profiles. If
+   `HIMALAYAS_API_KEY` is set, it's sent as an `Authorization` header. Reads the newest Jobicy jobs in
    one request, and the whole Remote OK feed in one request. Remote OK's feed
    starts with a legal notice, which is skipped.
 2. **Normalizes.** Turns each posting into the same shape, whatever its source.

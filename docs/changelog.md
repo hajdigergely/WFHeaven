@@ -7,6 +7,24 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- Phase 2 of the demo: after the profile, testers choose their countries,
+  AI-training gigs, and a minimum salary, and sign up for the daily email
+  with double opt-in. The confirmation link opens a page with a button, and
+  every email has a one-click link that unsubscribes and deletes the
+  tester's data ([ADR 0013](decisions/0013-email-links-and-the-tester-run.md)).
+- The daily run reads testers from D1, collects once, ranks per tester, and
+  sends one email each from `picks@wfheaven.app`, with an unsubscribe footer
+  and headers. The memory of sent jobs moved from the Actions cache to D1,
+  as keyed hashes; ADR 0006 is superseded. `WFHEAVEN_TO_EMAIL` is retired:
+  the maintainer is a tester, added with `daily/add_tester.py`.
+- The collector takes `--himalayas-country` more than once, numbers the
+  country queries in its output instead of naming them, and sends
+  `HIMALAYAS_API_KEY` when it's set.
+- Remote OK's general terms were reviewed. Its jobs now show factual fields
+  only, with no text quoted from the description
+  ([Job sources](sources.md#remote-ok)).
+- The privacy notice quotes the sign-up box's approved wording, and says
+  how confirmation works.
 - The demo site's Phase 1 is live at `wfheaven.app` since 2026-12-05, with
   its database ID and Turnstile site key in `demo/wrangler.jsonc`. The deploy
   steps now cover creating the Anthropic key in the current Console and where

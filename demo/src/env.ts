@@ -10,9 +10,19 @@ export interface Env {
   MAX_UPLOAD_BYTES: string;
   MOCK_CLAUDE: string;
   TURNSTILE_SITE_KEY: string;
+  // Phase 2: sign-up and the confirmation email.
+  SIGNUP_EMAILS_PER_CODE: string;
+  MAX_TESTERS: string;
+  EMAIL_FROM: string;
+  MOCK_EMAIL: string;
+  SITE_URL: string;
   // Secrets, set with `wrangler secret put`, never in a file in git.
   TURNSTILE_SECRET_KEY?: string;
   ANTHROPIC_API_KEY?: string;
+  // A Resend key that can send only from wfheaven.app.
+  RESEND_API_KEY?: string;
+  // Signs the unsubscribe links. The daily GitHub Actions run has the same value.
+  UNSUBSCRIBE_KEY?: string;
   // Only needed when INVITE_REQUIRED is "false".
   IP_HASH_KEY?: string;
 }

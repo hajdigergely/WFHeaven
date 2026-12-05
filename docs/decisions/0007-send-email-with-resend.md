@@ -55,6 +55,15 @@ Send the daily email with Resend's HTTP API.
   an email built from fictional sample jobs. It reads no job source and
   doesn't change the memory.
 
+### Later: the WFHeaven domain
+
+In Phase 2 of the demo, the email moved to `picks@wfheaven.app`, a domain
+verified in Resend, with a `Reply-To` of `privacy@wfheaven.app`, and every
+email got an unsubscribe link and headers. The daily run now emails each
+tester from D1, and `WFHEAVEN_TO_EMAIL` is retired
+([ADR 0013](0013-email-links-and-the-tester-run.md)). The choice of Resend
+stands.
+
 ## Consequences
 
 - Resend sees the content of each email and the recipient's address. The

@@ -4,22 +4,28 @@ The invite-only demo at `wfheaven.app` is a Cloudflare Worker with static
 pages, in the `demo/` folder
 ([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)). Phase 1 is
 live since 2026-12-05: a tester opens a personal invite link, uploads a CV, and gets Claude's
-draft profile, remarks, and questions. Email sign-up comes in Phase 2
-([Demo site plan](../architecture/demo-plan.md#phases)).
+draft profile, remarks, and questions. Phase 2 adds the sign-up: the tester
+chooses countries, AI-training gigs, and a minimum salary, confirms an email
+address, and gets daily picks from the
+[daily run](daily-collection.md), with an unsubscribe link in every email
+([Demo site plan](../architecture/demo-plan.md#phases),
+[ADR 0013](../decisions/0013-email-links-and-the-tester-run.md)).
 
 ## What's in the folder
 
 | Path | What it does |
 | --- | --- |
-| `public/` | The two screens, in one page: landing and upload, then feedback with the character sheet. Plain HTML, CSS, and JavaScript, with self-hosted fonts and security headers in `_headers`. |
-| `src/index.ts` | The Worker: answers `/api/*`, and serves `public/` for everything else |
+| `public/` | The screens: `index.html` holds landing and upload, feedback with the character sheet, sign-up, and the inbox screen. `confirm.html` and `leave.html` are the pages the email links open. Plain HTML, CSS, and JavaScript, with self-hosted fonts and security headers in `_headers`. `countries.json` lists the countries the ranker knows, made from `collector/places.py`. |
+| `src/index.ts` | The Worker: answers `/api/*` and `/leave`, and serves `public/` for everything else |
+| `src/signup.ts` | Sign-up, sending the link again, confirming, and unsubscribing |
+| `src/email.ts`, `src/tokens.ts` | The confirmation email, sent with Resend; random tokens, hashes, and the signed unsubscribe link |
 | `src/access.ts` | Who may upload, and how many. The only place that reads `INVITE_REQUIRED`. |
 | `src/claude.ts` | The call to Claude, with the prompt in `profiler/prompt.json` |
 | `src/cv.ts`, `src/docx.ts` | Turn the upload into a content block: a PDF as a document, a `.docx` or `.txt` file as text |
 | `src/turnstile.ts` | Checks the bot-check token with Cloudflare |
-| `migrations/` | The D1 tables: invite codes and upload counters |
+| `migrations/` | The D1 tables: invite codes and upload counters (`0001`); testers and the jobs sent to them (`0002`) |
 | `scripts/create-invites.ts` | Creates invite codes and prints the links |
-| `test/` | Tests, with fakes for D1, Claude, and Turnstile |
+| `test/` | Tests, with fakes for D1, Claude, Turnstile, and Resend |
 
 The prompt, the JSON schema, the model, and the token limit are in
 `profiler/prompt.json`, which the
@@ -58,6 +64,53 @@ line per upload, with counts and an error code only:
 {"event":"draft","ok":true,"mode":"invite","ms":1661}
 ```
 
+## How sign-up works
+
+The sign-up screen sends `POST /api/signup` with the draft profile, the
+countries, the AI-training choice, the minimum salary, the email address,
+the consent box, the invite code, and a Turnstile token, as JSON. The Worker
+checks, in this order:
+
+1. The demo is open, and Resend's key (or `MOCK_EMAIL`) and every other
+    secret are set.
+2. The consent box is ticked, and the Turnstile token is valid.
+3. The profile: 1 to 10 countries from `countries.json`, an `ai_training`
+    value, and a salary from 0 to 10 million. The draft is cleaned the same
+    way as Claude's answer, and stored in the profile format that the ranker reads.
+4. The email address looks like one.
+5. If the address is already active, it answers as if it worked and sends
+    nothing, so nobody can find out who is a tester.
+6. At most `MAX_TESTERS` testers, pending and active together.
+7. The limit: `SIGNUP_EMAILS_PER_CODE` confirmation emails per invite code,
+    and only for a code that has drafted a profile. In public mode, the same
+    number per visitor a day.
+
+Then it stores the tester as `pending`, with the SHA-256 hash of a random
+confirmation token, and sends the confirmation email. If Resend fails, the
+email is given back to the limit. An unconfirmed sign-up is deleted after 7
+days.
+
+The email links work like this
+([ADR 0013](../decisions/0013-email-links-and-the-tester-run.md#links-in-emails)):
+
+| Request | What it does |
+| --- | --- |
+| `POST /api/resend` | "Send it again" on the inbox screen: a new link, counted against the same limit |
+| `GET /confirm#TOKEN` | A page with a **Confirm my email** button. Opening it changes nothing. |
+| `POST /api/confirm` | The button: makes the tester active, within 24 hours |
+| `GET /leave#ID.SIGNATURE` | A page that unsubscribes as it opens |
+| `POST /api/leave` | Deletes the tester and the jobs sent to them |
+| `POST /leave?t=ID.SIGNATURE` | The same, for the mail app's one-click unsubscribe button (RFC 8058) |
+
+Tokens are in the part after `#`, which browsers never send, so they stay
+out of Cloudflare's request logs. The unsubscribe link works even when the
+demo is closed. Every request writes one log line with counts and an error
+code only, never an email address, token, or profile:
+
+```json
+{"event":"signup","ok":true,"ms":30}
+```
+
 ## Settings
 
 In `wrangler.jsonc`, under `vars`:
@@ -72,6 +125,11 @@ In `wrangler.jsonc`, under `vars`:
 | `MAX_UPLOAD_BYTES` | `5242880` | 5 MB |
 | `MOCK_CLAUDE` | `false` | `true` returns a fictional draft instead of calling Claude |
 | `TURNSTILE_SITE_KEY` | empty | Turnstile's public site key. Empty keeps the demo closed. |
+| `SIGNUP_EMAILS_PER_CODE` | `3` | Confirmation emails per invite code, or per visitor a day in public mode |
+| `MAX_TESTERS` | `20` | Testers, pending and active together |
+| `EMAIL_FROM` | `WFHeaven <picks@wfheaven.app>` | The confirmation email's sender |
+| `SITE_URL` | `https://wfheaven.app` | The address in the email's links |
+| `MOCK_EMAIL` | `false` | `true` prints the confirmation link in the log instead of sending the email. For the local preview only. |
 
 Secrets, set with `npx wrangler secret put NAME`, never in a file in git:
 
@@ -80,6 +138,8 @@ Secrets, set with `npx wrangler secret put NAME`, never in a file in git:
 | `ANTHROPIC_API_KEY` | A key from the `wfheaven-demo` workspace, which has a USD 5 monthly spend limit |
 | `TURNSTILE_SECRET_KEY` | The Turnstile widget's secret key |
 | `IP_HASH_KEY` | Only when `INVITE_REQUIRED` is `false`: a random string for the per-visitor counter |
+| `RESEND_API_KEY` | A Resend key with sending access, limited to the `wfheaven.app` domain |
+| `UNSUBSCRIBE_KEY` | A random string that signs unsubscribe links. The GitHub secret of the same name must hold the same value. |
 
 If a secret is missing, the demo stays closed instead of running without it.
 
@@ -112,6 +172,13 @@ keys.
 
 The Turnstile box shows a "For testing only" label: that's the test key, and
 it always passes.
+
+To try sign-up, apply the migrations with `npm run db:local` again after
+pulling Phase 2. With `MOCK_EMAIL=true`, no email is sent: the terminal
+running `npm run dev` prints the confirmation link instead. To make an
+unsubscribe link for a local tester, use `leave_token` in
+`daily/daily_run.py` with `local-preview-only`, the key in
+`.dev.vars.example`.
 
 To try real Claude locally, set `MOCK_CLAUDE=false` in `.dev.vars`, and
 paste the demo workspace's key after `ANTHROPIC_API_KEY=` yourself. Git
@@ -188,6 +255,65 @@ an upload can fail with error 1102. If testers report that something went
 wrong, check the Worker's errors in the dashboard first. The fix is the Workers Paid
 plan, USD 5 a month, or less work in the Worker.
 
+## Deploy Phase 2
+
+Do these steps yourself, in this order:
+
+1. In Resend, verify `wfheaven.app` (done on 2026-12-05), and create two
+    keys with **Sending access** limited to that domain: one for the Worker
+    and one for GitHub.
+2. Make two random strings, for example with `openssl rand -hex 32`: one
+    for `UNSUBSCRIBE_KEY` and one for `WFHEAVEN_HASH_KEY`. Keep them in your
+    password manager.
+3. In Cloudflare, create an API token with the **D1 Edit** permission for
+    your account, for the daily run. Your account ID is on the Workers
+    overview page.
+4. Create a free Himalayas API key at
+    [himalayas.app](https://himalayas.app/signup/developer).
+5. Set the Worker's secrets:
+
+    ```bash
+    npx wrangler secret put RESEND_API_KEY
+    npx wrangler secret put UNSUBSCRIBE_KEY
+    ```
+
+6. Set the repository's secrets for the daily run. Each command asks for
+    the value:
+
+    ```bash
+    gh secret set RESEND_API_KEY
+    gh secret set UNSUBSCRIBE_KEY
+    gh secret set WFHEAVEN_HASH_KEY
+    gh secret set CLOUDFLARE_API_TOKEN
+    gh secret set CLOUDFLARE_ACCOUNT_ID
+    gh secret set HIMALAYAS_API_KEY
+    ```
+
+    `UNSUBSCRIBE_KEY` must be the same value as the Worker's.
+    `RESEND_API_KEY` replaces the old key, which could only send to your own
+    address.
+
+7. Apply the new tables: `npx wrangler d1 migrations apply DB --remote`.
+8. Deploy: `npx wrangler deploy`.
+9. Add yourself as the first tester, from the repository's root:
+
+    ```bash
+    python3 daily/add_tester.py --remote
+    ```
+
+    It asks for your email address, so it never appears in the shell
+    history, and stores `profiles/gergely.yaml` as an active tester with the
+    `maintainer` role. Run it again after you change the profile.
+
+10. On GitHub, run **Daily collection** in `test email` mode. Check that
+    the email arrives from `picks@wfheaven.app`, with an unsubscribe link at
+    the bottom. Don't click the link: it deletes your tester row at once.
+    Run step 9 again if you do.
+11. Delete the old `WFHEAVEN_TO_EMAIL` secret: `gh secret delete
+    WFHEAVEN_TO_EMAIL`.
+12. Try a sign-up with a second address of your own, confirm it, and
+    unsubscribe.
+
 ## Going public
 
 The demo can become a public site by changing one setting,
@@ -198,7 +324,8 @@ The demo can become a public site by changing one setting,
   code. The IP address is stored only as an HMAC with `IP_HASH_KEY`, and
   rows from earlier days are deleted.
 - The `CVS_PER_DAY` cap and the Anthropic spend limit stay.
-- A per-email limit joins when sign-up exists, in Phase 2.
+- Confirmation emails are limited per visitor instead of per code, with
+  the same `SIGNUP_EMAILS_PER_CODE` number.
 
 Before switching, follow Milestone 3 in the [roadmap](../roadmap.md): the
 privacy notice and every source's terms need a review for a public service.
@@ -221,5 +348,12 @@ They check, among others, that:
   address
 - the request to Claude uses the shared prompt file
 - the invite script stores only hashes, and its links work with the Worker
+- sign-up refuses a missing box, a bad profile, and a used-up limit before
+  any email is sent, and gives the limit back when Resend fails
+- a confirmation link works once and only within 24 hours, an unsubscribe
+  link with a wrong signature does nothing, and unsubscribing deletes the
+  tester and the jobs sent to them
+- an unsubscribe link made by the daily run's Python code works in the
+  Worker
 
 CI runs them on every pull request, in the `demo` job of `tests.yml`.

@@ -13,9 +13,9 @@ accepts other users. To take a source out, follow
 
 | Source | Feed | Location data | Terms checked |
 | --- | --- | --- | --- |
-| Himalayas | `https://himalayas.app/jobs/api/search` | `locationRestrictions` lists allowed countries; empty means worldwide. Read with a worldwide query and one `country` query ([ADR 0008](decisions/0008-himalayas-country-query.md)). | 2026-12-03, API docs 2026-12-05 |
+| Himalayas | `https://himalayas.app/jobs/api/search` | `locationRestrictions` lists allowed countries; empty means worldwide. Read with a worldwide query and up to 10 `country` queries ([ADR 0008](decisions/0008-himalayas-country-query.md), [ADR 0013](decisions/0013-email-links-and-the-tester-run.md#the-daily-run)). | 2026-12-03, API docs 2026-12-05 |
 | Jobicy | `https://jobicy.com/api/v2/remote-jobs` | `jobGeo`, free text; `Anywhere` means worldwide | 2026-12-03 |
-| Remote OK | `https://remoteok.com/api` | `location`, free text; only `Worldwide`, `Anywhere`, or `Remote` means worldwide | 2026-12-04 |
+| Remote OK | `https://remoteok.com/api` | `location`, free text; only `Worldwide`, `Anywhere`, or `Remote` means worldwide | 2026-12-04, general terms 2026-12-05 |
 
 ### Himalayas
 
@@ -37,20 +37,25 @@ WFHeaven's location rule needs ([ADR 0003](decisions/0003-location-eligibility.m
 
 **How WFHeaven uses it:**
 
-- Reads the search endpoint in one run a day, at 10:37 UTC, with two queries
+- Reads the search endpoint in one run a day, at 10:37 UTC
   ([ADR 0008](decisions/0008-himalayas-country-query.md)):
     - worldwide jobs (`worldwide=true`), up to 10 pages
-    - jobs restricted to countries that include Taiwan (`country=Taiwan`,
-      `exclude_worldwide=true`), up to 10 pages. A job open in every
-      `can_work_from` country must list Taiwan.
+    - for each country query, jobs restricted to countries that include it
+      (`country=<name>`, `exclude_worldwide=true`), up to 10 pages. The
+      daily run picks at least one country of every tester, up to 10
+      queries, so a job open in all of a tester's countries is found
+      ([ADR 0013](decisions/0013-email-links-and-the-tester-run.md#the-daily-run)).
+      For the maintainer alone, that's Hungary, Japan, and Taiwan. Himalayas
+      accepts one country per request.
 - Asks Himalayas to leave out AI-training gigs (`ai_training=hide`) only
-  when the profile's `ai_training` is `hide`. Himalayas' jobs have no field
+  when every tester's `ai_training` is `hide`. Himalayas' jobs have no field
   that marks these gigs, so WFHeaven tags them itself
   ([ADR 0009](decisions/0009-tag-ai-training-gigs.md)).
-- Waits 1 second between pages. That's at most 20 requests a day. Search
+- Waits 1 second between pages. That's at most 110 requests a day. Search
   results are cached by Himalayas for about an hour.
-- Works without an API key, on the allowance shared by every caller. If that
-  becomes a problem, a free key allows 60 requests a minute and 10,000 a day.
+- Sends a free API key, `HIMALAYAS_API_KEY`, in an `Authorization: Bearer`
+  header. It allows 60 requests a minute and 10,000 a day. Without the key,
+  the collector still works, on the allowance shared by every caller.
 - Never publishes jobs in a public feed or as search-engine structured data.
 
 ### Jobicy
@@ -97,8 +102,22 @@ cleaner location field.
 Checked against the four points in [Adding a source](#adding-a-source): the
 terms ask for attribution and a link back. The API's legal notice sets no
 rules on commercial use, storing data, or collecting email addresses.
-remoteok.com's general terms of service were not reviewed; check them before
-Milestone 2 accepts other users.
+
+**General terms, reviewed 2026-12-05:** the
+[terms of service](https://www.remoteok.com/legal), updated 2026-10-26:
+
+- confirm the link-back rule: a hyperlink to Remote OK on the page or screen
+  where its data is used
+- say Remote OK holds the copyright and the trademarks for its site
+- don't address storing job listings or sending them by email, and disclaim
+  that the listings are accurate
+- are governed by Delaware law, and can change at any time
+
+**Decision:** keep Remote OK for the invite-only demo. For a Remote OK job,
+WFHeaven shows only factual fields: the title, the company, the salary, and
+its own location label, with a `Remote OK` text credit and a followed link
+to the job's page. It never copies job descriptions or the logo. Check the terms again before
+Milestone 3.
 
 **How WFHeaven uses it:**
 
@@ -109,6 +128,11 @@ Milestone 2 accepts other users.
   `nofollow`.
 - Shows `Remote OK` as the source credit, as text with a link, never as a
   logo.
+- Shows no text from the job's description, such as the sentence behind a
+  location label, a timezone requirement, or the years of experience asked.
+  The salary is a factual field, so it's shown. The email says to check the job's page
+  instead. A location label quotes only Remote OK's own `location` field. The
+  demo site never shows jobs.
 - Skips the legal notice at the start of the feed.
 - Labels a job `worldwide` only when its location says nothing but
   `Worldwide`, `Anywhere`, or `Remote`. A location that names a known country,

@@ -128,9 +128,15 @@ stops at the first page whose jobs are all older than the collection window.
   the new ones. The test fails until it is.
 - For many users in Milestone 2, one query per country that appears in some
   profile would be needed, which grows with the number of countries, not
-  users.
+  users. Built in Phase 2 of the demo: every tester gets at least one
+  query, up to 10 a day
+  ([ADR 0013](0013-email-links-and-the-tester-run.md#the-daily-run)). The
+  maintainer's countries are all queried, so the Taiwan query stays. The
+  workflow test now checks that the run passes every chosen country, and
+  the summary numbers the queries instead of naming them.
 - If the shared allowance becomes a problem (`429` answers), a free API key
-  allows 10,000 requests a day.
+  allows 10,000 requests a day. Phase 2 uses one, `HIMALAYAS_API_KEY`, sent
+  as an `Authorization` header.
 
 ## Open questions
 

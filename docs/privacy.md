@@ -2,9 +2,9 @@
 
 This notice is for testers of the invite-only WFHeaven demo at
 `wfheaven.app`. It says what happens to your CV, your email address, and your
-profile, and how to delete them. The demo opens with
-[Phase 1](architecture/demo-plan.md#phases); until then, only the
-[single-user version](#the-single-user-version) runs.
+profile, and how to delete them. The demo is in
+[Phase 2](architecture/demo-plan.md#phases): you can upload a CV and sign
+up for the daily email.
 
 Last updated: December 5, 2026. The decision behind this notice is
 [ADR 0012](decisions/0012-demo-privacy.md).
@@ -79,33 +79,30 @@ cleared:
   draft my profile, and is deleted right after." WFHeaven deletes its copy
   at once; Anthropic's copy is deleted within 30 days, as
   [Your CV](#your-cv) says.
-- **At sign-up:** "Send me a daily email with job picks for this profile.
-  WFHeaven stores my email address and profile in the EU until I
-  unsubscribe. Every email has a link that unsubscribes me and deletes my
-  data."
+- **At sign-up:** "Send me up to 10 job picks each morning. I can
+  unsubscribe and delete all my data with one click in any email." The box
+  links to this notice.
 
-Then you get one email with a confirmation link. Nothing else is sent until
-you open it.
+Then you get one email with a confirmation link. It opens a page with a
+**Confirm my email** button. Nothing else is sent until you click it. If you
+don't, your sign-up is deleted after 7 days.
 
 ## Your choices
 
 - **Unsubscribe and delete your data** with the link in every email, or with
   your mail app's unsubscribe button. Your address, profile, and sent-job
-  hashes are deleted straight away.
+  hashes are deleted straight away. You can also reply to any email; replies
+  go to `privacy@wfheaven.app`.
 - **Get a copy or a correction** of your data: write to
   `privacy@wfheaven.app`. You get an answer within a month.
 - **Complain** to the data protection authority in your country.
 
-## The single-user version
+## The maintainer
 
-The daily run that works today serves the maintainer only:
-
-| Data | Where | How long |
-| --- | --- | --- |
-| Profile | `profiles/gergely.yaml`, in the public repository. Non-sensitive preferences only. | Until changed |
-| Email address | A GitHub repository secret, never printed in logs | Until changed |
-| The day's jobs | A file on the GitHub runner ([ADR 0004](decisions/0004-daily-collection-without-storage.md)) | Deleted when the run ends |
-| Picked jobs, as SHA-256 hashes of their IDs | GitHub Actions cache ([ADR 0006](decisions/0006-remember-picks-in-actions-cache.md)) | 60 days |
-
-The CV prototype runs on the maintainer's computer only
+The maintainer gets the daily email as a tester too, with the same storage
+as yours. Their profile is also public, in `profiles/gergely.yaml`, and was
+added without the sign-up form. The day's jobs are a file on the GitHub
+runner, deleted when the run ends
+([ADR 0004](decisions/0004-daily-collection-without-storage.md)). The CV
+prototype runs on the maintainer's computer only
 ([Draft a profile from a CV](developer/cv-to-profile.md)).

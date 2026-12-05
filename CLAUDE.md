@@ -62,12 +62,14 @@ Google developer documentation style, enforced by Vale.
 Read `docs/sources.md` before touching the collector. In short:
 
 - Only Himalayas, Jobicy, and Remote OK. No scraping (ADR 0002).
-- Himalayas: one worldwide query and one `country=Taiwan` query per daily run
-  (ADR 0008). The workflow's country must be in `can_work_from`.
+- Himalayas: one worldwide query and up to 10 `country=` queries per daily
+  run, chosen by `daily/daily_run.py` from testers' countries (ADR 0008,
+  ADR 0013). Logs number the queries, never name the countries.
 - Apply links: Himalayas `applicationLink`, Jobicy job page URL, Remote OK job
   page `url` (never its `apply_url`, never `nofollow`).
 - Always show the source credit next to a job. Remote OK: the name "Remote OK"
-  as text, never its logo.
+  as text, never its logo. Show only factual fields (title, company, salary,
+  location label), the credit, and the link: never text from its description.
 - Never republish jobs to public feeds, other boards, or structured data.
 - Himalayas and Remote OK: read at most once a day. Jobicy: at most once an
   hour, never at minute 00.
@@ -85,15 +87,25 @@ Read `docs/sources.md` before touching the collector. In short:
   region covers. Data: add places here, with a test. The ranker imports it.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
-- `.github/workflows/collect.yml`: daily at 10:37 UTC: collect, rank, email,
-  remember. It doesn't keep the job file (ADR 0004). It keeps only SHA-256
-  hashes of picked job IDs in the Actions cache (ADR 0006), saved only after
-  the email is sent (ADR 0007). The log and summary must show counts only:
-  never job details, `RESEND_API_KEY`, or `WFHEAVEN_TO_EMAIL`. Don't start a
-  `daily` run by hand to test it, because each run reads Himalayas. Use the
-  `test email` mode instead: it reads no job source.
+- `.github/workflows/collect.yml`: daily at 10:37 UTC: read testers from
+  D1, collect once, rank and email each tester, remember. It doesn't keep
+  the job file (ADR 0004). It keeps only keyed hashes of sent job IDs in D1
+  (ADR 0012), saved only after each email is sent. The log and summary must
+  show counts only: never job details, keys, email addresses, profiles, or
+  testers' countries. Don't start a `daily` run by hand to test it, because
+  each run reads Himalayas and emails every tester. Use the `test email`
+  mode instead: it reads no job source and emails only the maintainer.
+- `daily/daily_run.py`: the per-tester daily run (`prepare`, `send`), with
+  `daily/d1.py`, a standard-library client for D1's HTTP API.
+  `daily/add_tester.py` adds `profiles/gergely.yaml` to D1 as the
+  maintainer; it asks for the email address, never takes it as an argument.
+  Unsubscribe links are signed with `UNSUBSCRIBE_KEY` in the same way as
+  `demo/src/tokens.ts`; a shared test vector keeps them equal.
+- `tests/test_daily_run.py`: daily-run tests with a fake D1 on SQLite and
+  the real migrations, and a mocked Resend.
 - `mailer/send_email.py`: builds and sends the daily email with Resend's HTTP
   API. Standard library only. `--preview` writes the email to files instead.
+  The unsubscribe footer is added only by the daily run.
 - `samples/jobs-sample.json`: fictional jobs for test emails. Keep them
   clearly fake, with `example.com` links.
 - `ranker/rank_jobs.py`: rule-based ranker, no AI (ADR 0005). Reads a job file
@@ -103,11 +115,12 @@ Read `docs/sources.md` before touching the collector. In short:
 - `requirements.txt`: the code's packages (PyYAML only). Add a package only
   when the standard library can't do the job well, explain why in the pull
   request, and install it in every workflow that needs it.
-- `profiles/gergely.yaml`: the profile. The repository is public, so it holds
-  non-sensitive preferences only.
-- `ranker/seen_jobs.py`: memory of picked jobs. Stores hashes and dates only,
-  never job data, and drops hashes after 60 days. The ranker only reads it;
-  `seen_jobs.py --seen ... --picks ...` adds picks after the email is sent.
+- `profiles/gergely.yaml`: the maintainer's profile, loaded into D1 with
+  `daily/add_tester.py`. The repository is public, so it holds non-sensitive
+  preferences only.
+- `ranker/seen_jobs.py`: a file memory of picked jobs, for running the
+  ranker locally. Stores hashes and dates only, never job data, and drops
+  hashes after 60 days. The daily run uses D1 instead.
 - `tests/test_rank_jobs.py`: ranker tests, including experience parsing.
 - `tests/test_seen_jobs.py`: memory tests, including that no job data is
   stored and `--quiet` prints no job details.
@@ -130,8 +143,9 @@ Read `docs/sources.md` before touching the collector. In short:
   copy follow the maintainer's approved mockups in `private/design/`: never
   commit those, and change no wording without asking. `src/access.ts` is the
   only place that reads `INVITE_REQUIRED`. Never store or log a CV, invite
-  code, or IP address. Tests in `demo/test/` fake D1, Claude, and Turnstile;
-  never call them from tests. `demo/.dev.vars` holds local secrets and is
+  code, IP address, email address, or token. Tests in `demo/test/` fake D1,
+  Claude, Turnstile, and Resend; never call them from tests. Sign-up,
+  confirm, and unsubscribe are in `src/signup.ts`. `demo/.dev.vars` holds local secrets and is
   git-ignored. Docs: `docs/developer/demo-site.md`.
 - `tests/test_cv_to_profile.py`: profiler tests with a fake client and the
   fictional `samples/cv-sample.txt`. Never call the API from tests.
@@ -144,12 +158,13 @@ Read `docs/sources.md` before touching the collector. In short:
 
 1. Tune the profile and the location rules as real daily emails come in.
    Every wrong location label becomes a test in `tests/test_location_label.py`.
-   Milestone 1 is built: ranking (ADR 0005), memory (ADR 0006), email
-   (ADR 0007), and location labels (ADR 0003).
+   Milestone 1 is built: ranking (ADR 0005), memory (now in D1, ADR 0012),
+   email (ADR 0007), and location labels (ADR 0003).
 2. Milestone 2 is an invite-only demo at `wfheaven.app`, planned in
    `docs/architecture/demo-plan.md` (ADR 0011: Cloudflare Workers, D1 in the
-   EU, Turnstile; ADR 0012: personal data). Phases 1 to 3 are one pull
-   request each. Never store a CV; testers' data lives in D1, never in the
+   EU, Turnstile; ADR 0012: personal data; ADR 0013: email links and the
+   per-tester run). Phases 1 to 3 are one pull request each. Phases 1 and 2
+   are built; Phase 3 is the follow-up chat. Never store a CV; testers' data lives in D1, never in the
    repository; sent-job memory uses keyed hashes. Never set or read a key
    for the maintainer: they set secrets with `wrangler secret put` and
    `gh secret set` themselves.
