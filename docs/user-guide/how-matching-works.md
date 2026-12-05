@@ -55,12 +55,13 @@ Sometimes WFHeaven can't tell where a job can be done from. The posting may:
 - give no location
 - name a place WFHeaven doesn't know, such as a city
 - contradict itself, for example `work from anywhere` in one sentence and
-  `must live in the US` in another
+  `must live in the US` in another, or a title such as
+  `Project Manager - India` on a job the board lists as worldwide
 - use wording WFHeaven can't read safely: `we cannot hire in`, `anywhere
   except`, or `Europe preferred`
 
 WFHeaven never guesses that such a job is open to you. These jobs are never
-picks. If they match your profile otherwise, up to three appear
+picks or near misses. If they match your profile otherwise, up to three appear
 in a **Worth checking** section of the email, with the sentence that made
 the location unclear.
 

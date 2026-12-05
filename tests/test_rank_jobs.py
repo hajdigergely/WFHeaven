@@ -339,6 +339,23 @@ class NearMissTests(unittest.TestCase):
         _, assessments = rank(jobs, self.profile)
         self.assertEqual(rank_jobs.near_misses(jobs, assessments), [])
 
+    def test_jobs_with_an_unclear_location_are_never_near_misses(self):
+        # Real case: an unclear job without a target title was excluded as
+        # "no target title" before the location rule ran, and reached the list.
+        jobs = [make_job(id="unclear", title="Project Manager - India (Gift City)", location_scope="unclear",
+                         description="KCS and Confluence.")]
+        _, assessments = rank(jobs, self.profile)
+        self.assertEqual(assessments[0].excluded, rank_jobs.LOCATION_UNCLEAR)
+        self.assertEqual(rank_jobs.near_misses(jobs, assessments), [])
+        # Worth checking is for jobs that would be picks: this one has no target title.
+        self.assertEqual(rank_jobs.worth_checking(jobs, assessments), [])
+
+    def test_jobs_not_open_to_you_are_never_near_misses(self):
+        jobs = [make_job(title="Project Manager", location_scope="restricted", allowed_locations=["India"],
+                         description="KCS and Confluence.")]
+        _, assessments = rank(jobs, self.profile)
+        self.assertEqual(rank_jobs.near_misses(jobs, assessments), [])
+
     def test_near_misses_are_limited(self):
         jobs = [
             make_job(id=str(n), title="Support Specialist", description="KCS. " + "Confluence. " * (n % 2))

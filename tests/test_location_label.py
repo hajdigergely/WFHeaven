@@ -517,6 +517,50 @@ class CollectorLabelTests(unittest.TestCase):
         self.assertEqual(job.location_scope, "worldwide")
 
 
+
+class TitleTests(unittest.TestCase):
+    """A title can name where the job is, even when the source and the
+    description don't. Real case: "Project Manager - India (Gift City)" at
+    Alpaca reached a near-miss list for a Hungary, Japan, and Taiwan profile."""
+
+    ALPACA = "Project Manager - India (Gift City)"
+
+    def test_worldwide_source_with_a_place_in_the_title_is_unclear(self):
+        result = ll.label_location("worldwide", [], WORLDWIDE_SOURCE, "Join our team.", title=self.ALPACA)
+        self.assertEqual((result.scope, result.allowed), ("unclear", []))
+        self.assertEqual(result.evidence, f'The title names a place: "{self.ALPACA}"')
+
+    def test_region_in_the_title_is_unclear_too(self):
+        for title in ("EMEA Support Specialist", "Documentation Writer - LATAM"):
+            with self.subTest(title=title):
+                result = ll.label_location("worldwide", [], WORLDWIDE_SOURCE, "", title=title)
+                self.assertEqual(result.scope, "unclear")
+
+    def test_title_inside_the_allowed_places_keeps_the_label(self):
+        result = ll.label_location("restricted", ["India"], "Himalayas restricts to India", "", title=self.ALPACA)
+        self.assertEqual((result.scope, result.allowed), ("restricted", ["India"]))
+        result = ll.label_location("restricted", ["Asia"], "Himalayas restricts to Asia", "", title=self.ALPACA)
+        self.assertEqual(result.scope, "restricted")
+
+    def test_title_outside_the_allowed_places_is_unclear(self):
+        result = ll.label_location("restricted", ["Japan"], "Himalayas restricts to Japan", "", title=self.ALPACA)
+        self.assertEqual(result.scope, "unclear")
+
+    def test_language_and_customer_words_are_not_places(self):
+        for title in ("Japanese Support Specialist", "Spanish Translator", "Customer Success, US Customers",
+                      "Support Specialist (Remote, Worldwide)"):
+            with self.subTest(title=title):
+                result = ll.label_location("worldwide", [], WORLDWIDE_SOURCE, "", title=title)
+                self.assertEqual(result.scope, "worldwide")
+
+    def test_the_collector_passes_the_title(self):
+        job = fetch_jobs.himalayas_to_job(himalayas_raw(title=self.ALPACA))
+        self.assertEqual(job.location_scope, "unclear")
+        job = fetch_jobs.remoteok_to_job(remoteok_raw(position=self.ALPACA, location="Worldwide"))
+        self.assertEqual(job.location_scope, "unclear")
+        job = fetch_jobs.jobicy_to_job(jobicy_raw(jobTitle=self.ALPACA, jobGeo="Anywhere"))
+        self.assertEqual(job.location_scope, "unclear")
+
 class EligibilityTests(unittest.TestCase):
     profile = make_profile()  # can_work_from: Hungary, Japan, Taiwan
 

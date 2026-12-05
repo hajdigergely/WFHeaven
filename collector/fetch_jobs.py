@@ -134,7 +134,7 @@ def apply_label(job: Job, source_evidence: str, source_timezone: str | None = No
     and tag AI-training gigs (ADR 0009)."""
     job.is_ai_training = is_ai_training(job.company, job.title)
     label = label_location(job.location_scope, job.allowed_locations, source_evidence,
-                           job.description, source_timezone)
+                           job.description, source_timezone, job.title)
     job.location_scope = label.scope
     job.allowed_locations = label.allowed
     job.timezone_requirement = label.timezone

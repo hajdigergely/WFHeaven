@@ -172,7 +172,10 @@ the next day.
 
 A near miss is a job that passed every rule except the last one: it matched
 skills or languages, but its title contains no `target_titles` phrase. Jobs
-removed by any other rule are never near misses.
+removed by any other rule are never near misses. That includes jobs whose
+location is `unclear`: they aren't known to be open to you, so they're
+excluded as `location unclear`. They aren't in **Worth checking** either,
+which only lists jobs that match a target title.
 
 The ranker shows up to five, highest score first. Their score is the skills
 plus the languages they matched. If a near miss looks like a job you want, add
