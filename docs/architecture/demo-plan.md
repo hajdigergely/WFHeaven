@@ -16,8 +16,8 @@ A tester:
 4. Confirms the address from an email (double opt-in).
 5. Gets WFHeaven's daily picks, ranked for their profile.
 
-A later phase adds a follow-up chat that answers Claude's questions and
-updates the profile.
+Between steps 2 and 3, a follow-up chat answers Claude's questions and
+updates the profile (Phase 3).
 
 Decisions: [ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)
 (hosting on Cloudflare) and
@@ -37,12 +37,13 @@ flowchart LR
     R --> T
 ```
 
-The Worker serves a static page and five endpoints:
+The Worker serves static pages and these endpoints:
 
 | Endpoint | Phase | What it does |
 | --- | --- | --- |
 | `POST /api/access` | 1 | Says whether the invite code in the link is valid, so the page shows the upload card. The code is in the body, not the address, so logs don't record it. |
 | `POST /api/draft` | 1 | Checks Turnstile and the invite code, sends the CV to Claude, and returns the draft, remarks, and questions. Stores nothing but the code's upload count. |
+| `POST /api/chat` | 3 | One message of the follow-up chat: the draft profile, the questions, the conversation, and the message in; the updated profile, a reply, the next question, and suggested answers out. Stores only a message count ([ADR 0014](../decisions/0014-follow-up-chat.md)). |
 | `POST /api/signup` | 2 | Checks Turnstile and the code, saves the edited profile as a pending tester, and sends the confirmation email |
 | `POST /api/resend` | 2 | Sends the confirmation email again, counted against the same code |
 | `GET /confirm` and `POST /api/confirm` | 2 | The page the email links to, and its button, which turns a pending tester into an active one. Opening the page alone changes nothing, so mail scanners can't confirm. |
@@ -243,12 +244,16 @@ testers with the link to the privacy notice. Accept ADR 0012 and ADR 0013.
 ### Phase 3: follow-up chat
 
 **Built:** after the draft, the tester answers Claude's questions in a short
-chat, and a second call updates the profile. A new ADR decides whether the
-conversation is stored, how many messages a code allows, and which model
-answers.
+chat on the feedback screen, built from the approved mock-up, and a second
+call updates the profile, with a "Sheet updated" note and Undo.
+[ADR 0014](../decisions/0014-follow-up-chat.md) decides that the conversation
+stays in the browser, that each draft allows 20 messages, and that Haiku 5.5
+answers. Tests use a fake Claude.
 
-**By hand:** check the spend so far, and raise the limit only if the testers
-use it.
+**By hand:** apply migration `0003`, deploy, try the chat with a fictional
+CV, and measure the CPU time of a chat message with `wrangler tail`
+([Deploy Phase 3](../developer/demo-site.md#deploy-phase-3)). Check the spend
+so far, and raise the limit only if the testers use it. Accept ADR 0014.
 
 ## Before Phase 1
 

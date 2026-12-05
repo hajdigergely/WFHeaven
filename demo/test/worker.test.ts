@@ -85,7 +85,7 @@ describe("POST /api/draft", () => {
     const claude = fakeClaude();
     const response = await app(claude).fetch(draftRequest(), env);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ draft: DRAFT });
+    expect(await response.json()).toEqual({ draft: DRAFT, chat: expect.stringMatching(/^[0-9a-f]{64}$/) });
 
     expect(claude.calls).toHaveLength(1);
     const request = claude.calls[0] as Record<string, any>;

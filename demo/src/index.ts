@@ -4,7 +4,9 @@
  *
  * - POST /api/access  { invite }  whether to show the upload card. A POST,
  *   so the code stays out of the request URL that Cloudflare's logs record.
- * - POST /api/draft               CV in, draft profile, remarks, and questions out
+ * - POST /api/draft               CV in, draft profile, remarks, and questions out,
+ *   plus a chat token
+ * - POST /api/chat                one message of the follow-up chat (Phase 3, see chat.ts)
  * - POST /api/signup, /api/resend, /api/confirm, /api/leave, and POST /leave:
  *   sign-up and unsubscribing (Phase 2, see signup.ts)
  *
@@ -14,6 +16,7 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { accessMode, mayUpload, reserveUpload } from "./access.ts";
+import { askClaude, mockAnswer, readChatRequest, reserveMessage, startChat } from "./chat.ts";
 import { type ClaudeClient, draftProfile, makeClient, mockDraftProfile } from "./claude.ts";
 import { cvContent } from "./cv.ts";
 import { type Env, intSetting, UserError } from "./env.ts";
@@ -33,6 +36,7 @@ export function createApp(deps: Deps) {
       const url = new URL(request.url);
       if (url.pathname === "/api/access" && request.method === "POST") return access(request, env);
       if (url.pathname === "/api/draft" && request.method === "POST") return draft(request, env, deps);
+      if (url.pathname === "/api/chat" && request.method === "POST") return chat(request, env, deps);
       if (request.method === "POST") {
         const ip = request.headers.get("cf-connecting-ip") ?? "";
         switch (url.pathname) {
@@ -106,11 +110,45 @@ async function draft(request: Request, env: Env, deps: Deps): Promise<Response> 
       if (!(error instanceof UserError)) await reservation.release();
       throw error;
     }
+    const chatToken = await startChat(env);
     log({ event: "draft", ok: true, mode, ms: Date.now() - started });
-    return json({ draft: result });
+    return json({ draft: result, chat: chatToken });
   } catch (error) {
     const userError = toUserError(error);
     log({ event: "draft", ok: false, mode, error: userError.code, ms: Date.now() - started });
+    return json({ error: userError.code }, userError.status);
+  }
+}
+
+/**
+ * One message of the follow-up chat. Every refusal comes before Claude is
+ * called: the demo is closed, the request is too large or malformed, the
+ * chat has expired, or its messages are used up. The message, the
+ * conversation, and the profile are never stored or logged.
+ */
+async function chat(request: Request, env: Env, deps: Deps): Promise<Response> {
+  const started = Date.now();
+  try {
+    if (env.DEMO_OPEN !== "true" || !configured(env)) throw new UserError("paused", 503);
+    if (Number(request.headers.get("content-length") ?? 0) > 65_536) throw new UserError("chat_input", 413);
+    const body = await request.json().catch(() => {
+      throw new UserError("chat_input", 400);
+    });
+    const chatRequest = readChatRequest(body);
+    const reservation = await reserveMessage(env, chatRequest.chat);
+    let answer;
+    try {
+      answer = env.MOCK_CLAUDE === "true" ? await mockAnswer(chatRequest) : await askClaude(deps.makeClient(env.ANTHROPIC_API_KEY!), chatRequest);
+    } catch (error) {
+      // No answer was billed, so give the message back. A refusal or a bad answer keeps it counted.
+      if (!(error instanceof UserError)) await reservation.release();
+      throw error;
+    }
+    log({ event: "chat", ok: true, changes: answer.changes.length, ms: Date.now() - started });
+    return json(answer);
+  } catch (error) {
+    const userError = toUserError(error);
+    log({ event: "chat", ok: false, error: userError.code, ms: Date.now() - started });
     return json({ error: userError.code }, userError.status);
   }
 }

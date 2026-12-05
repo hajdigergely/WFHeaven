@@ -204,14 +204,17 @@
             <p>Answer in your own words, or tell me what to change. Every change shows up on your sheet.</p>
           </div>
           <div class="chat-log" role="log" aria-label="Conversation" id="chat-log"></div>
-          <div class="chat-input">
+          <form class="chat-input" id="chat-form" novalidate>
+            <div class="quick-replies" id="quick-replies"></div>
             <div class="chat-row">
               <label for="msg" class="visually-hidden">Your message</label>
-              <input id="msg" type="text" placeholder='Type an answer, or e.g. "add Notion to my skills"' disabled aria-describedby="chat-soon">
-              <button type="button" class="send" aria-label="Send" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></button>
+              <input id="msg" type="text" maxlength="500" autocomplete="off" placeholder='Type an answer, or e.g. "add Notion to my skills"' aria-describedby="chat-privacy chat-note">
+              <button type="submit" class="send" id="send" aria-label="Send"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg></button>
             </div>
-            <span class="small-note left" id="chat-soon"><span class="soon-pill">Coming soon</span> Up to 20 messages per profile in this demo.</span>
-          </div>
+            <p class="form-error chat-error" id="chat-error" role="alert" hidden></p>
+            <span class="small-note left" id="chat-privacy">Your messages go to Anthropic, like your CV. Don't share anything you wouldn't put in a CV.</span>
+            <span class="small-note left" id="chat-note">Up to 20 messages per profile in this demo.</span>
+          </form>
         </section>
       </div>
     </div>

@@ -74,8 +74,11 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 - [ ] Deploy Phase 2: apply the database migration, set the new secrets, and
       add the maintainer as the first tester
       ([Deploy Phase 2](developer/demo-site.md#deploy-phase-2))
-- [ ] Phase 3: a follow-up chat that answers Claude's questions and updates
-      the profile
+- [x] Phase 3: a follow-up chat that answers Claude's questions and updates
+      the profile, 20 messages per profile, answered by Haiku 5.5
+      ([ADR 0014](decisions/0014-follow-up-chat.md))
+- [ ] Deploy Phase 3 and measure a chat message's CPU time
+      ([Deploy Phase 3](developer/demo-site.md#deploy-phase-3))
 - [x] Verify `wfheaven.app` in Resend, and add an unsubscribe link, before
       emailing anyone else (Phase 2)
 - [x] Review remoteok.com's general terms of service before accepting other
@@ -86,7 +89,7 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       locally only
       ([ADR 0010](decisions/0010-cv-to-profile-with-claude-api.md))
 - [ ] Upload a CV and turn it into an editable profile (Phases 1 and 2)
-- [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
+- [x] Conversational onboarding: Claude drafts a profile from the uploaded CV
       and asks clarifying questions before the first picks (Phase 3)
 - [x] Choose countries, AI-training gigs, and a minimum salary at sign-up
       (Phase 2)

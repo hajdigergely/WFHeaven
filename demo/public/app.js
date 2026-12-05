@@ -1,4 +1,4 @@
-// WFHeaven demo: the upload and feedback screens (Phase 1).
+// WFHeaven demo: upload, feedback with the follow-up chat, sign-up, and the inbox screen.
 // Everything from the server is shown with textContent, never as HTML.
 "use strict";
 
@@ -27,6 +27,19 @@ const ERRORS = {
   full: "The demo is full right now. Ask Gergely for help.",
   email_failed: "The confirmation email couldn't be sent. Try again in a minute.",
   profile: "Your profile couldn't be saved. Start over with your CV.",
+  // The follow-up chat (step 2).
+  chat_limit: "You've used all 20 messages for this profile. Your sheet keeps every change so far.",
+  chat_expired: "This chat has ended. Start over with your CV to tune your profile again.",
+  chat_refusal: "Claude couldn't answer that. Your message is back in the box, so you can send it again.",
+};
+
+// The chat's own words, besides Claude's answers.
+const CHAT = {
+  skip: "Skip",
+  updated: "Sheet updated:",
+  undo: "Undo",
+  undone: "Undone.",
+  writing: "Writing an answer",
 };
 
 const RESENT = "Sent again. Check your inbox.";
@@ -41,6 +54,11 @@ let draft = null; // The profile on the character sheet, kept in memory only.
 let countries = []; // Every country the sign-up offers (countries.json).
 let chosen = []; // The tester's countries, in the order they added them.
 let resendToken = "";
+// The follow-up chat. The conversation lives only here, in the page's memory (ADR 0014).
+let chatToken = "";
+let history = []; // { role: "assistant" | "user" | "undo", text }
+let chatBusy = false;
+let lastUndo = null; // Undoes the latest change only.
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -128,7 +146,7 @@ async function submit(event) {
     const response = await fetch("/api/draft", { method: "POST", body });
     const result = await response.json().catch(() => ({ error: "failed" }));
     if (!response.ok || !result.draft) return showError(result.error || "failed");
-    showFeedback(result.draft);
+    showFeedback(result.draft, result.chat);
   } catch {
     showError("failed");
   } finally {
@@ -167,8 +185,15 @@ function levelText(draft) {
   return draft.level ? `${draft.level} · ${about}` : capitalize(about);
 }
 
-function showFeedback(result) {
+function showFeedback(result, token) {
   draft = result;
+  renderSheet();
+  startChat(token);
+  $("soon-edit").hidden = true;
+  showView("feedback", "feedback-title");
+}
+
+function renderSheet() {
   const p = draft.profile;
   $("sheet-title").textContent = draft.headline || "Your draft profile";
   $("sheet-level").textContent = levelText(draft);
@@ -182,7 +207,10 @@ function showFeedback(result) {
     const fill = el("span");
     fill.style.width = `${role.weight * 10}%`;
     bar.append(fill);
-    roles.append(el("span", "", capitalize(role.phrase)), bar);
+    const name = el("span", "", capitalize(role.phrase));
+    // A title with a low weight only counts when nothing better fits.
+    if (role.weight <= 2) name.append(" ", el("span", "fallback", "fallback"));
+    roles.append(name, bar);
   }
 
   $("sheet-skills").replaceChildren(...p.skills.map((s) => el("span", "chip", s.phrase)));
@@ -204,19 +232,140 @@ function showFeedback(result) {
     }),
   );
 
-  // Claude's questions are the assistant's first message.
-  const bubble = el("div", "bubble");
-  if (draft.questions.length === 1) {
-    bubble.append(el("p", "", draft.questions[0]));
-  } else {
-    const list = el("ol");
-    list.append(...draft.questions.map((q) => el("li", "", q)));
-    bubble.append(list);
-  }
-  $("chat-log").replaceChildren(bubble);
+}
 
-  $("soon-edit").hidden = true;
-  showView("feedback", "feedback-title");
+// ------------------------------------------------------------- the chat
+
+function startChat(token) {
+  chatToken = token || "";
+  history = [];
+  lastUndo = null;
+  $("chat-log").replaceChildren();
+  $("msg").value = "";
+  showChatError("");
+  // Claude's first question opens the conversation; the next ones come one at a time.
+  const first = draft.questions[0];
+  if (first) {
+    $("chat-log").append(bubble(first));
+    history.push({ role: "assistant", text: first });
+  }
+  showQuickReplies(first ? [] : null);
+}
+
+function bubble(text, className = "bubble") {
+  return el("div", className, text);
+}
+
+/** Claude's suggested answers, plus Skip while a question is open. null: no question open. */
+function showQuickReplies(replies) {
+  const box = $("quick-replies");
+  box.replaceChildren();
+  if (replies === null) return;
+  for (const text of [...replies, CHAT.skip]) {
+    const button = el("button", "quick-reply", text);
+    button.type = "button";
+    button.addEventListener("click", () => sendMessage(text));
+    box.append(button);
+  }
+}
+
+function showChatError(code) {
+  const box = $("chat-error");
+  box.textContent = code ? ERRORS[code] || ERRORS.failed : "";
+  box.hidden = !code;
+}
+
+function setChatBusy(busy) {
+  chatBusy = busy;
+  $("send").disabled = busy;
+  $("msg").setAttribute("aria-busy", String(busy));
+  for (const button of $("quick-replies").querySelectorAll("button")) button.disabled = busy;
+}
+
+async function sendMessage(text) {
+  const message = text.trim();
+  if (!message || chatBusy) return;
+  showChatError("");
+  const log = $("chat-log");
+  log.append(bubble(message, "bubble me"));
+  const typing = bubble("…", "bubble typing");
+  typing.setAttribute("aria-label", CHAT.writing);
+  log.append(typing);
+  setChatBusy(true);
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat: chatToken, draft, history, message }),
+    });
+    const result = await response.json().catch(() => ({ error: "failed" }));
+    typing.remove();
+    if (!response.ok || !result.draft) {
+      log.lastElementChild.remove(); // Take the message back, so it can be sent again.
+      if (result.error !== "chat_limit" && result.error !== "chat_expired") $("msg").value = message;
+      return showChatError(result.error || "failed");
+    }
+    $("msg").value = "";
+    showAnswer(message, result);
+  } catch {
+    typing.remove();
+    log.lastElementChild.remove();
+    $("msg").value = message;
+    showChatError("failed");
+  } finally {
+    setChatBusy(false);
+  }
+}
+
+function showAnswer(message, result) {
+  const before = draft;
+  draft = result.draft;
+  history.push({ role: "user", text: message });
+  if (result.reply) history.push({ role: "assistant", text: result.reply });
+
+  const turn = el("div", "turn");
+  if (result.reply) turn.append(bubble(result.reply));
+  if (result.changes.length) {
+    // Only the latest change can be undone: an answer that changes nothing keeps it.
+    if (lastUndo) lastUndo.remove();
+    const note = el("div", "updated");
+    note.append(checkIcon(), el("span"));
+    note.lastChild.append(el("strong", "", CHAT.updated), ` ${result.changes.join("; ")}`);
+    const undo = el("button", "", CHAT.undo);
+    undo.type = "button";
+    undo.addEventListener("click", () => {
+      draft = before;
+      renderSheet();
+      history.push({ role: "undo", text: "" });
+      undo.replaceWith(el("span", "", CHAT.undone));
+      lastUndo = null;
+    });
+    note.append(undo);
+    lastUndo = undo;
+    turn.append(note);
+    renderSheet();
+  }
+  $("chat-log").append(turn);
+
+  if (result.next_question) {
+    $("chat-log").append(bubble(result.next_question));
+    history.push({ role: "assistant", text: result.next_question });
+    showQuickReplies(result.quick_replies);
+  } else {
+    showQuickReplies(null);
+  }
+}
+
+function checkIcon() {
+  const ns = "http://www.w3.org/2000/svg";
+  const icon = document.createElementNS(ns, "svg");
+  for (const [name, value] of Object.entries({ "aria-hidden": "true", width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "#1E6B45", "stroke-width": "2.4" })) {
+    icon.setAttribute(name, value);
+  }
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M5 12l5 5L20 7");
+  icon.append(path);
+  return icon;
 }
 
 const VIEWS = ["start", "feedback", "signup", "inbox"];
@@ -386,6 +535,10 @@ document.addEventListener("DOMContentLoaded", () => {
     showView("feedback", "feedback-title");
   });
   $("send-again").addEventListener("click", sendAgain);
+  $("chat-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    sendMessage($("msg").value);
+  });
   for (const link of document.querySelectorAll('[data-action="start-over"]')) link.addEventListener("click", startOver);
   for (const button of document.querySelectorAll("[data-soon]")) {
     button.addEventListener("click", () => {

@@ -138,6 +138,8 @@ Read `docs/sources.md` before touching the collector. In short:
   profiles without AI.
 - `profiler/prompt.json`: the CV prompt, JSON schema, model, and token
   limit, shared by the prototype and the demo Worker. Change the prompt here.
+  `profiler/chat_prompt.json` is the follow-up chat's prompt (ADR 0014),
+  read only by the Worker.
 - `demo/`: the invite-only demo site (ADR 0011, ADR 0012), a Cloudflare
   Worker in TypeScript with static pages in `demo/public/`. The screens and
   copy follow the maintainer's approved mockups in `private/design/`: never
@@ -145,7 +147,9 @@ Read `docs/sources.md` before touching the collector. In short:
   only place that reads `INVITE_REQUIRED`. Never store or log a CV, invite
   code, IP address, email address, or token. Tests in `demo/test/` fake D1,
   Claude, Turnstile, and Resend; never call them from tests. Sign-up,
-  confirm, and unsubscribe are in `src/signup.ts`. `demo/.dev.vars` holds local secrets and is
+  confirm, and unsubscribe are in `src/signup.ts`; the follow-up chat is
+  in `src/chat.ts`. Never store or log a chat message: the conversation
+  lives only in the browser (ADR 0014), and the CV is never sent again. `demo/.dev.vars` holds local secrets and is
   git-ignored. Docs: `docs/developer/demo-site.md`.
 - `tests/test_cv_to_profile.py`: profiler tests with a fake client and the
   fictional `samples/cv-sample.txt`. Never call the API from tests.
@@ -164,7 +168,7 @@ Read `docs/sources.md` before touching the collector. In short:
    `docs/architecture/demo-plan.md` (ADR 0011: Cloudflare Workers, D1 in the
    EU, Turnstile; ADR 0012: personal data; ADR 0013: email links and the
    per-tester run). Phases 1 to 3 are one pull request each. Phases 1 and 2
-   are built; Phase 3 is the follow-up chat. Never store a CV; testers' data lives in D1, never in the
+   are built, and Phase 3, the follow-up chat (ADR 0014), is built. Never store a CV; testers' data lives in D1, never in the
    repository; sent-job memory uses keyed hashes. Never set or read a key
    for the maintainer: they set secrets with `wrangler secret put` and
    `gh secret set` themselves.
