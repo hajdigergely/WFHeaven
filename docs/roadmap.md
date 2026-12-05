@@ -77,7 +77,8 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 - [x] Phase 3: a follow-up chat that answers Claude's questions and updates
       the profile, 20 messages per profile, answered by Haiku 5.5
       ([ADR 0014](decisions/0014-follow-up-chat.md))
-- [ ] Deploy Phase 3 and measure a chat message's CPU time
+- [x] Deploy Phase 3 and measure a chat message's CPU time: live since
+      2026-12-05, 2 to 5 ms a message
       ([Deploy Phase 3](developer/demo-site.md#deploy-phase-3))
 - [x] Verify `wfheaven.app` in Resend, and add an unsubscribe link, before
       emailing anyone else (Phase 2)
