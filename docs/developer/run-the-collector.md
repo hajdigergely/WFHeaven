@@ -48,6 +48,7 @@ the day, and running it again on the same day replaces that day's file.
 | `--himalayas-pages` | `10` | Most Himalayas pages to read, at 20 jobs a page |
 | `--jobicy-count` | `100` | How many of the newest Jobicy jobs to read |
 | `--include-restricted` | off | Also keep jobs limited to some countries |
+| `--himalayas-hide-ai-training` | off | Ask Himalayas to leave out AI-training gigs (`ai_training=hide`), for a profile set to `hide` ([ADR 0009](../decisions/0009-tag-ai-training-gigs.md)) |
 | `--himalayas-country` | none | Also read Himalayas jobs restricted to countries that include this one, such as `Taiwan` ([ADR 0008](../decisions/0008-himalayas-country-query.md)) |
 
 For example, to look back a week and keep every job:
@@ -69,6 +70,9 @@ python3 collector/fetch_jobs.py --days 7 --include-restricted
    Descriptions become plain text and dates become UTC.
 3. **Labels the location.** Combines the source's location field with the
    description. See [How locations are labelled](#how-locations-are-labelled).
+   It also tags AI-training gigs (`is_ai_training`) by company and title
+   words, from `collector/ai_training.py`
+   ([ADR 0009](../decisions/0009-tag-ai-training-gigs.md)).
 4. **Filters.** Drops jobs that are older than `--days`, already expired, or not
    `worldwide` (unless you use `--include-restricted`).
 5. **Removes duplicates.** Treats two postings with the same company and title
@@ -220,6 +224,7 @@ To teach the labeller a new place, add it there and add a test.
       "allowed_locations": [],
       "timezone_requirement": null,
       "location_evidence": "Himalayas lists no location restrictions",
+      "is_ai_training": false,
       "salary_min": 40000,
       "salary_max": 55000,
       "salary_currency": "USD",

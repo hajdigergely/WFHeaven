@@ -341,7 +341,7 @@ class MainTests(unittest.TestCase):
         worldwide = fetch_jobs.himalayas_to_job(himalayas_raw(pubDate=now))
         shared = ["Hungary", "Japan", "Taiwan", "Germany"]
 
-        def fake_himalayas(since, pages, country=None):
+        def fake_himalayas(since, pages, country=None, hide_ai_training=False):
             if country is None:
                 return [worldwide]
             if isinstance(country_result, Exception):

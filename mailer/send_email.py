@@ -110,6 +110,15 @@ def subject_for(data: dict, test: bool) -> str:
     return f"[Test] {subject}" if test else subject
 
 
+AI_TAG = "AI-training gig"
+
+
+def _tagged(job: dict, assessment: dict) -> str:
+    """The job's title, with the AI-training tag if it is one (ADR 0009)."""
+    title = job.get("title") or ""
+    return f"{title} [{AI_TAG}]" if assessment.get("ai_training_gig") else title
+
+
 def build_text(data: dict, test: bool) -> str:
     credits = data.get("credits", {})
     lines = []
@@ -123,7 +132,7 @@ def build_text(data: dict, test: bool) -> str:
     for number, pick in enumerate(picks, start=1):
         job, credit = pick["job"], credit_for(pick["job"], credits)
         lines += [
-            f"{number}. {job.get('title')} at {job.get('company')}",
+            f"{number}. {_tagged(job, pick['assessment'])} at {job.get('company')}",
             f"   Salary: {salary_text(job)}",
             *[f"   {line}" for line in why_it_fits(pick["assessment"])],
             *[f"   {label}: {text}" for label, text in location_lines(pick["assessment"])],
@@ -137,11 +146,22 @@ def build_text(data: dict, test: bool) -> str:
                   "from. Read the posting before you apply.", ""]
         for item in checking:
             job, credit, a = item["job"], credit_for(item["job"], credits), item["assessment"]
-            lines += [f"- {job.get('title')} at {job.get('company')}",
+            lines += [f"- {_tagged(job, a)} at {job.get('company')}",
                       f"  Why unclear: {a.get('location_evidence') or 'no location given'}"]
             if a.get("timezone_requirement"):
                 lines.append(f"  Watch out: {a['timezone_requirement']}")
             lines += [f"  Apply: {safe_url(job.get('apply_url')) or 'link missing'}",
+                      f"  Source: {credit['name']} ({credit['url']})", ""]
+    gigs = data.get("ai_training_gigs", [])
+    if gigs:
+        lines += ["AI-training gigs (optional): these match your profile, but they pay you to train",
+                  "AI models, usually as gig contracts with irregular hours and income.", ""]
+        for item in gigs:
+            job, credit, a = item["job"], credit_for(item["job"], credits), item["assessment"]
+            lines += [f"- {_tagged(job, a)} at {job.get('company')}",
+                      f"  Salary: {salary_text(job)}",
+                      *[f"  {label}: {text}" for label, text in location_lines(a)],
+                      f"  Apply: {safe_url(job.get('apply_url')) or 'link missing'}",
                       f"  Source: {credit['name']} ({credit['url']})", ""]
     misses = data.get("near_misses", [])
     if misses:
@@ -151,7 +171,7 @@ def build_text(data: dict, test: bool) -> str:
             job, credit = miss["job"], credit_for(miss["job"], credits)
             matched = miss["assessment"].get("matched_skills", {}) | miss["assessment"].get("matched_languages", {})
             lines += [
-                f"- {job.get('title')} at {job.get('company')}",
+                f"- {_tagged(job, miss['assessment'])} at {job.get('company')}",
                 f"  Matched: {', '.join(matched)}",
                 f"  Apply: {safe_url(job.get('apply_url')) or 'link missing'}",
                 f"  Source: {credit['name']} ({credit['url']})",
@@ -192,7 +212,7 @@ def build_html(data: dict, test: bool) -> str:
         why = "".join(f"<li>{e(line)}</li>" for line in why_it_fits(pick["assessment"]))
         parts.append(
             '<div style="border-top: 1px solid #d0d7de; padding: 12px 0;">'
-            f"<h2 style=\"font-size: 17px; margin: 0;\">{e(job.get('title') or '')}</h2>"
+            f"<h2 style=\"font-size: 17px; margin: 0;\">{e(_tagged(job, pick['assessment']))}</h2>"
             f"<p style=\"margin: 4px 0;\">{e(job.get('company') or '')} · {e(salary_text(job))}</p>"
             f"<p style=\"margin: 4px 0;\"><strong>Why it fits</strong></p><ul style=\"margin: 0;\">{why}</ul>"
             + "".join(_location_html(label, text) for label, text in location_lines(pick["assessment"]))
@@ -210,9 +230,23 @@ def build_html(data: dict, test: bool) -> str:
             watch = (f"<br><strong>Watch out:</strong> {e(a['timezone_requirement'])}"
                      if a.get("timezone_requirement") else "")
             parts.append(
-                f"<li>{_link(job.get('apply_url'), job.get('title') or '')} at {e(job.get('company') or '')}"
+                f"<li>{_link(job.get('apply_url'), _tagged(job, a))} at {e(job.get('company') or '')}"
                 f" · Source: {_link(credit['url'], credit['name'])}"
                 f"<br>Why unclear: {e(a.get('location_evidence') or 'no location given')}{watch}</li>"
+            )
+        parts.append("</ul>")
+    gigs = data.get("ai_training_gigs", [])
+    if gigs:
+        parts.append('<h2 style="font-size: 17px; border-top: 1px solid #d0d7de; padding-top: 12px;">'
+                     "AI-training gigs (optional)</h2>"
+                     "<p>These match your profile, but they pay you to train AI models, usually as gig "
+                     "contracts with irregular hours and income.</p><ul>")
+        for item in gigs:
+            job, credit, a = item["job"], credit_for(item["job"], credits), item["assessment"]
+            details = "".join(f"<br><strong>{e(label)}:</strong> {e(text)}" for label, text in location_lines(a))
+            parts.append(
+                f"<li>{_link(job.get('apply_url'), _tagged(job, a))} at {e(job.get('company') or '')}"
+                f" · {e(salary_text(job))} · Source: {_link(credit['url'], credit['name'])}{details}</li>"
             )
         parts.append("</ul>")
     misses = data.get("near_misses", [])
@@ -224,7 +258,7 @@ def build_html(data: dict, test: bool) -> str:
             job, credit = miss["job"], credit_for(miss["job"], credits)
             matched = miss["assessment"].get("matched_skills", {}) | miss["assessment"].get("matched_languages", {})
             parts.append(
-                f"<li>{_link(job.get('apply_url'), job.get('title') or '')} at {e(job.get('company') or '')}"
+                f"<li>{_link(job.get('apply_url'), _tagged(job, miss['assessment']))} at {e(job.get('company') or '')}"
                 f" (matched: {e(', '.join(matched))}) · Source: {_link(credit['url'], credit['name'])}</li>"
             )
         parts.append("</ul>")
@@ -308,6 +342,7 @@ def main(argv: list[str] | None = None) -> int:
     subject = subject_for(data, args.test)
     text_body, html_body = build_text(data, args.test), build_html(data, args.test)
     summary = (f"picks: {len(data['picks'])}, worth checking: {len(data.get('worth_checking', []))}, "
+               f"AI-training gigs: {len(data.get('ai_training_gigs', []))}, "
                f"near misses: {len(data.get('near_misses', []))}")
 
     if args.preview:

@@ -68,7 +68,8 @@ class ProfileFileTests(unittest.TestCase):
     def test_real_profile_file_loads(self):
         profile = rank_jobs.load_profile(ROOT / "profiles" / "gergely.yaml")
         self.assertEqual(profile.target_titles["technical writer"], 10)
-        self.assertIn("micro1", profile.exclude_companies)
+        self.assertEqual(profile.ai_training, "separate")
+        self.assertNotIn("micro1", profile.exclude_companies)  # Tagged instead (ADR 0009).
         self.assertEqual(profile.experience_years + profile.experience_leeway, 4)
         self.assertEqual(profile.can_work_from, ["Hungary", "Japan", "Taiwan"])
         self.assertNotIn("staff", profile.exclude_seniority)  # See rank-jobs.md.

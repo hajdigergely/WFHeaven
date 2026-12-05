@@ -44,6 +44,8 @@ DEFAULT_PROFILE = Path("profiles/gergely.yaml")
 DEFAULT_LIMIT = 10
 DEFAULT_NEAR_MISSES = 5
 DEFAULT_WORTH_CHECKING = 3
+DEFAULT_AI_TRAINING_GIGS = 3
+AI_TRAINING_MODES = ("hide", "separate", "mixed")  # ADR 0009
 
 LEVEL_BOOST = 2  # Points for each boost_levels word found.
 NO_SALARY_PENALTY = 3  # Points taken off when a job shows no usable salary.
@@ -78,12 +80,14 @@ class Profile:
     experience_leeway: int = 0
     min_salary_usd_per_year: float = 0
     can_work_from: list[str] = field(default_factory=list)  # Canonical country names.
+    ai_training: str = "separate"  # What to do with AI-training gigs: AI_TRAINING_MODES.
 
 
 WEIGHT_FIELDS = {"target_titles", "skills", "languages"}
 LIST_FIELDS = {"exclude_titles", "exclude_seniority", "boost_levels", "exclude_companies"}
 NUMBER_FIELDS = {"experience_years", "experience_leeway", "min_salary_usd_per_year"}
 COUNTRY_FIELDS = {"can_work_from"}
+CHOICE_FIELDS = {"ai_training": AI_TRAINING_MODES}
 
 
 class ProfileError(ValueError):
@@ -100,7 +104,7 @@ def _check_text(name: str, phrases) -> None:
 
 def profile_from_dict(data: dict) -> Profile:
     """Check every field and build a Profile. Unknown fields are errors."""
-    known = WEIGHT_FIELDS | LIST_FIELDS | NUMBER_FIELDS | COUNTRY_FIELDS
+    known = WEIGHT_FIELDS | LIST_FIELDS | NUMBER_FIELDS | COUNTRY_FIELDS | set(CHOICE_FIELDS)
     unknown = set(data) - known
     if unknown:
         raise ProfileError(f"unknown field(s): {', '.join(sorted(unknown))}")
@@ -124,6 +128,10 @@ def profile_from_dict(data: dict) -> Profile:
         elif name in NUMBER_FIELDS:
             if not isinstance(value, (int, float)) or isinstance(value, bool):
                 raise ProfileError(f"{name}: must be a number")
+            values[name] = value
+        elif name in CHOICE_FIELDS:
+            if value not in CHOICE_FIELDS[name]:
+                raise ProfileError(f"{name}: must be one of {', '.join(CHOICE_FIELDS[name])}")
             values[name] = value
         else:
             if not isinstance(value, list):
@@ -285,10 +293,13 @@ class Assessment:
     location: str = ""  # Where the job can be done, in words.
     location_evidence: str = ""  # The text the location label is based on.
     timezone_requirement: str | None = None  # Shown as "Watch out" in the email.
+    ai_training_gig: bool = False  # Tagged "AI-training gig" wherever it's shown.
 
 
 LOCATION_NOT_OPEN = "location not open to you"
 LOCATION_UNCLEAR = "location unclear"
+AI_TRAINING_HIDDEN = "AI-training gig (hidden)"
+AI_TRAINING_SEPARATE = "AI-training gig"
 
 
 def location_check(job: dict, profile: Profile) -> tuple[str | None, str]:
@@ -331,6 +342,9 @@ def assess(job: dict, profile: Profile) -> Assessment:
     result.timezone_requirement = job.get("timezone_requirement")
     if location_problem == LOCATION_NOT_OPEN:
         return exclude(LOCATION_NOT_OPEN)
+    result.ai_training_gig = bool(job.get("is_ai_training"))
+    if result.ai_training_gig and profile.ai_training == "hide":
+        return exclude(AI_TRAINING_HIDDEN)
     if found(profile.exclude_companies, company):
         return exclude("excluded company")
 
@@ -381,6 +395,9 @@ def assess(job: dict, profile: Profile) -> Assessment:
     if location_problem == LOCATION_UNCLEAR:
         # Checked last, so the score is known: see worth_checking().
         return exclude(LOCATION_UNCLEAR)
+    if result.ai_training_gig and profile.ai_training == "separate":
+        # A job that would be a pick, kept for ai_training_gigs().
+        return exclude(AI_TRAINING_SEPARATE)
     return result
 
 
@@ -410,31 +427,49 @@ def rank_jobs(jobs: list[dict], profile: Profile, limit: int = DEFAULT_LIMIT, se
     return candidates[:limit], assessments
 
 
-def near_misses(jobs: list[dict], assessments: list[Assessment], limit: int = DEFAULT_NEAR_MISSES):
+def near_misses(jobs: list[dict], assessments: list[Assessment], limit: int = DEFAULT_NEAR_MISSES,
+                include_ai_training: bool = True):
     """Jobs that matched skills or languages but no target title.
 
     These passed every other rule, so their titles are candidates to add to
     target_titles. Their score is skills plus languages only. Returns
-    (job, assessment) pairs, highest score first.
+    (job, assessment) pairs, highest score first. With include_ai_training
+    False (profile set to `separate`), AI-training gigs are left out: they
+    only appear in their own list.
     """
     misses = [
         (job, a) for job, a in zip(jobs, assessments)
-        if a.excluded == "no target title" and a.score > 0
+        if a.excluded == "no target title" and a.score > 0 and (include_ai_training or not a.ai_training_gig)
     ]
     misses.sort(key=lambda pair: pair[1].score, reverse=True)
     return misses[:limit]
 
 
-def worth_checking(jobs: list[dict], assessments: list[Assessment], limit: int = DEFAULT_WORTH_CHECKING):
+def worth_checking(jobs: list[dict], assessments: list[Assessment], limit: int = DEFAULT_WORTH_CHECKING,
+                   include_ai_training: bool = True):
     """Jobs that would be picks, except that their location is unclear.
 
     They passed every other rule. The email shows them with the location
     evidence, so a person can decide. Returns (job, assessment) pairs,
-    highest score first.
+    highest score first. include_ai_training works as in near_misses().
     """
-    unclear = [(job, a) for job, a in zip(jobs, assessments) if a.excluded == LOCATION_UNCLEAR]
+    unclear = [
+        (job, a) for job, a in zip(jobs, assessments)
+        if a.excluded == LOCATION_UNCLEAR and (include_ai_training or not a.ai_training_gig)
+    ]
     unclear.sort(key=lambda pair: pair[1].score, reverse=True)
     return unclear[:limit]
+
+
+def ai_training_gigs(jobs: list[dict], assessments: list[Assessment], limit: int = DEFAULT_AI_TRAINING_GIGS):
+    """AI-training gigs that would be picks, for a profile set to `separate`.
+
+    They passed every rule and are ranked by the same score as picks.
+    Returns (job, assessment) pairs, highest score first.
+    """
+    gigs = [(job, a) for job, a in zip(jobs, assessments) if a.excluded == AI_TRAINING_SEPARATE]
+    gigs.sort(key=lambda pair: pair[1].score, reverse=True)
+    return gigs[:limit]
 
 
 # ---------------------------------------------------------------------------
@@ -458,11 +493,15 @@ def describe_near_miss(job: dict, a: Assessment, credits: dict) -> str:
     if a.matched_languages:
         parts.append(f"languages: {_weights(a.matched_languages)}")
     return "\n".join([
-        f"- {job.get('title')} at {job.get('company')} (score {a.score:g})",
+        f"- {job.get('title')} at {job.get('company')} (score {a.score:g}){_tag(a)}",
         f"  Matched {'; '.join(parts)}",
         f"  Apply: {job.get('apply_url')}",
         f"  Source: {_credit(job, credits)}",
     ])
+
+
+def _tag(a: Assessment) -> str:
+    return " [AI-training gig]" if a.ai_training_gig else ""
 
 
 def describe_pick(rank: int, job: dict, a: Assessment, credits: dict) -> str:
@@ -479,7 +518,7 @@ def describe_pick(rank: int, job: dict, a: Assessment, credits: dict) -> str:
         else f"not usable (-{NO_SALARY_PENALTY})"
     )
     lines = [
-        f"{rank}. {job.get('title')} at {job.get('company')} (score {a.score:g})",
+        f"{rank}. {job.get('title')} at {job.get('company')} (score {a.score:g}){_tag(a)}",
         f"   Matched {'; '.join(parts)}",
         f"   Experience: {a.experience}",
         f"   Salary: {salary}",
@@ -493,8 +532,20 @@ def describe_pick(rank: int, job: dict, a: Assessment, credits: dict) -> str:
 
 def describe_worth_checking(job: dict, a: Assessment, credits: dict) -> str:
     lines = [
-        f"- {job.get('title')} at {job.get('company')} (score {a.score:g})",
+        f"- {job.get('title')} at {job.get('company')} (score {a.score:g}){_tag(a)}",
         f"  Location unclear: {a.location_evidence}",
+    ]
+    if a.timezone_requirement:
+        lines.append(f"  Watch out: {a.timezone_requirement}")
+    lines += [f"  Apply: {job.get('apply_url')}", f"  Source: {_credit(job, credits)}"]
+    return "\n".join(lines)
+
+
+def describe_ai_training_gig(job: dict, a: Assessment, credits: dict) -> str:
+    lines = [
+        f"- {job.get('title')} at {job.get('company')} (score {a.score:g}){_tag(a)}",
+        f"  Matched titles: {_weights(a.matched_titles)}",
+        f"  Location: {a.location}",
     ]
     if a.timezone_requirement:
         lines.append(f"  Watch out: {a.timezone_requirement}")
@@ -508,6 +559,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--profile", type=Path, default=DEFAULT_PROFILE, help=f"profile file (default: {DEFAULT_PROFILE})")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help=f"how many picks to keep (default: {DEFAULT_LIMIT})")
     parser.add_argument("--worth-checking", type=int, default=DEFAULT_WORTH_CHECKING, help=f"how many jobs with an unclear location to show (default: {DEFAULT_WORTH_CHECKING})")
+    parser.add_argument("--ai-training-gigs", type=int, default=DEFAULT_AI_TRAINING_GIGS, help=f"with ai_training: separate, how many AI-training gigs to show (default: {DEFAULT_AI_TRAINING_GIGS})")
     parser.add_argument("--near-misses", type=int, default=DEFAULT_NEAR_MISSES, help=f"how many near misses to show (default: {DEFAULT_NEAR_MISSES})")
     parser.add_argument("--out", type=Path, help="also save the picks to this JSON file")
     parser.add_argument("--seen", type=Path, help="memory of earlier picks to skip (read only; see seen_jobs.py)")
@@ -525,13 +577,16 @@ def main(argv: list[str] | None = None) -> int:
 
     seen = load_seen(args.seen, args.today) if args.seen else {}
     picks, assessments = rank_jobs(jobs, profile, args.limit, seen)
-    misses = near_misses(jobs, assessments, args.near_misses)
-    checking = worth_checking(jobs, assessments, args.worth_checking)
+    mixed = profile.ai_training == "mixed"
+    misses = near_misses(jobs, assessments, args.near_misses, include_ai_training=mixed)
+    checking = worth_checking(jobs, assessments, args.worth_checking, include_ai_training=mixed)
+    gigs = ai_training_gigs(jobs, assessments, args.ai_training_gigs)
     reasons = Counter(a.excluded for a in assessments if a.excluded)
     counts = {
         "jobs": len(jobs),
         "picks": len(picks),
         "worth_checking": len(checking),
+        "ai_training_gigs": len(gigs),
         "near_misses": len(misses),
         "already_picked": reasons.get(ALREADY_PICKED, 0),
     }
@@ -544,7 +599,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.seen:
         print(f"Memory: {counts['remembered_before']} picked jobs remembered before today.")
     if args.quiet:
-        print(f"Picks: {len(picks)}. Worth checking: {len(checking)}. Near misses: {len(misses)}.")
+        print(f"Picks: {len(picks)}. Worth checking: {len(checking)}. "
+              f"AI-training gigs: {len(gigs)}. Near misses: {len(misses)}.")
     else:
         print(f"\nTop {len(picks)}:\n")
         for rank, (job, a) in enumerate(picks, start=1):
@@ -554,6 +610,11 @@ def main(argv: list[str] | None = None) -> int:
         print("Worth checking: these would be picks, but their location is unclear.\n")
         for job, a in checking:
             print(describe_worth_checking(job, a, credits) + "\n")
+
+    if gigs and not args.quiet:
+        print("AI-training gigs (optional): these would be picks, but they're AI-training gigs.\n")
+        for job, a in gigs:
+            print(describe_ai_training_gig(job, a, credits) + "\n")
 
     if misses and not args.quiet:
         print("Near misses: no target title, but matched skills or languages.")
@@ -574,6 +635,7 @@ def main(argv: list[str] | None = None) -> int:
                     "excluded": dict(reasons),
                     "picks": [{"job": job, "assessment": asdict(a)} for job, a in picks],
                     "worth_checking": [{"job": job, "assessment": asdict(a)} for job, a in checking],
+                    "ai_training_gigs": [{"job": job, "assessment": asdict(a)} for job, a in gigs],
                     "near_misses": [{"job": job, "assessment": asdict(a)} for job, a in misses],
                 },
                 indent=2,

@@ -64,6 +64,24 @@ picks. If they match your profile otherwise, up to three appear
 in a **Worth checking** section of the email, with the sentence that made
 the location unclear.
 
+## AI-training gigs
+
+Some jobs pay you to write, rate, or label material that trains AI models.
+For some people they're useful, flexible income. For others they're gig
+contracts with irregular hours and income. WFHeaven tags them, and you choose:
+
+- **Hide:** you never see them.
+- **Separate:** they're never among your picks. Up to three that match your
+  profile appear in their own section, **AI-training gigs (optional)**.
+- **Mixed:** they're ranked with every other job and tagged
+  **AI-training gig**.
+
+Today you set this in the profile file as `ai_training`. See
+[AI-training gigs](../developer/rank-jobs.md#ai-training-gigs).
+
+WFHeaven recognizes them by company and by clear title words. A gig from an
+unknown company with an ordinary title can slip through untagged.
+
 ## Why a job is on your list
 
 Every job in your email has a "Why it fits" list that names the parts of your

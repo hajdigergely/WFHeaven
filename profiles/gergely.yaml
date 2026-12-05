@@ -40,7 +40,12 @@ languages:                # bonus if the job asks for them
 exclude_titles: [engineer, developer, surgeon, physician, nurse, sales, recruiter, scientist]
 exclude_seniority: [senior, lead, principal, head of, director, vp]
 boost_levels: [junior, associate, entry-level, mid-level]   # +2 each
-exclude_companies: [micro1, alignerr]
+exclude_companies: []
+
+# AI-training gigs (ADR 0009): hide (never shown), separate (never picks; up
+# to 3 in their own email section), or mixed (ranked with everything, tagged).
+# The companies and title words that mark them are in collector/ai_training.py.
+ai_training: separate
 
 experience_years: 3
 experience_leeway: 1      # accept postings asking for up to 4 years

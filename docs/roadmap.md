@@ -41,7 +41,10 @@ What this means for the next steps:
   open to a region or country list, not only `worldwide` ones, or Jobicy adds
   nothing. Done: the daily run now keeps those jobs, and the ranker checks
   them against `can_work_from`.
-- Ranking needs a way to push down or filter out AI-training gigs.
+- Ranking needs a way to push down or filter out AI-training gigs. Done:
+  they're tagged, and the profile chooses to hide them, show them
+  separately, or mix them in
+  ([ADR 0009](decisions/0009-tag-ai-training-gigs.md)).
 - Because of these findings, ranking was built before location labelling
   ([ADR 0005](decisions/0005-rank-before-location-labelling.md)).
 
