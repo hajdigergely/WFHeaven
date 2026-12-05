@@ -1,7 +1,7 @@
 # Demo site plan
 
-!!! success "Built: Phase 1"
-    Upload and feedback are built, but not deployed yet. See
+!!! success "Live: Phase 1"
+    Upload and feedback are live at `wfheaven.app` since 2026-12-05. See
     [Demo site](../developer/demo-site.md). Phases 2 and 3 below are still a
     plan. Each phase is one pull request, and updates this page as it ships.
 
