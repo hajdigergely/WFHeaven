@@ -68,6 +68,10 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 - [x] Deploy Phase 1 to `wfheaven.app`: live since 2026-12-05
       ([Deploy](developer/demo-site.md#deploy))
 - [ ] Send the first invite links
+- [ ] Edit your profile after sign-up: the **Edit profile** button, and a
+      **My profile** page. Today a tester unsubscribes and starts again with
+      their CV, and the button says **Coming soon**. The screens are
+      designed as mock-ups first
 - [x] Phase 2: email sign-up with double opt-in, an unsubscribe link in
       every email, and daily picks ranked per tester: collect once, rank per
       tester ([ADR 0013](decisions/0013-email-links-and-the-tester-run.md))
