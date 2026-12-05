@@ -145,5 +145,9 @@ to an output file, and that the key is never printed.
   try to catch this.
 - **Rules can't judge every choice.** The first real run added `staff` to
   `exclude_seniority`, which would remove `Staff Writer` jobs. The prompt now
-  warns against it, but similar choices need your review.
+  says that `staff` signals seniority only in engineering titles, such as
+  `Staff Engineer`, but similar choices need your review.
+- **The comparison isn't a score to maximize.** A hand-made profile holds
+  career choices a CV can't show. Change the prompt only for mistakes that
+  would be wrong for anyone, not to match one person's profile.
 - **Old Word files** (`.doc`) aren't read. Save them as `.docx` or PDF.

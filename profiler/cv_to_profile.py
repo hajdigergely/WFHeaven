@@ -118,8 +118,10 @@ Weight 1 to 5, higher for rarer languages.
 person clearly doesn't do (for example "engineer" for a writer).
 - exclude_seniority: seniority words that remove a job, for levels above the \
 person's experience (for example "senior", "lead", "director"). Don't add \
-"staff": in writing and editorial work, "Staff Writer" is a regular role.
-- boost_levels: level words that suit the person, such as "junior" or \
+"staff": it signals seniority only in engineering titles such as "Staff \
+Engineer". In titles such as "Staff Writer" it's a regular role at any level.
+- boost_levels: level words that suit the person. For a person with a few \
+years of experience, suggest "entry-level", "junior", "associate", and \
 "mid-level".
 - exclude_companies: leave empty unless the CV gives a clear reason.
 - experience_years: total years of relevant professional experience, as a \

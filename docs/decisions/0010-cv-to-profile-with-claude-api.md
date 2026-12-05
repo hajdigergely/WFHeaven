@@ -138,8 +138,14 @@ What WFHeaven does with the CV:
   `support content`, and added `staff` to `exclude_seniority`. The
   hand-made profile leaves `staff` out on purpose, because of titles such
   as `Staff Writer` ([Rank jobs](../developer/rank-jobs.md#seniority-words)).
-  The prompt now says so. The rule checks can't catch choices like that
-  one; the person's review can.
+  The prompt now says that `staff` signals seniority only in engineering
+  titles, and suggests `entry-level` among the boost levels, which the draft
+  had left out. The rule checks can't catch choices like that one; the
+  person's review can.
+- The reference profile isn't a target to tune the prompt toward. It holds
+  career choices a CV can't show, such as wanting help center roles, or
+  languages kept for a bonus at a basic level. Only general mistakes, ones
+  that would be wrong for anyone, become prompt changes.
 - The CV leaves WFHeaven's computers once, for Anthropic. The privacy page
   names Anthropic as the AI provider.
 - `requirements-profiler.txt` adds the `anthropic` package for the prototype
