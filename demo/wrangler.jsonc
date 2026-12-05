@@ -1,0 +1,40 @@
+// The WFHeaven demo Worker (ADR 0011). See docs/developer/demo-site.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wfheaven-demo",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Buffer, for fast base64 encoding of PDFs.
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "wfheaven-demo",
+      // Replace with the ID that `wrangler d1 create wfheaven-demo --jurisdiction eu` prints.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "routes": [{ "pattern": "wfheaven.app", "custom_domain": true }],
+  "vars": {
+    // The one switch between the invite-only demo and a public site (ADR 0011).
+    "INVITE_REQUIRED": "true",
+    // "false" closes uploads without a deploy.
+    "DEMO_OPEN": "true",
+    "CVS_PER_CODE": "3",
+    "CVS_PER_DAY": "30",
+    // Only used when INVITE_REQUIRED is "false".
+    "CVS_PER_IP": "3",
+    "MAX_UPLOAD_BYTES": "5242880",
+    // "true" returns a fictional draft instead of calling Claude (local preview).
+    "MOCK_CLAUDE": "false",
+    // Turnstile's public site key. Empty means uploads are refused.
+    "TURNSTILE_SITE_KEY": ""
+  },
+  "observability": { "enabled": true }
+}
