@@ -1,6 +1,6 @@
 # 0009 Tag AI-training gigs and let the profile decide
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context
