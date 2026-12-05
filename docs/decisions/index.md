@@ -15,7 +15,7 @@ consequences.
 | [0007](0007-send-email-with-resend.md) | Send the daily email with Resend | Accepted |
 | [0008](0008-himalayas-country-query.md) | Read restricted Himalayas jobs with one country query | Proposed |
 | [0009](0009-tag-ai-training-gigs.md) | Tag AI-training gigs and let the profile decide | Accepted |
-| [0010](0010-cv-to-profile-with-claude-api.md) | Draft profiles from CVs with the Claude API | Proposed |
+| [0010](0010-cv-to-profile-with-claude-api.md) | Draft profiles from CVs with the Claude API | Accepted |
 
 ## Writing a new ADR
 

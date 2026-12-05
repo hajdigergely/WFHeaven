@@ -1,6 +1,6 @@
 # 0010 Draft profiles from CVs with the Claude API
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context
