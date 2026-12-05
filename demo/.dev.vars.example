@@ -1,0 +1,10 @@
+# Local preview settings. Copy to .dev.vars, which git ignores.
+# These are Cloudflare's Turnstile test keys: they always pass, and work only
+# for testing. Never use them in production.
+TURNSTILE_SITE_KEY=1x00000000000000000000AA
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+# A fictional draft, so the preview needs no API key and costs nothing.
+MOCK_CLAUDE=true
+# To try real Claude locally: set MOCK_CLAUDE=false and paste the demo
+# workspace's key after the = sign yourself. Never commit it.
+ANTHROPIC_API_KEY=

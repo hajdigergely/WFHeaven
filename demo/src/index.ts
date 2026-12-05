@@ -1,0 +1,118 @@
+/**
+ * The WFHeaven demo Worker (ADR 0011). Static pages come from public/; this
+ * answers /api/*:
+ *
+ * - POST /api/access  { invite }  whether to show the upload card. A POST,
+ *   so the code stays out of the request URL that Cloudflare's logs record.
+ * - POST /api/draft               CV in, draft profile, remarks, and questions out
+ *
+ * The CV exists only in the memory of one /api/draft request. Logs show
+ * counts and error codes only: never a CV, a profile, or an invite code.
+ */
+import Anthropic from "@anthropic-ai/sdk";
+import { accessMode, mayUpload, reserveUpload } from "./access.ts";
+import { type ClaudeClient, draftProfile, makeClient, mockDraftProfile } from "./claude.ts";
+import { cvContent } from "./cv.ts";
+import { type Env, intSetting, UserError } from "./env.ts";
+import { verifyTurnstile } from "./turnstile.ts";
+
+export interface Deps {
+  makeClient: (apiKey: string) => ClaudeClient;
+  fetch: typeof fetch;
+}
+
+const REFUSAL_STATUS: Record<string, number> = { invite: 403, daily: 429, ip: 429, config: 503 };
+
+export function createApp(deps: Deps) {
+  return {
+    async fetch(request: Request, env: Env): Promise<Response> {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/access" && request.method === "POST") return access(request, env);
+      if (url.pathname === "/api/draft" && request.method === "POST") return draft(request, env, deps);
+      if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
+      return env.ASSETS.fetch(request);
+    },
+  };
+}
+
+async function access(request: Request, env: Env): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { invite?: unknown };
+  const invite = typeof body.invite === "string" ? body.invite.slice(0, 64) : "";
+  const open = env.DEMO_OPEN === "true" && configured(env);
+  const allowed = open && (await mayUpload(env, invite));
+  return json({ open, allowed, siteKey: allowed ? env.TURNSTILE_SITE_KEY : "" });
+}
+
+function configured(env: Env): boolean {
+  const claude = env.MOCK_CLAUDE === "true" || Boolean(env.ANTHROPIC_API_KEY);
+  return Boolean(env.TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY && claude);
+}
+
+async function draft(request: Request, env: Env, deps: Deps): Promise<Response> {
+  const started = Date.now();
+  const mode = accessMode(env);
+  try {
+    if (env.DEMO_OPEN !== "true" || !configured(env)) throw new UserError("paused", 503);
+    const maxBytes = intSetting(env.MAX_UPLOAD_BYTES, 5 * 1024 * 1024);
+    // Refuse a large body before reading it. 64 KB leaves room for the form fields.
+    if (Number(request.headers.get("content-length") ?? 0) > maxBytes + 65_536) throw new UserError("too_large", 413);
+
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      throw new UserError("unreadable", 400);
+    }
+    const ip = request.headers.get("cf-connecting-ip") ?? "";
+    const invite = String(form.get("invite") ?? "");
+    const file = form.get("cv");
+    if (form.get("consent") !== "yes") throw new UserError("consent", 400);
+    if (!(file instanceof File)) throw new UserError("no_file", 400);
+    const token = String(form.get("cf-turnstile-response") ?? "");
+    if (!(await verifyTurnstile(env.TURNSTILE_SECRET_KEY!, token, ip, deps.fetch))) throw new UserError("bot", 403);
+
+    // Read the file before counting it, so a file that can't be read doesn't use up a CV.
+    const content = await cvContent(file, maxBytes);
+    const reservation = await reserveUpload(env, invite, ip);
+    if (!reservation.ok) throw new UserError(reservation.reason === "config" ? "paused" : reservation.reason, REFUSAL_STATUS[reservation.reason]);
+
+    let result;
+    try {
+      result = env.MOCK_CLAUDE === "true" ? await mockDraftProfile() : await draftProfile(deps.makeClient(env.ANTHROPIC_API_KEY!), content);
+    } catch (error) {
+      // No answer was billed, so give the upload back. A refusal or a bad answer keeps it counted.
+      if (!(error instanceof UserError)) await reservation.release();
+      throw error;
+    }
+    log({ event: "draft", ok: true, mode, ms: Date.now() - started });
+    return json({ draft: result });
+  } catch (error) {
+    const userError = toUserError(error);
+    log({ event: "draft", ok: false, mode, error: userError.code, ms: Date.now() - started });
+    return json({ error: userError.code }, userError.status);
+  }
+}
+
+function toUserError(error: unknown): UserError {
+  if (error instanceof UserError) return error;
+  // Spend limits pause the demo. The organization's tier cap has a stable code;
+  // the workspace limit has none documented, only a 400 that names "usage limits".
+  if (error instanceof Anthropic.APIError && error.errorCode === "enforced_spend_limit_reached") return new UserError("paused", 503);
+  if (error instanceof Anthropic.BadRequestError && /usage limits/i.test(error.apiMessage ?? error.message)) return new UserError("paused", 503);
+  if (error instanceof Anthropic.RateLimitError) return new UserError("paused", 503);
+  return new UserError("failed", 502);
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+/** Counts and codes only. Never pass a CV, a profile, an IP address, or an invite code. */
+function log(fields: Record<string, string | number | boolean>): void {
+  console.log(JSON.stringify(fields));
+}
+
+export default createApp({ makeClient, fetch: (input, init) => fetch(input, init) });

@@ -1,0 +1,38 @@
+{
+  "headline": "Support content specialist",
+  "level": "Junior",
+  "profile": {
+    "target_titles": [
+      { "phrase": "knowledge base", "weight": 10 },
+      { "phrase": "technical writer", "weight": 8 },
+      { "phrase": "help center", "weight": 7 },
+      { "phrase": "documentation specialist", "weight": 6 },
+      { "phrase": "customer education", "weight": 3 }
+    ],
+    "skills": [
+      { "phrase": "Confluence", "weight": 4 },
+      { "phrase": "Zendesk Guide", "weight": 4 },
+      { "phrase": "Markdown", "weight": 3 },
+      { "phrase": "style guides", "weight": 3 },
+      { "phrase": "Jira", "weight": 2 }
+    ],
+    "languages": [{ "phrase": "spanish", "weight": 3 }],
+    "exclude_titles": ["engineer", "sales", "recruiter"],
+    "exclude_seniority": ["senior", "lead", "director"],
+    "boost_levels": ["entry-level", "junior", "associate", "mid-level"],
+    "exclude_companies": [],
+    "experience_years": 2,
+    "experience_leeway": 1
+  },
+  "remarks": [
+    "This is a fictional draft for the local preview. Claude wasn't called.",
+    "Your CV shows help center articles, but not how many people read them.",
+    "Your CV shows a style guide you wrote, but no link to a writing sample.",
+    "Your CV lists Spanish, but not at which level you can work in it."
+  ],
+  "questions": [
+    "Which roles do you want next: knowledge base, technical writing, or customer education?",
+    "Do you want to use Spanish at work, or keep it as a small bonus?",
+    "Should support roles with some writing count, or only writing roles?"
+  ]
+}
