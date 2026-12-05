@@ -239,7 +239,8 @@ general terms were reviewed, and its jobs never quote descriptions
 [Deploy Phase 2](../developer/demo-site.md#deploy-phase-2): apply the
 migration, set the secrets, deploy, add yourself with `add_tester.py`, and
 run one `test email`. Then create the invite codes and send them to the
-testers with the link to the privacy notice. Accept ADR 0012 and ADR 0013.
+testers with the link to the privacy notice. ADR 0012 is accepted; accept
+ADR 0013 after the first daily run for testers.
 
 ### Phase 3: follow-up chat
 
@@ -253,7 +254,8 @@ answers. Tests use a fake Claude.
 **By hand:** apply migration `0003`, deploy, try the chat with a fictional
 CV, and measure the CPU time of a chat message with `wrangler tail`
 ([Deploy Phase 3](../developer/demo-site.md#deploy-phase-3)). Check the spend
-so far, and raise the limit only if the testers use it. Accept ADR 0014.
+so far, and raise the limit only if the testers use it. ADR 0014 is
+accepted.
 
 ## Before Phase 1
 
