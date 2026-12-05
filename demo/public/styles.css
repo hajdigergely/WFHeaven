@@ -183,6 +183,22 @@ input:focus, a:focus-visible, button:focus-visible, .dropzone:focus-within { out
 .bubble { align-self: flex-start; max-width: 85%; background: #FFFFFF; border: 1px solid var(--line); border-radius: 4px 14px 14px 14px; padding: 12px 14px; }
 .bubble p { margin: 0; }
 .bubble ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.bubble.me { align-self: flex-end; background: var(--pink); color: #FFFFFF; border: 0; border-radius: 14px 4px 14px 14px; }
+.bubble.typing { color: var(--muted); letter-spacing: 0.2em; }
+.turn { align-self: flex-start; max-width: 85%; display: flex; flex-direction: column; gap: 8px; }
+.turn > .bubble { max-width: none; }
+.updated { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: #1E6B45; background: #E7F4EC; border: 1px solid #BFE0CC; border-radius: 10px; padding: 8px 12px; }
+.updated strong { font-weight: 600; }
+.updated > svg { flex: none; }
+@media (max-width: 640px) { .updated { flex-wrap: nowrap; align-items: flex-start; } .updated > svg { margin-top: 2px; } .updated > span { flex: 1 1 auto; } }
+.updated button { font: inherit; font-weight: 600; color: #1E6B45; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.quick-replies { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick-replies:empty { display: none; }
+.quick-reply { font: inherit; font-size: 14px; padding: 6px 12px; border: 1px solid var(--field); border-radius: 999px; color: var(--ink); background: #FFFFFF; cursor: pointer; }
+.quick-reply:hover { border-color: var(--pink); color: var(--pink); }
+.quick-reply:disabled { opacity: 0.45; cursor: not-allowed; }
+.chat-error { margin: 0; font-size: 14px; }
+.fallback { font-size: 12px; font-weight: 600; color: #1E6B45; background: #E7F4EC; padding: 2px 8px; border-radius: 999px; margin-left: 4px; }
 .chat-input { padding: 14px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
 .chat-row { display: flex; gap: 8px; align-items: center; }
 .chat-row input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 15px; padding: 12px 14px; border: 1px solid var(--field); border-radius: 12px; }

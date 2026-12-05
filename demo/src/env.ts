@@ -16,6 +16,8 @@ export interface Env {
   EMAIL_FROM: string;
   MOCK_EMAIL: string;
   SITE_URL: string;
+  // Phase 3: messages in the follow-up chat, per draft profile.
+  CHAT_MESSAGES_PER_PROFILE: string;
   // Secrets, set with `wrangler secret put`, never in a file in git.
   TURNSTILE_SECRET_KEY?: string;
   ANTHROPIC_API_KEY?: string;

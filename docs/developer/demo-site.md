@@ -4,7 +4,9 @@ The invite-only demo at `wfheaven.app` is a Cloudflare Worker with static
 pages, in the `demo/` folder
 ([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md)). Phase 1 is
 live since 2026-12-05: a tester opens a personal invite link, uploads a CV, and gets Claude's
-draft profile, remarks, and questions. Phase 2 adds the sign-up: the tester
+draft profile, remarks, and questions. Phase 3 adds a chat on the same
+screen, where the tester answers Claude's questions and tunes the profile
+([ADR 0014](../decisions/0014-follow-up-chat.md)). Phase 2 adds the sign-up: the tester
 chooses countries, AI-training gigs, and a minimum salary, confirms an email
 address, and gets daily picks from the
 [daily run](daily-collection.md), with an unsubscribe link in every email
@@ -20,17 +22,19 @@ address, and gets daily picks from the
 | `src/signup.ts` | Sign-up, sending the link again, confirming, and unsubscribing |
 | `src/email.ts`, `src/tokens.ts` | The confirmation email, sent with Resend; random tokens, hashes, and the signed unsubscribe link |
 | `src/access.ts` | Who may upload, and how many. The only place that reads `INVITE_REQUIRED`. |
-| `src/claude.ts` | The call to Claude, with the prompt in `profiler/prompt.json` |
+| `src/claude.ts` | The call to Claude that drafts the profile, with the prompt in `profiler/prompt.json` |
+| `src/chat.ts` | The follow-up chat: the message counter, the call to Claude with `profiler/chat_prompt.json`, and the "Sheet updated" lines |
 | `src/cv.ts`, `src/docx.ts` | Turn the upload into a content block: a PDF as a document, a `.docx` or `.txt` file as text |
 | `src/turnstile.ts` | Checks the bot-check token with Cloudflare |
-| `migrations/` | The D1 tables: invite codes and upload counters (`0001`); testers and the jobs sent to them (`0002`) |
+| `migrations/` | The D1 tables: invite codes and upload counters (`0001`); testers and the jobs sent to them (`0002`); chat message counters (`0003`) |
 | `scripts/create-invites.ts` | Creates invite codes and prints the links |
 | `test/` | Tests, with fakes for D1, Claude, Turnstile, and Resend |
 
 The prompt, the JSON schema, the model, and the token limit are in
 `profiler/prompt.json`, which the
 [CV prototype](cv-to-profile.md) reads too. Both always ask Claude the same
-thing.
+thing. The chat's prompt, schema, and model are in
+`profiler/chat_prompt.json`, next to it.
 
 ## How a CV is handled
 
@@ -62,6 +66,41 @@ line per upload, with counts and an error code only:
 
 ```json
 {"event":"draft","ok":true,"mode":"invite","ms":1661}
+```
+
+## How the chat works
+
+With the draft, `/api/draft` returns a random chat token. The page shows
+Claude's first question in the **Tune your profile** chat. Each message,
+typed or a suggested answer, sends `POST /api/chat` with the token, the
+current draft, the conversation so far, and the message, as JSON. The
+Worker checks, in this order, and stops at the first problem:
+
+1. The demo is open, and every secret is set.
+2. The request is at most 64 KB, the message 1 to 500 characters, and the
+    draft has at least one target title.
+3. The chat token is known and less than a day old.
+4. The draft has messages left: `CHAT_MESSAGES_PER_PROFILE`, 20.
+
+Only then does it call Claude, with `claude-haiku-5-5`. Claude gets the
+profile, the questions, the last 40 turns, and the message, never the CV.
+It answers with the whole profile after its changes, a reply, the next
+question, and up to three suggested answers. The Worker keeps only the
+fields the sheet shows (target roles, skills, languages, the words under
+**Never show me**, and years of experience), cleans them like the first draft, and lists the
+changes for the **Sheet updated** note. If the call fails before Claude
+answers, the message is given back.
+
+The page keeps the conversation in memory only. **Undo** puts the sheet back
+as it was before the latest change, without calling Claude, and the next
+message tells Claude about it. The updated profile is what sign-up sends.
+
+D1 stores one row per draft, in the `chats` table: the SHA-256 hash of the
+token, the message count, and an expiry. Expired rows are deleted at the
+next upload. The log has counts only:
+
+```json
+{"event":"chat","ok":true,"changes":1,"ms":1840}
 ```
 
 ## How sign-up works
@@ -123,7 +162,8 @@ In `wrangler.jsonc`, under `vars`:
 | `CVS_PER_DAY` | `30` | CVs a day, across all codes |
 | `CVS_PER_IP` | `3` | CVs a day per visitor, only when `INVITE_REQUIRED` is `false` |
 | `MAX_UPLOAD_BYTES` | `5242880` | 5 MB |
-| `MOCK_CLAUDE` | `false` | `true` returns a fictional draft instead of calling Claude |
+| `MOCK_CLAUDE` | `false` | `true` returns a fictional draft, and fictional chat answers, instead of calling Claude |
+| `CHAT_MESSAGES_PER_PROFILE` | `20` | Chat messages per draft profile. The page says 20, so change the text with it. |
 | `TURNSTILE_SITE_KEY` | empty | Turnstile's public site key. Empty keeps the demo closed. |
 | `SIGNUP_EMAILS_PER_CODE` | `3` | Confirmation emails per invite code, or per visitor a day in public mode |
 | `MAX_TESTERS` | `20` | Testers, pending and active together |
@@ -314,6 +354,22 @@ Do these steps yourself, in this order:
 12. Try a sign-up with a second address of your own, confirm it, and
     unsubscribe.
 
+## Deploy Phase 3
+
+1. Apply the new table: `npx wrangler d1 migrations apply DB --remote`.
+2. Deploy: `npx wrangler deploy`. No new secret is needed: the chat uses
+    `ANTHROPIC_API_KEY`.
+3. With your own invite link, upload a fictional CV and send a few chat
+    messages: an answer, a suggested answer, **Skip**, and a change such as
+    `add Notion to my skills`. Check that each change shows on the sheet,
+    and that **Undo** works.
+4. Measure the CPU time of a chat message, like Phase 1's upload: run
+    `npx wrangler tail --format json` while you send a message, and read
+    the `cpuTime` of the `/api/chat` request. The free plan allows 10 ms; waiting for Claude doesn't count.
+5. In the Claude Console, check the usage of one message against
+    [ADR 0014](../decisions/0014-follow-up-chat.md#haiku-answers)'s
+    estimate.
+
 ## Going public
 
 The demo can become a public site by changing one setting,
@@ -355,5 +411,10 @@ They check, among others, that:
   tester and the jobs sent to them
 - an unsubscribe link made by the daily run's Python code works in the
   Worker
+- the chat allows 20 messages per draft, refuses an unknown, expired, or
+  malformed request before Claude is called, and gives a message back when
+  the call fails
+- the chat never sends the CV, stores and logs no message or profile, and
+  can change only the fields the sheet shows
 
 CI runs them on every pull request, in the `demo` job of `tests.yml`.

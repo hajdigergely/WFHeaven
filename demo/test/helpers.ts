@@ -63,6 +63,7 @@ export function makeEnv(overrides: Partial<Env> = {}): Env & { DB: FakeD1 } {
     EMAIL_FROM: "WFHeaven <picks@wfheaven.app>",
     MOCK_EMAIL: "false",
     SITE_URL: "https://wfheaven.app",
+    CHAT_MESSAGES_PER_PROFILE: "20",
     RESEND_API_KEY: "resend-test-key",
     UNSUBSCRIBE_KEY: "leave-test-key",
     ...overrides,

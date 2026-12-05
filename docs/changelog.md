@@ -7,6 +7,15 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- Phase 3 of the demo: a **Tune your profile** chat on the feedback screen.
+  Claude asks its questions one at a time, with suggested answers; each
+  answer updates the character sheet, with a **Sheet updated** note and
+  Undo. Each draft allows 20 messages. The conversation stays in the
+  browser; the Worker stores only a message count, and Claude Haiku 5.5
+  answers, from `profiler/chat_prompt.json`
+  ([ADR 0014](decisions/0014-follow-up-chat.md)).
+- The character sheet tags a target role with a weight of 1 or 2 as
+  `fallback`.
 - Phase 2 of the demo: after the profile, testers choose their countries,
   AI-training gigs, and a minimum salary, and sign up for the daily email
   with double opt-in. The confirmation link opens a page with a button, and

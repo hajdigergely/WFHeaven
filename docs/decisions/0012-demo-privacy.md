@@ -51,7 +51,9 @@ or at the latest 6 months after it opens, every tester's data is deleted.
   Claude, and returns the draft. It never writes the file or its text to D1,
   to disk, or to a log. The CV exists only for the length of one request.
 - **Remarks and questions** about the CV are shown in the browser, and not
-  stored. Phase 3, the follow-up chat, decides again, in its own ADR.
+  stored. Phase 3, the follow-up chat, keeps the conversation in the
+  browser too, and stores only a message count
+  ([ADR 0014](0014-follow-up-chat.md)).
 - **Job data.** The job file stays on the GitHub runner and is deleted when
   the run ends ([ADR 0004](0004-daily-collection-without-storage.md)).
 - **Logs** show counts only: never an email address, a profile, or a job.
@@ -156,5 +158,7 @@ and for how long. The maintainer joins D1 without the form, with the version
 ## Open questions
 
 - Phase 3's chat: store the conversation, or only the updated profile?
+  Answered in [ADR 0014](0014-follow-up-chat.md): only the profile, and
+  only at sign-up.
 - Milestone 3 and a public launch need a review of this notice by someone
   qualified in data protection law.

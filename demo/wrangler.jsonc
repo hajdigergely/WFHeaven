@@ -43,7 +43,9 @@
     "EMAIL_FROM": "WFHeaven <picks@wfheaven.app>",
     // "true" prints the confirmation link to the local console instead of emailing it (local preview).
     "MOCK_EMAIL": "false",
-    "SITE_URL": "https://wfheaven.app"
+    "SITE_URL": "https://wfheaven.app",
+    // Phase 3: messages in the follow-up chat, per draft profile (ADR 0014).
+    "CHAT_MESSAGES_PER_PROFILE": "20"
   },
   "observability": { "enabled": true }
 }

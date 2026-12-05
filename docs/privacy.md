@@ -28,6 +28,24 @@ them on the page.
 - Before you upload, remove your photo, date of birth, and home address.
   WFHeaven doesn't need them.
 
+## The chat
+
+On the feedback page, you can answer Claude's questions and tell it what to
+change. Each message goes to Anthropic's Claude API with your draft profile,
+Claude's questions, and the conversation so far. Your CV is never sent
+again.
+
+- WFHeaven doesn't store the conversation. It stays in your browser and is
+  gone when you leave or reload the page. WFHeaven counts the messages for
+  each profile, up to 20, without storing what they say.
+- Anthropic handles your messages as it handles your CV: it doesn't use them
+  to train models, and deletes them within 30 days.
+- Only the updated profile is kept, and only if you sign up.
+- Don't write personal details in the chat that the profile doesn't need.
+
+The decision behind this is
+[ADR 0014](decisions/0014-follow-up-chat.md).
+
 ## The site
 
 The site sets no cookies of its own and has no analytics. Its fonts come
@@ -58,11 +76,12 @@ shared with employers. Ranking uses rules, not AI.
 | Service | What it gets | Where | Its terms |
 | --- | --- | --- | --- |
 | Cloudflare | Hosts the site and the database. Turnstile checks that you're not a bot. | Database in the EU; request data also in the US | [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/) |
-| Anthropic | Your CV, once | US | [Data Processing Addendum](https://www.anthropic.com/legal/data-processing-addendum) |
+| Anthropic | Your CV, once, and each chat message with your draft profile | US | [Data Processing Addendum](https://www.anthropic.com/legal/data-processing-addendum) |
 | Resend | Your email address and each email | US; logs kept 30 days | [Data Processing Addendum](https://resend.com/legal/dpa) |
 | GitHub | The daily run reads your address and profile to build your email. Its logs show counts only. | US and other countries | [Data Protection Agreement](https://github.com/customer-terms), under customer terms |
 
-**Your data leaves the EU.** Your CV goes to Anthropic in the US. Your
+**Your data leaves the EU.** Your CV and your chat messages go to Anthropic
+in the US. Your
 email address and each daily email go to Resend in the US, and GitHub's
 daily run, which may run in the US, reads your address and profile. Each is covered
 by the European Commission's Standard Contractual Clauses in the terms linked

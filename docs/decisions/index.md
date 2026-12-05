@@ -19,6 +19,7 @@ consequences.
 | [0011](0011-host-the-demo-on-cloudflare.md) | Host the invite-only demo on Cloudflare | Proposed |
 | [0012](0012-demo-privacy.md) | Keep the demo's personal data to a minimum | Proposed |
 | [0013](0013-email-links-and-the-tester-run.md) | Secure the email links, and run the daily email per tester | Proposed |
+| [0014](0014-follow-up-chat.md) | Keep the follow-up chat in the browser, and answer it with Haiku | Proposed |
 
 ## Writing a new ADR
 
