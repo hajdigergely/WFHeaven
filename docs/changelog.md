@@ -20,8 +20,8 @@ All notable changes are listed here, newest first. The format follows
 - The collector takes `--himalayas-country` more than once, numbers the
   country queries in its output instead of naming them, and sends
   `HIMALAYAS_API_KEY` when it's set.
-- Remote OK's general terms were reviewed. Its jobs are now shown link-only:
-  no salary and no text quoted from the description
+- Remote OK's general terms were reviewed. Its jobs now show factual fields
+  only, with no text quoted from the description
   ([Job sources](sources.md#remote-ok)).
 - The privacy notice quotes the sign-up box's approved wording, and says
   how confirmation works.

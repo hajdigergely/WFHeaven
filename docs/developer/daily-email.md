@@ -25,10 +25,10 @@ For each pick, the email shows:
   (its `url`, as a normal link)
 - the source credit, as text with a link to the job board
 
-Remote OK jobs show no text from the posting: the salary says
-`See the job page`, and the experience asked, the timezone requirement, and
-the sentence behind an unclear location are replaced with a note to read the
-job page ([Job sources](../sources.md#remote-ok)). Their title, company,
+Remote OK jobs show no text from the posting's description: the experience
+asked, the timezone requirement, and the sentence behind an unclear location
+are replaced with a note to read the job page
+([Job sources](../sources.md#remote-ok)). Their title, company, salary,
 location label, credit, and link stay.
 
 A pick that's an AI-training gig, with `ai_training: mixed`, has

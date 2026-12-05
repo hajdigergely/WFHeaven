@@ -114,9 +114,9 @@ rules on commercial use, storing data, or collecting email addresses.
 - are governed by Delaware law, and can change at any time
 
 **Decision:** keep Remote OK for the invite-only demo. For a Remote OK job,
-WFHeaven shows only the title, the company, its own location label, a
-`Remote OK` text credit, and a followed link to the job's page. It never
-copies job descriptions or the logo. Check the terms again before
+WFHeaven shows only factual fields: the title, the company, the salary, and
+its own location label, with a `Remote OK` text credit and a followed link
+to the job's page. It never copies job descriptions or the logo. Check the terms again before
 Milestone 3.
 
 **How WFHeaven uses it:**
@@ -128,9 +128,9 @@ Milestone 3.
   `nofollow`.
 - Shows `Remote OK` as the source credit, as text with a link, never as a
   logo.
-- Shows no text from the job: no salary and no quotes from the description,
-  such as the sentence behind a location label, a timezone requirement, or
-  the years of experience asked. The email says to check the job's page
+- Shows no text from the job's description, such as the sentence behind a
+  location label, a timezone requirement, or the years of experience asked.
+  The salary is a factual field, so it's shown. The email says to check the job's page
   instead. A location label quotes only Remote OK's own `location` field. The
   demo site never shows jobs.
 - Skips the legal notice at the start of the feed.

@@ -23,7 +23,7 @@ const ERRORS = {
   countries: "Add at least one country you'll work from.",
   email: "Enter your email address, like you@example.com.",
   salary: "Enter the salary as a number, like 40,000, or leave it empty.",
-  signups: "This invite link has sent 3 confirmation emails already. Ask Gergely for help.",
+  signups: "This invite link has reached its limit of confirmation emails. Ask Gergely for help.",
   full: "The demo is full right now. Ask Gergely for help.",
   email_failed: "The confirmation email couldn't be sent. Try again in a minute.",
   profile: "Your profile couldn't be saved. Start over with your CV.",

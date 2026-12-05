@@ -273,7 +273,7 @@ class SampleJobsTests(unittest.TestCase):
 
 
 class TesterEmailTests(unittest.TestCase):
-    """Phase 2 of the demo: the footer, the unsubscribe headers, and link-only sources."""
+    """Phase 2 of the demo: the footer, the unsubscribe headers, and sources whose descriptions are never quoted."""
 
     UNSUBSCRIBE = "https://wfheaven.app/leave#" + "a" * 32 + "." + "b" * 32
 
@@ -296,9 +296,10 @@ class TesterEmailTests(unittest.TestCase):
         self.assertEqual(body["reply_to"], "privacy@wfheaven.app")
         self.assertEqual(body["headers"]["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
 
-    def test_remote_ok_jobs_never_show_description_text_or_salary(self):
-        """docs/sources.md: a Remote OK job shows only its title, company,
-        location label, the "Remote OK" credit, and a link to its page."""
+    def test_remote_ok_jobs_never_show_description_text(self):
+        """docs/sources.md: a Remote OK job shows its title, company, salary,
+        location label, the "Remote OK" credit, and a link to its page, but no
+        text from its description."""
         quote_location = "Candidates must be based in the EMEA region (Remote OK description)."
         quote_hours = "You must overlap 9am to 5pm Pacific time (Remote OK description)."
         quote_years = "asks 3-5 years of documentation experience"
@@ -311,8 +312,9 @@ class TesterEmailTests(unittest.TestCase):
                 "ai_training_gigs": [remote_ok], "near_misses": [],
                 "credits": {"remoteok": {"name": "Remote OK", "url": "https://remoteok.com"}}}
         for body in (send_email.build_text(data, False), send_email.build_html(data, False)):
-            for quote in (quote_location, quote_hours, quote_years, "45,000"):
+            for quote in (quote_location, quote_hours, quote_years):
                 self.assertNotIn(quote, body)
+            self.assertIn("USD 45,000–60,000 a year", body)  # A factual field, not description text.
             self.assertIn("Technical Writer", body)
             self.assertIn("open to EMEA", body)
             self.assertIn("Remote OK", body)

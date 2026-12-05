@@ -76,10 +76,10 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       ([Deploy Phase 2](developer/demo-site.md#deploy-phase-2))
 - [ ] Phase 3: a follow-up chat that answers Claude's questions and updates
       the profile
-- [ ] Verify `wfheaven.app` in Resend before emailing anyone else. The
-      unsubscribe link is built (Phase 2)
+- [x] Verify `wfheaven.app` in Resend, and add an unsubscribe link, before
+      emailing anyone else (Phase 2)
 - [x] Review remoteok.com's general terms of service before accepting other
-      users: reviewed 2026-12-05, Remote OK jobs are shown link-only
+      users: reviewed 2026-12-05, Remote OK jobs never quote descriptions
       ([Job sources](sources.md#remote-ok)) (Phase 2)
 - [x] Prototype: draft a profile from a CV with the Claude API, with remarks,
       clarifying questions, and a comparison with a hand-made profile. Runs

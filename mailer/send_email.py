@@ -73,29 +73,27 @@ def safe_url(url: str | None) -> str | None:
     return None
 
 
-# Sources whose postings the email may show only as title, company, location
-# label, credit, and link: no description text and no salary (docs/sources.md).
-LINK_ONLY_SOURCES = {"remoteok"}
+# Sources whose description text the email never quotes. It shows their factual
+# fields (title, company, salary, location label), the credit, and the link (docs/sources.md).
+NO_QUOTE_SOURCES = {"remoteok"}
 TIMEZONE_ELSEWHERE = "The posting asks for certain working hours. Read them on the job page."
 EVIDENCE_ELSEWHERE = "The posting's description names the places. Read it on the job page."
 
 
-def link_only(job: dict) -> bool:
-    return job.get("source") in LINK_ONLY_SOURCES
+def no_quotes(job: dict) -> bool:
+    return job.get("source") in NO_QUOTE_SOURCES
 
 
 def evidence_text(job: dict, assessment: dict) -> str:
-    """Why a location is unclear. Never a quote from a link-only source's description."""
+    """Why a location is unclear. Never a quote from a description of a NO_QUOTE_SOURCES job."""
     evidence = assessment.get("location_evidence") or "no location given"
-    if link_only(job) and not evidence.startswith("Remote OK location field:"):
+    if no_quotes(job) and not evidence.startswith("Remote OK location field:"):
         return EVIDENCE_ELSEWHERE
     return evidence
 
 
 def salary_text(job: dict) -> str:
     """The salary as the posting gives it, such as `USD 45,000–60,000 a year`."""
-    if link_only(job):
-        return "See the job page"
     amounts = [a for a in (job.get("salary_min"), job.get("salary_max")) if isinstance(a, (int, float)) and a > 0]
     if not amounts:
         return "Not listed"
@@ -109,7 +107,7 @@ def salary_text(job: dict) -> str:
 def why_it_fits(assessment: dict, job: dict | None = None) -> list[str]:
     """Lines that explain a score: matched keywords and the experience signal.
 
-    For a link-only source, the experience line leaves out the years quoted
+    For a NO_QUOTE_SOURCES job, the experience line leaves out the years quoted
     from the description.
     """
     lines = []
@@ -119,7 +117,7 @@ def why_it_fits(assessment: dict, job: dict | None = None) -> list[str]:
     if assessment.get("matched_levels"):
         lines.append(f"Level: {', '.join(assessment['matched_levels'])}")
     experience = assessment.get("experience", "no years mentioned")
-    if job and link_only(job):
+    if job and no_quotes(job):
         own = [signal for signal in experience.split("; ") if not signal.startswith("asks ")]
         experience = "; ".join(own) or "see the job page"
     lines.append(f"Experience: {experience}")
@@ -132,7 +130,7 @@ def location_lines(assessment: dict, job: dict | None = None) -> list[tuple[str,
     if assessment.get("location"):
         lines.append(("Location", assessment["location"]))
     if assessment.get("timezone_requirement"):
-        quoted = TIMEZONE_ELSEWHERE if job and link_only(job) else assessment["timezone_requirement"]
+        quoted = TIMEZONE_ELSEWHERE if job and no_quotes(job) else assessment["timezone_requirement"]
         lines.append(("Watch out", quoted))
     return lines
 

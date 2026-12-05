@@ -222,13 +222,13 @@ changes on this page, in `daily/`; the email's footer and unsubscribe
 headers; a script that loads the maintainer's profile into D1; tests with a
 fake D1 and a mocked Resend; docs and
 [ADR 0013](../decisions/0013-email-links-and-the-tester-run.md). Remote OK's
-general terms were reviewed, and its jobs are shown link-only
+general terms were reviewed, and its jobs never quote descriptions
 ([Job sources](../sources.md#remote-ok)).
 
 **By hand, before the pull request:**
 
 - Verify `wfheaven.app` in Resend, and add the DMARC record and
-  `dmarc@wfheaven.app` forwarding.
+  `dmarc@wfheaven.app` forwarding. Done.
 - Create the two Resend keys, a Cloudflare API token with D1 access for
   GitHub Actions, a Himalayas API key, and a random `WFHEAVEN_HASH_KEY`. Add
   them as secrets yourself.

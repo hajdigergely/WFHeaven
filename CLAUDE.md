@@ -68,8 +68,8 @@ Read `docs/sources.md` before touching the collector. In short:
 - Apply links: Himalayas `applicationLink`, Jobicy job page URL, Remote OK job
   page `url` (never its `apply_url`, never `nofollow`).
 - Always show the source credit next to a job. Remote OK: the name "Remote OK"
-  as text, never its logo, and link-only: title, company, location label,
-  credit, and link. Never its salary or any text from its description.
+  as text, never its logo. Show only factual fields (title, company, salary,
+  location label), the credit, and the link: never text from its description.
 - Never republish jobs to public feeds, other boards, or structured data.
 - Himalayas and Remote OK: read at most once a day. Jobicy: at most once an
   hour, never at minute 00.

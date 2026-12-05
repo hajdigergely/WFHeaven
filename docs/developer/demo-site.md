@@ -259,8 +259,9 @@ plan, USD 5 a month, or less work in the Worker.
 
 Do these steps yourself, in this order:
 
-1. In Resend, verify `wfheaven.app`, and create two keys with **Sending
-    access** limited to that domain: one for the Worker and one for GitHub.
+1. In Resend, verify `wfheaven.app` (done on 2026-12-05), and create two
+    keys with **Sending access** limited to that domain: one for the Worker
+    and one for GitHub.
 2. Make two random strings, for example with `openssl rand -hex 32`: one
     for `UNSUBSCRIBE_KEY` and one for `WFHEAVEN_HASH_KEY`. Keep them in your
     password manager.
