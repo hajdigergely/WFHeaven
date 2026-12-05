@@ -1,0 +1,24 @@
+FICTIONAL SAMPLE CV FOR TESTS. This person doesn't exist.
+
+Alex Example
+alex@example.com
+
+Profile
+Support content specialist moving into technical writing. Four years of
+writing help-center articles and keeping a knowledge base in order.
+
+Experience
+Support Content Specialist, Example Software Ltd, 2023 to now
+- Wrote and updated 300 help-center articles in Zendesk Guide.
+- Introduced KCS practices and a style guide for the support team.
+- Moved release notes to Markdown in a Git repository.
+
+Customer Support Agent, Example Shop GmbH, 2021 to 2023
+- Answered customer questions in English and German.
+- Turned frequent questions into knowledge base articles in Confluence.
+
+Skills
+Zendesk Guide, Confluence, Jira, Markdown, Git, KCS, style guides
+
+Languages
+English (fluent), German (native), Spanish (basic)

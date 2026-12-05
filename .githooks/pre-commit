@@ -1,0 +1,12 @@
+#!/bin/sh
+# Blocks commits that contain secrets or CVs: .env files, anything in
+# private/, and .pdf, .doc, or .docx files. Turn it on once per clone:
+#   git config core.hooksPath .githooks
+blocked=$(git diff --cached --name-only --diff-filter=ACMR |
+  grep -iE '(^|/)\.env(\..*)?$|^private/|\.(pdf|docx?)$')
+if [ -n "$blocked" ]; then
+  echo "Commit blocked: these files may hold a key or a CV:" >&2
+  echo "$blocked" | sed 's/^/  /' >&2
+  echo "Unstage them with: git restore --staged <file>" >&2
+  exit 1
+fi

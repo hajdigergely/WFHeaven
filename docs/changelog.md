@@ -20,6 +20,14 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- A local prototype drafts a profile from a CV with the Claude API
+  (`profiler/cv_to_profile.py`, ADR 0010): one call per CV, with remarks,
+  3 to 5 clarifying questions, a check against the profile rules, and a
+  comparison with a hand-made profile. CVs and results stay in the
+  git-ignored `private/` folder.
+- A pre-commit hook (`.githooks/pre-commit`) and a test block `.env` files,
+  anything in `private/`, and `.pdf`, `.doc`, and `.docx` files from commits.
+
 - AI-training gigs are tagged (`is_ai_training`) by company and title words,
   and the profile's new `ai_training` setting decides: `hide`, `separate`
   (own email section, up to three), or `mixed` (ranked with everything,
