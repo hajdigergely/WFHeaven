@@ -32,6 +32,7 @@ delete it with one click.
 | Sent jobs, as HMAC-SHA256 hashes of the tester's ID and the job's ID, with the date | To avoid sending a job twice | 60 days, or until the tester leaves |
 | The SHA-256 hash of a tester's confirmation and unsubscribe tokens | To check the links in the emails | Same as the email address |
 | Invite codes, as SHA-256 hashes, with how many CVs each has used | To limit uploads | Until the demo ends |
+| Only if the site goes public: CVs per visitor, by an HMAC of the IP address | To limit uploads without invite codes | Until the next day |
 
 The sent-job hashes use a secret key, `WFHEAVEN_HASH_KEY`, held only in
 GitHub Actions, so nobody can tell from a hash which job was sent. For
@@ -52,8 +53,8 @@ or at the latest 6 months after it opens, every tester's data is deleted.
   the run ends ([ADR 0004](0004-daily-collection-without-storage.md)).
 - **Logs** show counts only: never an email address, a profile, or a job.
 
-The upload page asks testers to remove their photo, date of birth, and home
-address before uploading, because WFHeaven doesn't need them. The prompt
+The privacy notice asks testers to remove their photo, date of birth, and
+home address before uploading, because WFHeaven doesn't need them. The prompt
 already tells Claude to leave personal data out of the profile
 ([ADR 0010](0010-cv-to-profile-with-claude-api.md#privacy)).
 
@@ -95,16 +96,28 @@ plain words that the data goes to the US.
 The legal basis is consent, asked for twice, with checkboxes that start
 cleared. The texts are versioned; a change gets a new version.
 
-At upload, version `upload-1`:
+At upload, version `upload-1`, the wording of the approved design:
 
-> I'm 18 or older. I agree that WFHeaven sends my CV once to Anthropic's
-> Claude API to draft a profile. WFHeaven doesn't store my CV.
+> I agree that my CV is sent to Anthropic, a US company, to draft my
+> profile, and is deleted right after.
+
+"Deleted right after" means WFHeaven's copy. Anthropic keeps API inputs for
+up to 30 days, which the privacy notice says.
 
 At sign-up, version `signup-1`:
 
 > Send me a daily email with job picks for this profile. WFHeaven stores my
 > email address and profile in the EU until I unsubscribe. Every email has a
 > link that unsubscribes me and deletes my data.
+
+### The site itself
+
+- No cookies of its own, and no analytics.
+- The fonts are served from `wfheaven.app`, not from Google Fonts, so a
+  visit doesn't send the visitor's IP address to Google.
+- The only outside script is Cloudflare's Turnstile, for the bot check.
+- The invite code is checked with a POST request, so it stays out of the
+  request addresses that Cloudflare's logs record.
 
 ### Unsubscribe and "delete my data"
 

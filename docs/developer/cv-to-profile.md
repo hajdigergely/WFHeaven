@@ -123,7 +123,7 @@ don't want to publish.
 | `HTTP 401: the key was rejected` | Check the key in `.env`, and that the Console account has credit. |
 | `HTTP 429: rate limited` | Wait a minute and run it again. |
 | `Claude declined to read this CV` | Make a `.txt` copy with only your work history and try that. |
-| `The draft breaks the profile rules` | Run it again. If it keeps failing on the same rule, change the prompt in `SYSTEM_PROMPT`. |
+| `The draft breaks the profile rules` | Run it again. If it keeps failing on the same rule, change the prompt in `profiler/prompt.json`. |
 
 ## Run the tests
 

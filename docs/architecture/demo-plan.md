@@ -1,13 +1,14 @@
 # Demo site plan
 
-!!! note "Planned: Milestone 2"
-    This page is a plan. Nothing on it is built yet. Each phase below is one
-    pull request, and updates this page as it ships.
+!!! success "Built: Phase 1"
+    Upload and feedback are built, but not deployed yet. See
+    [Demo site](../developer/demo-site.md). Phases 2 and 3 below are still a
+    plan. Each phase is one pull request, and updates this page as it ships.
 
 The demo is a small, invite-only site at `wfheaven.app` for 5 to 10 testers.
 A tester:
 
-1. Opens the site and enters an invite code.
+1. Opens a personal invite link, such as `wfheaven.app/?invite=CODE`.
 2. Uploads a CV and gets Claude's remarks, clarifying questions, and a draft
    profile, as the [CV prototype](../developer/cv-to-profile.md) makes today.
 3. Reviews the profile, adds where they can work from, and enters an email
@@ -36,10 +37,11 @@ flowchart LR
     R --> T
 ```
 
-The Worker serves a static page and four endpoints:
+The Worker serves a static page and five endpoints:
 
 | Endpoint | Phase | What it does |
 | --- | --- | --- |
+| `POST /api/access` | 1 | Says whether the invite code in the link is valid, so the page shows the upload card. The code is in the body, not the address, so logs don't record it. |
 | `POST /api/draft` | 1 | Checks Turnstile and the invite code, sends the CV to Claude, and returns the draft, remarks, and questions. Stores nothing but the code's upload count. |
 | `POST /api/signup` | 2 | Checks Turnstile and the code, saves the edited profile as a pending tester, and sends the confirmation email |
 | `GET /confirm` | 2 | Turns a pending tester into an active one |
@@ -174,11 +176,16 @@ Each phase is one pull request, with its code, tests, and docs.
 ### Phase 1: upload and feedback
 
 **Built:** the Worker in TypeScript with the static page, invite codes,
-Turnstile, and `POST /api/draft`; the shared prompt file; a script that
-creates invite codes; tests that mock Claude and Turnstile; a CI job for the
-Worker's tests; a developer page; this page and the privacy notice updated.
-Nothing personal is stored. Testers can try the upload, but don't get email
-yet.
+Turnstile, `POST /api/access`, and `POST /api/draft`; the shared prompt file;
+a script that creates invite codes and prints the links; tests that mock
+Claude and Turnstile; a CI job for the Worker's tests; a developer page; this
+page and the privacy notice updated. Nothing personal is stored. Testers can
+try the upload, but don't get email yet.
+
+The screens and their copy follow mock-up screens the maintainer designed and
+approved first. They're kept privately, in `private/design/`. The invite
+check is one setting, `INVITE_REQUIRED`, so the site can later go public
+([ADR 0011](../decisions/0011-host-the-demo-on-cloudflare.md#one-switch-for-going-public)).
 
 **By hand, before the pull request:**
 

@@ -39,6 +39,7 @@ lychee --no-progress --exclude 127.0.0.1 "./**/*.md"
 mkdocs build --strict
 python3 -m pip install -r requirements.txt   # once, for the tests
 python3 -m unittest discover tests
+(cd demo && npm ci && npm run typecheck && npm test)   # the demo Worker
 ```
 
 CI fails Vale only on errors (`vale_flags: "--minAlertLevel=error"`), but read
@@ -122,6 +123,16 @@ Read `docs/sources.md` before touching the collector. In short:
   `claude-sonnet-5-5`. Needs `requirements-profiler.txt` (the `anthropic`
   SDK, imported lazily). `profiler/compare_profiles.py` compares two
   profiles without AI.
+- `profiler/prompt.json`: the CV prompt, JSON schema, model, and token
+  limit, shared by the prototype and the demo Worker. Change the prompt here.
+- `demo/`: the invite-only demo site (ADR 0011, ADR 0012), a Cloudflare
+  Worker in TypeScript with static pages in `demo/public/`. The screens and
+  copy follow the maintainer's approved mockups in `private/design/`: never
+  commit those, and change no wording without asking. `src/access.ts` is the
+  only place that reads `INVITE_REQUIRED`. Never store or log a CV, invite
+  code, or IP address. Tests in `demo/test/` fake D1, Claude, and Turnstile;
+  never call them from tests. `demo/.dev.vars` holds local secrets and is
+  git-ignored. Docs: `docs/developer/demo-site.md`.
 - `tests/test_cv_to_profile.py`: profiler tests with a fake client and the
   fictional `samples/cv-sample.txt`. Never call the API from tests.
 - `tests/test_private_files.py`: no `.env`, `private/`, or CV file is tracked.

@@ -7,6 +7,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The CV prompt, its JSON schema, and the model are now in
+  `profiler/prompt.json`, which the prototype and the demo Worker share. The
+  answer now also has a headline and a level, for the character sheet.
 - The privacy page is now a notice for the demo's testers: what's stored,
   who processes it, the consent texts, and how to unsubscribe and delete
   your data.
@@ -27,6 +30,12 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- The demo site, Phase 1, in `demo/`: a Cloudflare Worker with the approved
+  landing and feedback screens. Personal invite links, CV upload with a bot
+  check, and Claude's draft profile, remarks, and questions on a character
+  sheet. Limits of 3 CVs per code and 30 a day, one `INVITE_REQUIRED` switch
+  for going public, tests, and a CI job. Not deployed yet
+  ([Demo site](developer/demo-site.md)).
 - A plan for the invite-only demo at `wfheaven.app`: hosting on Cloudflare
   (ADR 0011), personal data kept to a minimum (ADR 0012), limits on cost and
   abuse, the steps to verify the email domain, the daily run per tester, and

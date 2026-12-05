@@ -28,6 +28,12 @@ them on the page.
 - Before you upload, remove your photo, date of birth, and home address.
   WFHeaven doesn't need them.
 
+## The site
+
+The site sets no cookies of its own and has no analytics. Its fonts come
+from `wfheaven.app` itself. The bot check is Cloudflare's Turnstile, which
+runs a check in your browser.
+
 ## What's stored
 
 Only if you sign up for the daily email, and only after you confirm your
@@ -69,8 +75,10 @@ EU-U.S. Data Privacy Framework. Details are in
 WFHeaven uses your data because you agree to it, twice, with boxes that start
 cleared:
 
-- **At upload:** "I'm 18 or older. I agree that WFHeaven sends my CV once to
-  Anthropic's Claude API to draft a profile. WFHeaven doesn't store my CV."
+- **At upload:** "I agree that my CV is sent to Anthropic, a US company, to
+  draft my profile, and is deleted right after." WFHeaven deletes its copy
+  at once; Anthropic's copy is deleted within 30 days, as
+  [Your CV](#your-cv) says.
 - **At sign-up:** "Send me a daily email with job picks for this profile.
   WFHeaven stores my email address and profile in the EU until I
   unsubscribe. Every email has a link that unsubscribes me and deletes my
