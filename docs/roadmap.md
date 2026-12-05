@@ -57,6 +57,10 @@ The same day, the scheduled run started over two hours late. See
       emailing anyone else
 - [ ] Review remoteok.com's general terms of service before accepting other
       users ([Job sources](sources.md#remote-ok))
+- [x] Prototype: draft a profile from a CV with the Claude API, with remarks,
+      clarifying questions, and a comparison with a hand-made profile. Runs
+      locally only
+      ([ADR 0010](decisions/0010-cv-to-profile-with-claude-api.md))
 - [ ] Upload a CV and turn it into an editable profile
 - [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
       and asks clarifying questions before the first picks

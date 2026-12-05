@@ -5,3 +5,13 @@ __pycache__/
 .github/styles/*
 !.github/styles/config/
 data/
+
+# Private data: API keys, CVs, and generated profiles never go in git.
+# See docs/privacy.md. The pre-commit hook in .githooks/ and
+# tests/test_private_files.py check this too.
+.env.*
+private/
+*.pdf
+*.doc
+*.docx
+.DS_Store

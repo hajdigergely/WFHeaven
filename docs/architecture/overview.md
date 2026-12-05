@@ -53,11 +53,29 @@ flowchart LR
     repository is public, so the file holds non-sensitive preferences only.
     See [Rank jobs](../developer/rank-jobs.md#edit-the-profile).
 
+!!! success "Prototype: draft a profile from a CV"
+    `profiler/cv_to_profile.py` runs on the maintainer's computer, not in
+    the daily workflow. It sends one CV from the git-ignored `private/`
+    folder to the Claude API once, and writes a draft profile, remarks, and
+    3 to 5 clarifying questions back to `private/`. It checks the draft with
+    the profile rules the ranker uses before saving it, and can compare it
+    with a hand-made profile. See
+    [Draft a profile from a CV](../developer/cv-to-profile.md) and
+    [ADR 0010](../decisions/0010-cv-to-profile-with-claude-api.md).
+
+    ```mermaid
+    flowchart LR
+        CV[CV in private/] -->|once| A[Claude API: Sonnet 5.5]
+        A -->|draft, remarks, questions| V[Check with the profile rules]
+        V --> D[private/profile-draft.yaml]
+        D -->|the person reviews and edits| P[profiles/*.yaml]
+    ```
+
 !!! note "Planned: Milestone 2"
     Everything below in this section is planned.
 
-The user uploads a CV as PDF or Word. The profile service extracts the text and
-asks an AI model to turn it into a structured profile:
+The user uploads a CV as PDF or Word. The profile service sends it to the
+Claude API, as the prototype does, to turn it into a structured profile:
 
 - roles and seniority
 - skills and tools
@@ -169,6 +187,7 @@ unsubscribe link.
 | Memory of picks | GitHub Actions cache | No database needed for one user |
 | Email | Resend ([ADR 0007](../decisions/0007-send-email-with-resend.md)) | Simple HTTP API, idempotency keys, ready for many users |
 | Docs | MkDocs Material on GitHub Pages | Docs-as-code, free hosting |
+| CV to profile (local prototype) | Claude API, `claude-sonnet-5-5`, with Anthropic's Python SDK ([ADR 0010](../decisions/0010-cv-to-profile-with-claude-api.md)) | One call per CV; reads PDFs directly; structured output |
 
 ## Planned stack
 

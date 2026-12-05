@@ -1,0 +1,4 @@
+# Only for the local CV-to-profile prototype (profiler/, ADR 0010).
+# The daily run doesn't need it, and the tests don't either.
+-r requirements.txt
+anthropic>=2.17,<3

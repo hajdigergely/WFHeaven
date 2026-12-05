@@ -43,6 +43,19 @@ python3 -m unittest discover tests
 
 Vale fails the pull request only on errors, but read its warnings too.
 
+## Keys and CVs
+
+Never commit an API key or a CV. git ignores `.env`, the `private/` folder,
+and every `.pdf`, `.doc`, and `.docx` file. Turn on the pre-commit hook once
+per clone, so a commit that contains one of them is blocked:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+The hook can be skipped, so the tests also fail if such a file is tracked
+(`tests/test_private_files.py`).
+
 ## Writing style
 
 - Write for someone who has never seen the project.

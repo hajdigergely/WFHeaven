@@ -116,7 +116,18 @@ Read `docs/sources.md` before touching the collector. In short:
   the email section.
 - `tests/test_send_email.py`: email tests. Always mock the HTTP call; never
   call Resend from tests.
-- `data/` is not committed.
+- `profiler/cv_to_profile.py`: local prototype, never in the daily workflow
+  (ADR 0010). Sends one CV from `private/` to the Claude API and writes a
+  draft profile, remarks, and questions to `private/`. Default model
+  `claude-sonnet-5-5`. Needs `requirements-profiler.txt` (the `anthropic`
+  SDK, imported lazily). `profiler/compare_profiles.py` compares two
+  profiles without AI.
+- `tests/test_cv_to_profile.py`: profiler tests with a fake client and the
+  fictional `samples/cv-sample.txt`. Never call the API from tests.
+- `tests/test_private_files.py`: no `.env`, `private/`, or CV file is tracked.
+- `data/` and `private/` are not committed. Never read, print, or commit
+  `.env` (the API key). Never commit a CV; `.githooks/pre-commit` blocks it
+  once `git config core.hooksPath .githooks` is set.
 
 ## Next steps
 
