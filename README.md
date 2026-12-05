@@ -5,7 +5,7 @@ profile and the countries they can actually work from. Many "work from
 anywhere" jobs turn out to be limited to one country or region; WFHeaven
 reads each posting, decides where it can really be done from, and explains
 every pick. It's a docs-as-code portfolio project: built in three days
-through 24 reviewed pull requests, with 238 tests and a decision record for
+through 36 reviewed pull requests, with 381 tests and a decision record for
 every significant choice.
 
 **[How WFHeaven was built](https://hajdigergely.github.io/WFHeaven/how-it-was-built/)** ·
@@ -14,21 +14,28 @@ every significant choice.
 
 ## What runs today
 
-Once a day, a GitHub Actions workflow:
+**An invite-only demo at `wfheaven.app`.** A tester opens their invite link,
+uploads a CV, and gets Claude's feedback and a draft profile. A short chat
+answers Claude's questions and tunes the profile. At sign-up, the tester
+chooses their countries, AI-training gigs, and a minimum salary, and confirms
+their email address.
+
+**A daily run.** Once a day, a GitHub Actions workflow:
 
 1. **Collects** new postings from three public job feeds: Himalayas, Jobicy,
    and Remote OK.
 2. **Labels locations.** Rules read each posting's location field and
    description and decide whether the job is open worldwide, limited to some
    countries or regions, or unclear.
-3. **Ranks** the jobs against one profile file, with fixed rules and no AI.
-4. **Emails the top 10**, each with why it fits, where it's open, and any
-   timezone requirement. Up to three jobs with an unclear location are listed
-   as worth checking.
-5. **Remembers the picks**, as hashes only, so no job is sent twice.
+3. **Ranks** the jobs for each tester, against their profile, with fixed
+   rules and no AI.
+4. **Emails each tester their top 10**, each with why it fits, where it's
+   open, and any timezone requirement. Up to three jobs with an unclear
+   location are listed as worth checking. Every email has an unsubscribe
+   link.
+5. **Remembers the picks**, as keyed hashes only, so no job is sent twice.
 
-The profile is a file in this repository, `profiles/gergely.yaml`, and the
-email goes to one address. CV upload and more users are planned: see the
+Opening the demo to everyone is planned: see the
 [roadmap](docs/roadmap.md).
 
 ## A sample daily email
@@ -45,8 +52,8 @@ Built by the email's test mode from the fictional jobs in
 flowchart LR
     F[Job feeds] --> C[Collect]
     C --> L[Label locations]
-    L --> R[Rank against the profile]
-    R --> E[Email the top 10]
+    L --> R[Rank for each tester]
+    R --> E[Email each tester]
     E --> M[Remember picks as hashes]
     M -.->|skip next time| R
 ```

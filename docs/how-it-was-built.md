@@ -7,13 +7,14 @@ matter as much as the code.
 
 **What runs today.** Once a day, a GitHub Actions workflow collects new
 postings from three public job feeds, labels where each job can be done
-from, ranks the jobs against a profile file with fixed rules, emails the top
-10, and remembers the picks as hashes so none repeats. A local prototype
-drafts a profile from a CV with the Claude API.
+from, ranks the jobs for each tester with fixed rules, emails each one their
+top 10, and remembers the picks as keyed hashes so none repeats. Testers join
+through an invite-only demo site: they upload a CV, get Claude's draft
+profile, tune it in a chat, and sign up.
 
 **In numbers, on December 5, 2026:** built in three days, from December 3
-to 5, in 24 reviewed pull requests, with 238 unit tests. Nine of ten
-decision records are accepted; the tenth waits for live data.
+to 5, in 36 reviewed pull requests, with 381 tests. Ten of fourteen decision
+records are accepted, one is superseded, and three wait for live data.
 
 Each step below says what was built (**Coding**), why it's shaped that way
 (**Architecture**), and how it connects to Knowledge-Centered Service, the
@@ -38,6 +39,7 @@ maintaining knowledge while solving problems (**KCS link**).
 | 12. Region-restricted Himalayas jobs | Dec 5 | #20 | 192 | [0008](decisions/0008-himalayas-country-query.md) |
 | 13. Tagging AI-training gigs | Dec 5 | #21, #22 | 212 | [0009](decisions/0009-tag-ai-training-gigs.md) |
 | 14. CV to profile with the Claude API | Dec 5 | #23, #24 | 238 | [0010](decisions/0010-cv-to-profile-with-claude-api.md) |
+| 15. The invite-only demo site | Dec 5 | #27, #29–#36 | 381 | [0011](decisions/0011-host-the-demo-on-cloudflare.md)–[0014](decisions/0014-follow-up-chat.md) |
 
 ## Step 1: Docs-as-code foundation
 
@@ -221,6 +223,41 @@ and Anthropic's data terms. The prompt changed only for mistakes that would
 be wrong for anyone, not to match one CV.
 
 **KCS link:** start from the person's own context, and ask before assuming.
+
+## Step 15: The invite-only demo site
+
+**Coding.** A Cloudflare Worker in TypeScript at `wfheaven.app`, built and
+deployed in three phases on one day
+([Demo site](developer/demo-site.md)):
+
+1. **Upload and feedback.** A personal invite link, a bot check, and a CV
+   that Claude turns into a draft profile on a character sheet, with remarks
+   and questions. The CV is read once and never stored.
+2. **Sign-up and daily picks.** The tester chooses countries, AI-training
+   gigs, and a minimum salary, and confirms their email address. The daily
+   run collects once and ranks and emails each tester, with an unsubscribe
+   link in every email.
+3. **The follow-up chat.** Claude asks its questions one at a time, and each
+   answer updates the sheet, with Undo. Claude Haiku answers, at about
+   USD 0.014 for a full 20-message chat.
+
+The screens follow mock-ups the maintainer designed and approved first. The
+Worker's tests fake every outside service, and a chat message uses 2 to 5 ms
+of CPU time on Cloudflare's free plan.
+
+**Architecture.** Cloudflare for hosting and an EU database
+([ADR 0011](decisions/0011-host-the-demo-on-cloudflare.md)), and the least
+personal data that works: no CV, no transcript, and no IP address stored,
+and sent jobs remembered as keyed hashes
+([ADR 0012](decisions/0012-demo-privacy.md)). Email links are signed, and the
+daily run ranks per tester
+([ADR 0013](decisions/0013-email-links-and-the-tester-run.md)). The chat
+stays in the browser and uses the cheaper model
+([ADR 0014](decisions/0014-follow-up-chat.md)). Every limit is checked
+before Claude is called, under a USD 5 monthly spend limit.
+
+**KCS link:** capture knowledge in the person's own words, at the moment of
+need: the chat turns the tester's answers straight into their profile.
 
 ## What I learned
 
