@@ -184,8 +184,8 @@ Measured on the live site on 2026-12-05, with `npx wrangler tail`: an upload
 used 7 ms of CPU time, but the first upload after the deploy used 18 ms. The
 whole upload took about 8 seconds, almost all of it waiting for Claude.
 Cloudflare doesn't stop every request that goes over 10 ms, but at that level
-an upload can fail with error 1102. If testers see "Something went wrong",
-check the Worker's errors in the dashboard first. The fix is the Workers Paid
+an upload can fail with error 1102. If testers report that something went
+wrong, check the Worker's errors in the dashboard first. The fix is the Workers Paid
 plan, USD 5 a month, or less work in the Worker.
 
 ## Going public
