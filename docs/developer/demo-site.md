@@ -370,6 +370,12 @@ Do these steps yourself, in this order:
     [ADR 0014](../decisions/0014-follow-up-chat.md#haiku-answers)'s
     estimate.
 
+Measured on the live site on 2026-12-05, with `npx wrangler tail`: two chat
+messages used 5 ms and 2 ms of CPU time, well under the 10 ms limit. Each
+took 4 to 5 seconds, almost all of it waiting for Claude. The upload before
+them, the first after the deploy, used 16 ms, like Phase 1's first upload,
+so the upload stays the request to watch.
+
 ## Going public
 
 The demo can become a public site by changing one setting,

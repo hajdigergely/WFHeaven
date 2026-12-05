@@ -7,6 +7,8 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- Phase 3 of the demo is live since 2026-12-05. A chat message uses 2 to
+  5 ms of CPU time, measured with `wrangler tail`.
 - Phase 3 of the demo: a **Tune your profile** chat on the feedback screen.
   Claude asks its questions one at a time, with suggested answers; each
   answer updates the character sheet, with a **Sheet updated** note and
