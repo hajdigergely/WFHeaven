@@ -236,5 +236,6 @@ What the maintainer provides before Phase 1 starts:
 2. Do the three "before the pull request" steps of Phase 1. Node.js is
    already installed; Phase 1 adds Wrangler, Cloudflare's command-line
    tool, to the project.
-3. Confirm the privacy notice's controller details: the name shown, and the
-   contact address `privacy@wfheaven.app`.
+
+The privacy notice's controller details are confirmed: Gergely Hajdi, at
+`privacy@wfheaven.app`.

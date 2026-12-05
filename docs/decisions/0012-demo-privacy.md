@@ -61,10 +61,34 @@ already tells Claude to leave personal data out of the profile
 
 | Processor | What it gets | Where | Terms |
 | --- | --- | --- | --- |
-| Cloudflare | Hosts the site and D1; Turnstile checks the browser | D1 in the EU; the network worldwide | DPA part of the Self-Serve Subscription Agreement, with Standard Contractual Clauses ([GDPR page](https://www.cloudflare.com/trust-hub/gdpr/)) |
-| Anthropic | The CV, once, to draft the profile | US | DPA part of the Commercial Terms, with Standard Contractual Clauses ([DPA article](https://privacy.claude.com/en/articles/7996862-how-do-i-view-and-sign-your-data-processing-addendum-dpa)); no training by default; kept up to 30 days ([ADR 0010](0010-cv-to-profile-with-claude-api.md#privacy)) |
-| Resend | The email address and each email's content | US; logs kept 30 days | Pre-signed DPA with Standard Contractual Clauses ([DPA](https://resend.com/legal/dpa)) |
-| GitHub | The daily run reads email addresses and profiles from D1 into the runner's memory and temporary files | GitHub-hosted runners | [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) |
+| Cloudflare | Hosts the site and D1; Turnstile checks the browser | D1 in the EU; request metadata in data centers in the US and Europe | [Customer DPA](https://www.cloudflare.com/cloudflare-customer-dpa/), part of the Self-Serve Subscription Agreement |
+| Anthropic | The CV, once, to draft the profile | US | [Data Processing Addendum](https://www.anthropic.com/legal/data-processing-addendum), part of the Commercial Terms; no training by default; kept up to 30 days ([ADR 0010](0010-cv-to-profile-with-claude-api.md#privacy)) |
+| Resend | The email address and each email's content | US; logs kept 30 days | [Data Processing Addendum](https://resend.com/legal/dpa), pre-signed |
+| GitHub | The daily run reads email addresses and profiles from D1 into the runner's memory and temporary files | Runners on Azure or AWS, region not stated; GitHub may process data in the US | [Data Protection Agreement](https://github.com/customer-terms), under customer terms |
+
+### International transfers
+
+The tester's data leaves the EU in three places. Anthropic receives the CV,
+Resend the email address and each email, and GitHub's daily run both. All
+three are US companies. Cloudflare keeps the database in the EU, but its
+network also processes request metadata in the US.
+
+Each transfer rests on the European Commission's Standard Contractual
+Clauses (SCCs), Module Two (controller to processor), which each provider's
+DPA incorporates. Resend, Cloudflare, and GitHub are also certified under the
+EU-U.S. Data Privacy Framework (DPF). What each provider's own pages say, read
+on 2026-12-05:
+
+| Provider | Where it processes | Transfer terms |
+| --- | --- | --- |
+| Anthropic | Not stated in the DPA; Anthropic is a US company | SCCs Modules Two and Three, incorporated by reference and governed by Irish law ([DPA](https://www.anthropic.com/legal/data-processing-addendum), section I and Schedule 3). The DPA doesn't mention the DPF. |
+| Resend | "Primary processing operations take place in the United States"; data stored in the US ([DPA](https://resend.com/legal/dpa), section 6.1; [GDPR page](https://resend.com/security/gdpr)) | SCCs Modules Two and Three (DPA section 6.2); DPF (section 11.1). Choosing the EU sending region doesn't change where data is stored. |
+| Cloudflare | D1 in the `eu` jurisdiction; request metadata in "the United States and Europe" ([GDPR page](https://www.cloudflare.com/trust-hub/gdpr/)) | SCCs Module Two (DPA section 6.2); DPF (section 6.4) ([DPA](https://www.cloudflare.com/cloudflare-customer-dpa/)) |
+| GitHub | "The United States or any other country" ([Data Protection Agreement](https://github.com/customer-terms), section 7) | DPF (section 7.B); SCCs Module Two or Three ([Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)) |
+
+WFHeaven keeps the data that crosses small: the CV once, and the address,
+profile, and email content only for the daily run. The tester notice says in
+plain words that the data goes to the US.
 
 ### Consent
 

@@ -51,13 +51,18 @@ shared with employers. Ranking uses rules, not AI.
 
 | Service | What it gets | Where | Its terms |
 | --- | --- | --- | --- |
-| Cloudflare | Hosts the site and the database. Turnstile checks that you're not a bot. | Database in the EU | [GDPR at Cloudflare](https://www.cloudflare.com/trust-hub/gdpr/) |
-| Anthropic | Your CV, once | US | [Data Processing Addendum](https://privacy.claude.com/en/articles/7996862-how-do-i-view-and-sign-your-data-processing-addendum-dpa) |
+| Cloudflare | Hosts the site and the database. Turnstile checks that you're not a bot. | Database in the EU; request data also in the US | [Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/) |
+| Anthropic | Your CV, once | US | [Data Processing Addendum](https://www.anthropic.com/legal/data-processing-addendum) |
 | Resend | Your email address and each email | US; logs kept 30 days | [Data Processing Addendum](https://resend.com/legal/dpa) |
-| GitHub | The daily run reads your address and profile to build your email. Its logs show counts only. | GitHub-hosted runners | [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) |
+| GitHub | The daily run reads your address and profile to build your email. Its logs show counts only. | US and other countries | [Data Protection Agreement](https://github.com/customer-terms), under customer terms |
 
-Data that goes to the US is covered by the European Commission's Standard
-Contractual Clauses in each service's terms.
+**Your data leaves the EU.** Your CV goes to Anthropic in the US. Your
+email address and each daily email go to Resend in the US, and GitHub's
+daily run, which may run in the US, reads your address and profile. Each is covered
+by the European Commission's Standard Contractual Clauses in the terms linked
+in the table. Resend, Cloudflare, and GitHub are also certified under the
+EU-U.S. Data Privacy Framework. Details are in
+[ADR 0012](decisions/0012-demo-privacy.md#international-transfers).
 
 ## Your consent
 
