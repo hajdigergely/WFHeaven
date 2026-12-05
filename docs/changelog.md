@@ -7,6 +7,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- Milestone 3 in the roadmap is now about going public, with the steps from
+  an invite-only demo to a public service. New sections list portfolio work and
+  follow-ups, such as the late scheduled runs.
 - The privacy page is now a notice for the demo's testers: what's stored,
   who processes it, the consent texts, and how to unsubscribe and delete
   your data.
