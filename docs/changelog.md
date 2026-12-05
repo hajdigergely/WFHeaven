@@ -7,6 +7,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The roadmap: Phase 1 of the demo is ticked as built, with deploying it as
+  the next step. Milestone 3 is now about going public, from the
+  `INVITE_REQUIRED` switch to a public privacy notice. New sections list
+  portfolio work and follow-ups, such as the late scheduled runs.
 - The CV prompt, its JSON schema, and the model are now in
   `profiler/prompt.json`, which the prototype and the demo Worker share. The
   answer now also has a headline and a level, for the character sheet.
