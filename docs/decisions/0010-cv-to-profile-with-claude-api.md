@@ -154,7 +154,9 @@ What WFHeaven does with the CV:
 ## Open questions
 
 - In Milestone 2, where does the call run: in the profile service, with the
-  key as a server secret?
+  key as a server secret? Answered in
+  [ADR 0011](0011-host-the-demo-on-cloudflare.md): in a Cloudflare Worker,
+  with the key as a Worker secret, in its own Anthropic workspace.
 - Is Haiku 5.5 good enough? Compare its drafts with Sonnet's on a few
   fictional CVs before choosing.
 - Should a second call turn the person's answers to the questions into an

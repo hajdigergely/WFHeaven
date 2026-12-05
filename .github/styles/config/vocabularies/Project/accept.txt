@@ -21,3 +21,9 @@ Remote OK
 geoscheme
 Pécs
 Mercor
+Cloudflare
+Turnstile
+Vercel
+[Ww]rangler
+DMARC
+DKIM
