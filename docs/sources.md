@@ -43,6 +43,10 @@ WFHeaven's location rule needs ([ADR 0003](decisions/0003-location-eligibility.m
     - jobs restricted to countries that include Taiwan (`country=Taiwan`,
       `exclude_worldwide=true`), up to 10 pages. A job open in every
       `can_work_from` country must list Taiwan.
+- Asks Himalayas to leave out AI-training gigs (`ai_training=hide`) only
+  when the profile's `ai_training` is `hide`. Himalayas' jobs have no field
+  that marks these gigs, so WFHeaven tags them itself
+  ([ADR 0009](decisions/0009-tag-ai-training-gigs.md)).
 - Waits 1 second between pages. That's at most 20 requests a day. Search
   results are cached by Himalayas for about an hour.
 - Works without an API key, on the allowance shared by every caller. If that

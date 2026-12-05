@@ -221,7 +221,7 @@ class CommandLineTests(unittest.TestCase):
     def test_sends_and_prints_counts_only(self):
         code, printed, opener = self.run_main()
         self.assertEqual(code, 0)
-        self.assertEqual(printed.strip(), "Email sent (picks: 1, worth checking: 0, near misses: 1).")
+        self.assertEqual(printed.strip(), "Email sent (picks: 1, worth checking: 0, AI-training gigs: 0, near misses: 1).")
         request = opener.call_args[0][0]
         self.assertTrue(request.get_header("Idempotency-key").startswith("wfheaven-daily/"))
         self.assertEqual(json.loads(request.data)["from"], "WFHeaven <onboarding@resend.dev>")

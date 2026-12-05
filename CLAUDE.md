@@ -77,6 +77,9 @@ Read `docs/sources.md` before touching the collector. In short:
   jobs to `data/jobs-YYYY-MM-DD.json`. Standard library only.
 - `collector/location_label.py`: rule-based location labels (ADR 0003): scope,
   allowed places, timezone requirement, evidence. No AI in the daily run.
+- `collector/ai_training.py`: tags AI-training gigs by company and title
+  words (ADR 0009). Data: add companies here, with a test. Himalayas jobs have
+  no field for it; `ai_training=hide` is used only for `hide` profiles.
 - `collector/places.py`: country and region names and which countries each
   region covers. Data: add places here, with a test. The ranker imports it.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
@@ -109,6 +112,8 @@ Read `docs/sources.md` before touching the collector. In short:
   stored and `--quiet` prints no job details.
 - `tests/test_location_label.py`: location tests with real-world phrasings.
   When a wrong label shows up in an email, add the posting's wording here.
+- `tests/test_ai_training.py`: tagging, the three `ai_training` modes, and
+  the email section.
 - `tests/test_send_email.py`: email tests. Always mock the HTTP call; never
   call Resend from tests.
 - `data/` is not committed.

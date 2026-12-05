@@ -24,11 +24,17 @@ For each pick, the email shows:
   (its `url`, as a normal link)
 - the source credit, as text with a link to the job board
 
-After the picks come two more sections:
+A pick that's an AI-training gig, with `ai_training: mixed`, has
+`[AI-training gig]` after its title.
+
+After the picks come up to three more sections:
 
 - **Worth checking:** up to three jobs that would be picks, but whose location
   is unclear. Each shows the sentence that made it unclear. See
   [How matching works](../user-guide/how-matching-works.md#jobs-with-an-unclear-location).
+- **AI-training gigs (optional):** with `ai_training: separate`, up to three
+  AI-training gigs that would be picks, each tagged, with salary, location,
+  and the apply link. See [AI-training gigs](rank-jobs.md#ai-training-gigs).
 - **Near misses:** jobs that matched skills or languages but no target title.
   See [Near misses](rank-jobs.md#near-misses).
 
@@ -36,7 +42,7 @@ The email has an HTML version and a plain-text version. Your email app shows
 the one it supports.
 
 On a day with no picks, you still get a short email that says so, with the
-jobs worth checking and the near misses. If no email arrives, something went wrong.
+jobs worth checking, the AI-training gigs, and the near misses. If no email arrives, something went wrong.
 
 ## How sending works
 
@@ -72,7 +78,7 @@ verify the domain in Resend and add a `WFHEAVEN_FROM_EMAIL` setting, such as
 
 The logs and the run summary are public, so they never show the key, the
 address, or job details. The mailer prints only how many picks, jobs worth
-checking, and near misses it sent. If Resend returns an error, the mailer removes the key and
+checking, AI-training gigs, and near misses it sent. If Resend returns an error, the mailer removes the key and
 any email address from the message before printing it.
 
 ## Send a test email

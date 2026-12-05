@@ -16,7 +16,9 @@ The workflow is defined in `.github/workflows/collect.yml`. Its steps:
    countries reach the ranker, which checks them against `can_work_from`, and
    with `--himalayas-country Taiwan`, so Himalayas jobs restricted to a list of
    countries are read too
-   ([ADR 0008](../decisions/0008-himalayas-country-query.md)).
+   ([ADR 0008](../decisions/0008-himalayas-country-query.md)). If the
+   profile's `ai_training` is `hide`, it adds `--himalayas-hide-ai-training`
+   ([ADR 0009](../decisions/0009-tag-ai-training-gigs.md)).
 4. Rank them with `--quiet`, so the log shows counts only.
 5. Send the email with Resend.
 6. Add today's picks to the memory and save it, only if the email was sent.
@@ -44,8 +46,10 @@ to make delays less likely. If a run is late, see
     - how many postings each source returned. Himalayas has two rows: the
       worldwide query, and `Himalayas (restricted, incl. Taiwan)`.
     - how many jobs were kept after filtering, and how many of them are
-      labelled `worldwide`, `restricted`, and `unclear`
-    - how many picks, jobs worth checking, and near misses the ranker found
+      labelled `worldwide`, `restricted`, and `unclear`, and how many are
+      tagged as AI-training gigs
+    - how many picks, jobs worth checking, AI-training gigs, and near misses
+      the ranker found
     - how many jobs were skipped because they were already picked
     - how many picked jobs the memory holds
     - whether the email was sent

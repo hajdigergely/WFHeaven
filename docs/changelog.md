@@ -20,6 +20,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- AI-training gigs are tagged (`is_ai_training`) by company and title words,
+  and the profile's new `ai_training` setting decides: `hide`, `separate`
+  (own email section, up to three), or `mixed` (ranked with everything,
+  tagged). micro1 and Alignerr moved out of `exclude_companies` (ADR 0009).
+
 - The daily run also reads Himalayas jobs restricted to a list of countries
   that includes Taiwan, so jobs open in Hungary, Japan, and Taiwan can reach
   the ranker (ADR 0008). The collector has a new `--himalayas-country`

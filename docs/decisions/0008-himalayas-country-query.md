@@ -135,4 +135,6 @@ stops at the first page whose jobs are all older than the collection window.
 ## Open questions
 
 - Himalayas has an `ai_training=hide` filter. Could it replace some of the
-  `exclude_companies` entries that remove AI-training gigs today?
+  `exclude_companies` entries that remove AI-training gigs today? Answered in
+  [ADR 0009](0009-tag-ai-training-gigs.md): it's used only for profiles set
+  to `hide`.

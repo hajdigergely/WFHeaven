@@ -114,10 +114,17 @@ jobs:
       # Taiwan is the smallest job market of the three, so it should need the
       # fewest pages. It must be one of the profile's can_work_from
       # countries; a test checks that.
+      # With ai_training: hide in the profile, Himalayas is asked to leave out
+      # AI-training gigs. With separate or mixed, they're collected and tagged
+      # (ADR 0009).
       - name: Collect jobs
         id: collect
         if: env.TEST_EMAIL != 'true'
-        run: python collector/fetch_jobs.py --out "$RUNNER_TEMP/data" --include-restricted --himalayas-country Taiwan
+        run: |
+          extra=""
+          mode=$(python -c "import yaml; print(yaml.safe_load(open('profiles/gergely.yaml')).get('ai_training', 'separate'))")
+          if [ "$mode" = "hide" ]; then extra="--himalayas-hide-ai-training"; fi
+          python collector/fetch_jobs.py --out "$RUNNER_TEMP/data" --include-restricted --himalayas-country Taiwan $extra
 
       # --quiet prints counts only. The ranker only reads the memory here.
       - name: Rank jobs
@@ -188,6 +195,7 @@ jobs:
           for job in result["jobs"]:
               scopes[job["location_scope"]] = scopes.get(job["location_scope"], 0) + 1
           lines.append("Location labels: " + ", ".join(f"{scope} {count}" for scope, count in sorted(scopes.items())))
+          lines.append(f"Tagged as AI-training gigs: {sum(1 for job in result['jobs'] if job.get('is_ai_training'))}")
           if problems:
               lines += ["", "Problem with: " + ", ".join(problems) + ". See the knowledge base article "
                         "[A job source returns no jobs](https://hajdigergely.github.io/WFHeaven/kb/source-returns-no-jobs/)."]
@@ -198,6 +206,7 @@ jobs:
               lines += ["", "| Ranking | Count |", "| --- | --- |",
                         f"| Picks | {counts['picks']} |",
                         f"| Worth checking (location unclear) | {counts['worth_checking']} |",
+                        f"| AI-training gigs (separate section) | {counts.get('ai_training_gigs', 0)} |",
                         f"| Near misses | {counts['near_misses']} |",
                         f"| Skipped as already picked | {counts['already_picked']} |"]
               memory = temp / "state" / "seen-jobs.json"

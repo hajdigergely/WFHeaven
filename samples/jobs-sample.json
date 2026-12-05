@@ -3,7 +3,7 @@
   "since": "2026-12-02T10:37:00+00:00",
   "include_restricted": false,
   "sources": {
-    "sample": 7
+    "sample": 8
   },
   "credits": {
     "sample": {
@@ -11,7 +11,7 @@
       "url": "https://hajdigergely.github.io/WFHeaven/developer/daily-email/"
     }
   },
-  "job_count": 7,
+  "job_count": 8,
   "jobs": [
     {
       "id": "sample:1",
@@ -32,7 +32,8 @@
       ],
       "description": "Fictional sample job. Own our help center articles using KCS. You have 2-4 years of experience with Confluence and Jira, and you follow a style guide.",
       "timezone_requirement": null,
-      "location_evidence": "Sample data: open worldwide"
+      "location_evidence": "Sample data: open worldwide",
+      "is_ai_training": false
     },
     {
       "id": "sample:2",
@@ -53,7 +54,8 @@
       ],
       "description": "Fictional sample job. Write product docs in Markdown with a docs-as-code workflow. 3+ years of experience writing for B2B software. You'll need at least 4 hours overlap with CET business hours.",
       "timezone_requirement": "You'll need at least 4 hours overlap with CET business hours.",
-      "location_evidence": "Sample data: open worldwide"
+      "location_evidence": "Sample data: open worldwide",
+      "is_ai_training": false
     },
     {
       "id": "sample:3",
@@ -77,7 +79,8 @@
       ],
       "description": "Fictional sample job. Keep our player help center up to date. Japanese and English required. At least one year of experience. You must be based in EMEA or APAC.",
       "timezone_requirement": null,
-      "location_evidence": "The description says: \"You must be based in EMEA or APAC.\""
+      "location_evidence": "The description says: \"You must be based in EMEA or APAC.\"",
+      "is_ai_training": false
     },
     {
       "id": "sample:4",
@@ -98,7 +101,8 @@
       ],
       "description": "Fictional sample job. Build training content and a knowledge base in Confluence. Two years of experience.",
       "timezone_requirement": null,
-      "location_evidence": "Sample data: open worldwide"
+      "location_evidence": "Sample data: open worldwide",
+      "is_ai_training": false
     },
     {
       "id": "sample:5",
@@ -119,7 +123,8 @@
       ],
       "description": "Fictional sample job. 7+ years of experience.",
       "timezone_requirement": null,
-      "location_evidence": "Sample data: open worldwide"
+      "location_evidence": "Sample data: open worldwide",
+      "is_ai_training": false
     },
     {
       "id": "sample:6",
@@ -140,7 +145,8 @@
       ],
       "description": "Fictional sample job. Rate chatbot answers.",
       "timezone_requirement": null,
-      "location_evidence": "Sample data: open worldwide"
+      "location_evidence": "Sample data: open worldwide",
+      "is_ai_training": false
     },
     {
       "id": "sample:7",
@@ -161,7 +167,30 @@
       ],
       "description": "Fictional sample job. Maintain our product documentation in Confluence. You must reside in Ruritania.",
       "timezone_requirement": null,
-      "location_evidence": "The description names a place WFHeaven doesn't know: \"You must reside in Ruritania.\""
+      "location_evidence": "The description names a place WFHeaven doesn't know: \"You must reside in Ruritania.\"",
+      "is_ai_training": false
+    },
+    {
+      "id": "sample:8",
+      "source": "sample",
+      "title": "Technical Writer (AI Training)",
+      "company": "Example Training Data Ltd",
+      "apply_url": "https://example.com/jobs/ai-training-writer",
+      "posted_at": "2026-12-04T11:00:00+00:00",
+      "expires_at": null,
+      "location_scope": "worldwide",
+      "allowed_locations": [],
+      "salary_min": 30,
+      "salary_max": 40,
+      "salary_currency": "USD",
+      "salary_period": "hourly",
+      "categories": [
+        "Writing"
+      ],
+      "description": "Fictional sample job. Write and rate example answers that train AI models. Markdown and a style guide help. Contract, flexible hours.",
+      "timezone_requirement": null,
+      "location_evidence": "Sample data: open worldwide",
+      "is_ai_training": true
     }
   ]
 }

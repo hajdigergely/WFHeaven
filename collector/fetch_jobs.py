@@ -27,6 +27,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from ai_training import is_ai_training
 from location_label import label_location, split_source_timezone
 
 USER_AGENT = "WFHeaven/0.1 (+https://github.com/hajdigergely/WFHeaven)"
@@ -68,7 +69,8 @@ class Job:
     salary_period: str | None = None
     categories: list[str] = field(default_factory=list)
     description: str = ""
-    timezone_requirement: str | None = None  # The sentence that asks for certain hours.
+    timezone_requirement: str | None = None
+    is_ai_training: bool = False  # An AI-training gig (ADR 0009).  # The sentence that asks for certain hours.
     location_evidence: str = ""  # The text the location label is based on.
 
 
@@ -119,7 +121,9 @@ def to_iso(value: int | float | str | None) -> str | None:
 
 
 def apply_label(job: Job, source_evidence: str, source_timezone: str | None = None) -> Job:
-    """Refine the source's location label with the description (ADR 0003)."""
+    """Refine the source's location label with the description (ADR 0003),
+    and tag AI-training gigs (ADR 0009)."""
+    job.is_ai_training = is_ai_training(job.company, job.title)
     label = label_location(job.location_scope, job.allowed_locations, source_evidence,
                            job.description, source_timezone)
     job.location_scope = label.scope
@@ -171,17 +175,21 @@ def himalayas_to_job(raw: dict) -> Job:
     return apply_label(job, evidence)
 
 
-def fetch_himalayas(since: datetime, max_pages: int, country: str | None = None) -> list[Job]:
+def fetch_himalayas(since: datetime, max_pages: int, country: str | None = None,
+                    hide_ai_training: bool = False) -> list[Job]:
     """Read the newest jobs, page by page, until they get too old.
 
     Without a country, reads worldwide jobs. With a country, reads only jobs
     restricted to a list of countries that includes it, without the worldwide
-    ones, which the first query already has (ADR 0008).
+    ones, which the first query already has (ADR 0008). With
+    hide_ai_training, Himalayas leaves out AI-training gigs (ADR 0009).
     """
     if country:
         params = {"country": country, "exclude_worldwide": "true", "sort": "recent"}
     else:
         params = {"worldwide": "true", "sort": "recent"}
+    if hide_ai_training:
+        params["ai_training"] = "hide"
     jobs: list[Job] = []
     for page in range(1, max_pages + 1):
         data = get_json(HIMALAYAS_SEARCH_URL, {**params, "page": page})
@@ -334,6 +342,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jobicy-count", type=int, default=100, help="newest Jobicy jobs to read (default: 100)")
     parser.add_argument("--include-restricted", action="store_true", help="also keep jobs limited to some countries")
     parser.add_argument("--himalayas-country", help="also read Himalayas jobs restricted to countries including this one (ADR 0008)")
+    parser.add_argument("--himalayas-hide-ai-training", action="store_true", help="ask Himalayas to leave out AI-training gigs (ADR 0009)")
     args = parser.parse_args(argv)
 
     now = datetime.now(timezone.utc)
@@ -342,7 +351,8 @@ def main(argv: list[str] | None = None) -> int:
     fetched: list[Job] = []
     source_counts: dict[str, int | str] = {}
     fetchers = {
-        "himalayas": lambda: fetch_himalayas(since, args.himalayas_pages),
+        "himalayas": lambda: fetch_himalayas(since, args.himalayas_pages,
+                                             hide_ai_training=args.himalayas_hide_ai_training),
         "jobicy": lambda: fetch_jobicy(args.jobicy_count),
         "remoteok": lambda: fetch_remoteok(),
     }
@@ -350,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         # Counted separately, so the summary shows what the country query adds.
         # Its jobs are still Himalayas jobs, with the Himalayas credit.
         fetchers[f"himalayas:{args.himalayas_country}"] = lambda: fetch_himalayas(
-            since, args.himalayas_pages, args.himalayas_country)
+            since, args.himalayas_pages, args.himalayas_country, args.himalayas_hide_ai_training)
     for name, fetch in fetchers.items():
         try:
             jobs = fetch()

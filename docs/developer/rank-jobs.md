@@ -29,7 +29,8 @@ python3 ranker/rank_jobs.py data/jobs-2026-12-04.json
 ```
 
 The ranker prints how many jobs each rule removed, the picks, up to three
-jobs worth checking, and up to five near misses. For example, with a small
+jobs worth checking, up to three AI-training gigs, and up to five near
+misses. For example, with a small
 file of example jobs:
 
 ```text
@@ -72,6 +73,7 @@ Add a title to target_titles if it's a job you want.
 | `--profile` | `profiles/gergely.yaml` | Profile file to rank against |
 | `--limit` | `10` | How many picks to keep |
 | `--worth-checking` | `3` | How many jobs with an unclear location to show |
+| `--ai-training-gigs` | `3` | With `ai_training: separate`, how many AI-training gigs to show |
 | `--near-misses` | `5` | How many near misses to show |
 | `--out` | none | Also save the picks, worth checking, near misses, reasons, and counts to a JSON file |
 | `--seen` | none | Memory file of earlier picks to skip. The ranker only reads it. See [Remember picked jobs](remember-picks.md). |
@@ -91,19 +93,24 @@ a job fails removes it, and that rule's name is the reason the ranker counts.
 2. **`location not open to you`:** the job is `restricted` to places that
    don't cover every country in `can_work_from`. See
    [Location](#location).
-3. **`excluded company`:** the company name contains a word from
+3. **`AI-training gig (hidden)`:** the job is tagged as an AI-training gig and
+   `ai_training` is `hide`. See [AI-training gigs](#ai-training-gigs).
+4. **`excluded company`:** the company name contains a word from
    `exclude_companies`.
-4. **`senior title`:** the title contains a word from `exclude_seniority`.
+5. **`senior title`:** the title contains a word from `exclude_seniority`.
    There are no exceptions, even if the description asks for few years.
-5. **`excluded title`:** the title contains a word from `exclude_titles`.
-6. **`asks too many years`:** the description asks for more years of
+6. **`excluded title`:** the title contains a word from `exclude_titles`.
+7. **`asks too many years`:** the description asks for more years of
    experience than `experience_years` plus `experience_leeway`.
-7. **`salary too low`:** the yearly salary is below `min_salary_usd_per_year`.
-8. **`no target title`:** the title contains none of the `target_titles`.
-9. **`location unclear`:** the job's location is `unclear`. This is checked
-   last, so these jobs keep their score for [Worth checking](#worth-checking).
+8. **`salary too low`:** the yearly salary is below `min_salary_usd_per_year`.
+9. **`no target title`:** the title contains none of the `target_titles`.
+10. **`location unclear`:** the job's location is `unclear`. This is checked
+    last, so these jobs keep their score for [Worth checking](#worth-checking).
+11. **`AI-training gig`:** the job is tagged as an AI-training gig and
+    `ai_training` is `separate`. It passed every other rule, so it goes to
+    [AI-training gigs](#ai-training-gigs).
 
-Rule 8 means a job is never picked for its description alone. Without
+Rule 9 means a job is never picked for its description alone. Without
 it, any job that mentions Jira would fill the list. To catch good jobs with
 titles you didn't think of, the ranker lists near misses.
 
@@ -144,6 +151,22 @@ A job is worth checking when it passed every rule except the location: it has
 a target title, but its location is `unclear`. The ranker shows up to three,
 highest score first, with the evidence that made the location unclear. They
 aren't remembered as picks, so they can appear again the next day.
+
+## AI-training gigs
+
+The collector tags AI-training gigs (`is_ai_training`) by company and title
+words, listed in `collector/ai_training.py`
+([ADR 0009](../decisions/0009-tag-ai-training-gigs.md)). The profile's
+`ai_training` setting decides what happens to them:
+
+| Value | Picks | Shown where |
+| --- | --- | --- |
+| `hide` | Never | Nowhere. The daily run also asks Himalayas to leave them out. |
+| `separate` (default) | Never | Up to three that would be picks, in their own list, highest score first. Not in Worth checking or Near misses. |
+| `mixed` | Ranked with every other job | Everywhere a job can appear, tagged `[AI-training gig]` |
+
+With `separate`, the gigs aren't remembered as picks, so they can appear again
+the next day.
 
 ## Near misses
 
@@ -225,6 +248,9 @@ preferences you're happy for anyone to read in it.
   for in descriptions, so keep their weights lower than titles.
 - **Stop seeing a kind of job.** Add a word to `exclude_titles`, or a company
   to `exclude_companies`.
+- **Choose what happens to AI-training gigs.** Set `ai_training` to `hide`,
+  `separate`, or `mixed`. See [AI-training gigs](#ai-training-gigs). To tag
+  another company, add it to `collector/ai_training.py`, with a test.
 - **Change the experience limit.** The ranker removes jobs that ask for more
   than `experience_years` plus `experience_leeway` years.
 - **Change the salary limit.** Set `min_salary_usd_per_year` to a yearly
