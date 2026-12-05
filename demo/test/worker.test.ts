@@ -27,13 +27,18 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const accessFor = async (env: ReturnType<typeof makeEnv>, invite: string) =>
-  (await app(fakeClaude()).fetch(new Request(`https://wfheaven.app/api/access?invite=${invite}`), env)).json() as Promise<{
+  (
+    await app(fakeClaude()).fetch(
+      new Request("https://wfheaven.app/api/access", { method: "POST", body: JSON.stringify({ invite }) }),
+      env,
+    )
+  ).json() as Promise<{
     open: boolean;
     allowed: boolean;
     siteKey: string;
   }>;
 
-describe("GET /api/access", () => {
+describe("POST /api/access", () => {
   it("allows a valid invite and gives the Turnstile site key", async () => {
     const env = makeEnv();
     await addCode(env, CODE);
@@ -53,6 +58,15 @@ describe("GET /api/access", () => {
     for (const code of ["", "NOPE-NOPE-NOPE", "EXPI-REDC-ODE2", "USED-UPCO-DE22"]) {
       expect(await accessFor(env, code)).toEqual({ open: true, allowed: false, siteKey: "" });
     }
+  });
+
+  it("ignores a GET with the code in the URL, and a body that isn't JSON", async () => {
+    const env = makeEnv();
+    await addCode(env, CODE);
+    const get = await app(fakeClaude()).fetch(new Request(`https://wfheaven.app/api/access?invite=${CODE}`), env);
+    expect(get.status).toBe(404);
+    const bad = await app(fakeClaude()).fetch(new Request("https://wfheaven.app/api/access", { method: "POST", body: "x" }), env);
+    expect(await bad.json()).toMatchObject({ allowed: false });
   });
 
   it("is closed when DEMO_OPEN isn't true, or a secret is missing", async () => {

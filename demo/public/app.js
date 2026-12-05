@@ -38,7 +38,12 @@ function el(tag, className, text) {
 async function start() {
   let access = { allowed: false };
   try {
-    const response = await fetch(`/api/access?invite=${encodeURIComponent(invite)}`);
+    // A POST, so the code stays out of the request URL that server logs record.
+    const response = await fetch("/api/access", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ invite }),
+    });
     if (response.ok) access = await response.json();
   } catch {
     // Treat a network error like no access: show the note.

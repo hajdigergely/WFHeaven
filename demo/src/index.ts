@@ -2,7 +2,8 @@
  * The WFHeaven demo Worker (ADR 0011). Static pages come from public/; this
  * answers /api/*:
  *
- * - GET  /api/access?invite=CODE  whether to show the upload card
+ * - POST /api/access  { invite }  whether to show the upload card. A POST,
+ *   so the code stays out of the request URL that Cloudflare's logs record.
  * - POST /api/draft               CV in, draft profile, remarks, and questions out
  *
  * The CV exists only in the memory of one /api/draft request. Logs show
@@ -26,7 +27,7 @@ export function createApp(deps: Deps) {
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
       const url = new URL(request.url);
-      if (url.pathname === "/api/access" && request.method === "GET") return access(url, env);
+      if (url.pathname === "/api/access" && request.method === "POST") return access(request, env);
       if (url.pathname === "/api/draft" && request.method === "POST") return draft(request, env, deps);
       if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
       return env.ASSETS.fetch(request);
@@ -34,9 +35,11 @@ export function createApp(deps: Deps) {
   };
 }
 
-async function access(url: URL, env: Env): Promise<Response> {
+async function access(request: Request, env: Env): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { invite?: unknown };
+  const invite = typeof body.invite === "string" ? body.invite.slice(0, 64) : "";
   const open = env.DEMO_OPEN === "true" && configured(env);
-  const allowed = open && (await mayUpload(env, url.searchParams.get("invite") ?? ""));
+  const allowed = open && (await mayUpload(env, invite));
   return json({ open, allowed, siteKey: allowed ? env.TURNSTILE_SITE_KEY : "" });
 }
 
