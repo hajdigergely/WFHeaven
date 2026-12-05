@@ -58,6 +58,10 @@ The same day, the scheduled run started over two hours late. See
 - [ ] Conversational onboarding: Claude drafts a profile from the uploaded CV
       and asks clarifying questions before the first picks
 - [ ] Choose locations, role types, minimum salary
+- [ ] Derive the Himalayas country queries from all users' `can_work_from`
+      (one query per distinct rarest country, shared job pool, rank per user),
+      and switch to a Himalayas API key
+      ([ADR 0008](decisions/0008-himalayas-country-query.md))
 - [ ] Docs: user guide, generated API reference, privacy page finished
 
 ## Milestone 3: more than one user (optional)
