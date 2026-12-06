@@ -84,6 +84,9 @@ All notable changes are listed here, newest first. The format follows
 - [ADR 0015](decisions/0015-trigger-the-daily-run.md), Proposed: start the
   daily run from a Cloudflare Cron Trigger instead of GitHub's schedule, which
   was late or missing three days in a row.
+- The daily run shows why jobs weren't picked: the summary counts how many
+  jobs each rule removed, added up over all testers, and the collector's
+  log shows how each source's postings were labelled. Numbers only.
 - The demo site, Phase 1, in `demo/`: a Cloudflare Worker with the approved
   landing and feedback screens. Personal invite links, CV upload with a bot
   check, and Claude's draft profile, remarks, and questions on a character
@@ -162,6 +165,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Fixed
 
+- A second daily run on the same day no longer fails. On 2026-12-05, a
+  daily run started by hand emailed the maintainer, and the late scheduled
+  run then failed when Resend refused the same tester-and-date key with
+  `409 invalid_idempotent_request`. That answer now means "already emailed
+  today": the tester is skipped and counted, and the run doesn't fail.
 - A job whose location is unclear can no longer appear among the near
   misses. Before, a job with no target title was excluded as `no target
   title` before the location rule ran.

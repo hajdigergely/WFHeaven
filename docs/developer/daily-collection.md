@@ -63,9 +63,17 @@ to make delays less likely. If a run is late, see
     - how many jobs were kept after filtering, and how many of them are
       labelled `worldwide`, `restricted`, and `unclear`, and how many are
       tagged as AI-training gigs
-    - how many testers there were, how many emails were sent and failed,
-      how many picks were sent in all, and how many emails were sent but
-      their picks couldn't be saved
+    - how many testers there were, how many emails were sent, skipped
+      because an earlier run already emailed that tester the same day, and
+      failed, how many picks were sent in all, and how many emails were
+      sent but their picks couldn't be saved
+    - why jobs weren't picked: how many jobs each rule removed, such as
+      `location not open to you` or `senior title`, added up over all
+      testers
+
+The **Collect jobs** step's log also shows how each source's postings were
+labelled, for example
+`[himalayas] fetched 120 postings (worldwide 40, restricted 50, unclear 30)`.
 
 The summary shows counts only. Logs and summaries of a public repository are
 public, so they never contain job details, keys, email addresses, profiles,

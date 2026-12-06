@@ -181,9 +181,14 @@ jobs:
               lines += ["", "| Emails | Count |", "| --- | --- |",
                         f"| Testers | {counts.get('testers', 0)} |",
                         f"| Emails sent | {counts.get('sent', 0)} |",
+                        f"| Already emailed today, skipped | {counts.get('already_sent', 0)} |",
                         f"| Emails failed | {counts.get('failed', 0)} |",
                         f"| Picks sent, all testers | {counts.get('picks', 0)} |",
                         f"| Sent but not remembered | {counts.get('not_remembered', 0)} |"]
+              # Why jobs weren't picked, all testers added up: rule names and numbers only.
+              if counts.get("excluded"):
+                  lines += ["", "| Not picked, all testers | Jobs |", "| --- | --- |"]
+                  lines += [f"| {reason} | {n} |" for reason, n in sorted(counts["excluded"].items(), key=lambda r: -r[1])]
               if counts.get("failed"):
                   lines.append("Picks for a failed email weren't remembered, so tomorrow's run tries them again.")
           else:

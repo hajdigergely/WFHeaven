@@ -174,10 +174,12 @@ class SendTests(unittest.TestCase):
         ]
         self.sent = []
 
-    def fake_send(self, failing=()):
+    def fake_send(self, failing=(), already=()):
         def send(api_key, sender, to, subject, html, text, key=None, retries=1, reply_to=None, headers=None):
             if to in failing:
                 raise send_email.SendError("Resend answered 500")
+            if to in already:
+                raise send_email.AlreadySent("Resend answered 409 invalid_idempotent_request")
             self.sent.append({"to": to, "subject": subject, "html": html, "text": text, "key": key,
                               "reply_to": reply_to, "headers": headers, "sender": sender})
             return "email-id"
@@ -228,6 +230,33 @@ class SendTests(unittest.TestCase):
         self.assertRegex(err.getvalue(), r"^Tester [12]: email not sent: Resend answered 500\n$")
         self.assertNotIn("one@example.com", err.getvalue())
         self.assertEqual(self.db.query("SELECT * FROM sent_jobs WHERE tester_id = ?1", ["a" * 32]), [])
+
+    def test_a_second_run_the_same_day_skips_testers_already_emailed(self):
+        # 2026-12-05: a run started by hand emailed the maintainer, and the
+        # late scheduled run then failed on Resend's 409 for the same key.
+        err = io.StringIO()
+        with self.fake_send(already={"one@example.com"}), redirect_stderr(err):
+            counts = daily_run.send(self.db, self.testers, JOBS, TODAY, keys=KEYS)
+        self.assertEqual((counts["sent"], counts["already_sent"], counts["failed"]), (1, 1, 0))
+        self.assertRegex(err.getvalue(), r"^Tester [12]: already emailed today, skipped\.\n$")
+        self.assertNotIn("one@example.com", err.getvalue())
+        # Not sent by this run, so this run remembers nothing for them.
+        self.assertEqual(self.db.query("SELECT * FROM sent_jobs WHERE tester_id = ?1", ["a" * 32]), [])
+
+    def test_adds_up_why_jobs_werent_picked_over_all_testers(self):
+        with self.fake_send():
+            counts = daily_run.send(self.db, self.testers, JOBS, TODAY, keys=KEYS)
+        expected = {}
+        for tester in self.testers:
+            profile = daily_run.profile_from_dict(tester["profile"])
+            for reason, n in daily_run.rank_result(JOBS["jobs"], JOBS["credits"], profile, TODAY)["excluded"].items():
+                expected[reason] = expected.get(reason, 0) + n
+        self.assertEqual(counts["excluded"], expected)
+        self.assertTrue(expected)
+        # Rule names and numbers only: never a job, a title, or a country.
+        for value in counts["excluded"]:
+            self.assertNotIn(value, json.dumps(JOBS["jobs"]))
+        self.assertTrue(all(isinstance(n, int) for n in counts["excluded"].values()))
 
     def test_counts_picks_that_couldnt_be_remembered(self):
         self.db.fail_on = "INSERT OR IGNORE"
