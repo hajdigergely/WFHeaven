@@ -170,6 +170,7 @@ def send(db: D1 | None, testers: list[dict], jobs_data: dict, today: date, *, ke
     """Rank, email, and remember, one tester at a time. Returns counts only."""
     jobs, credits = jobs_data.get("jobs", []), jobs_data.get("credits", {})
     counts = Counter(testers=0, sent=0, already_sent=0, failed=0, not_remembered=0, picks=0)
+    excluded: Counter = Counter()
     for tester in testers:
         if test and tester.get("role") != "maintainer":
             continue
@@ -189,6 +190,8 @@ def send(db: D1 | None, testers: list[dict], jobs_data: dict, today: date, *, ke
                 # Without the memory, some jobs may be sent again. Better than no email.
                 counts["memory_unread"] += 1
         data = rank_result(jobs, credits, profile, today, seen=seen, hash_job=hash_job)
+        # Why jobs weren't picked, added up over all testers: counts only.
+        excluded.update(data["excluded"])
 
         page, one_click = unsubscribe_links(keys["unsubscribe"], tester_id, site)
         subject = subject_for(data, test)
@@ -223,7 +226,7 @@ def send(db: D1 | None, testers: list[dict], jobs_data: dict, today: date, *, ke
                      [tester_id, *hashes, today.isoformat()])
         except D1Error:
             counts["not_remembered"] += 1
-    return dict(counts)
+    return {**counts, "excluded": dict(sorted(excluded.items()))}
 
 
 # ---------------------------------------------------------------------------

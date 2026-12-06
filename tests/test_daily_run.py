@@ -243,6 +243,21 @@ class SendTests(unittest.TestCase):
         # Not sent by this run, so this run remembers nothing for them.
         self.assertEqual(self.db.query("SELECT * FROM sent_jobs WHERE tester_id = ?1", ["a" * 32]), [])
 
+    def test_adds_up_why_jobs_werent_picked_over_all_testers(self):
+        with self.fake_send():
+            counts = daily_run.send(self.db, self.testers, JOBS, TODAY, keys=KEYS)
+        expected = {}
+        for tester in self.testers:
+            profile = daily_run.profile_from_dict(tester["profile"])
+            for reason, n in daily_run.rank_result(JOBS["jobs"], JOBS["credits"], profile, TODAY)["excluded"].items():
+                expected[reason] = expected.get(reason, 0) + n
+        self.assertEqual(counts["excluded"], expected)
+        self.assertTrue(expected)
+        # Rule names and numbers only: never a job, a title, or a country.
+        for value in counts["excluded"]:
+            self.assertNotIn(value, json.dumps(JOBS["jobs"]))
+        self.assertTrue(all(isinstance(n, int) for n in counts["excluded"].values()))
+
     def test_counts_picks_that_couldnt_be_remembered(self):
         self.db.fail_on = "INSERT OR IGNORE"
         with self.fake_send():
