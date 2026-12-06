@@ -81,6 +81,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- The daily run shows why jobs weren't picked: the summary counts how many
+  jobs each rule removed, added up over all testers, and the collector's
+  log shows how each source's postings were labelled. Numbers only.
 - The demo site, Phase 1, in `demo/`: a Cloudflare Worker with the approved
   landing and feedback screens. Personal invite links, CV upload with a bot
   check, and Claude's draft profile, remarks, and questions on a character

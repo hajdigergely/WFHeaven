@@ -408,7 +408,8 @@ class WorkflowTests(unittest.TestCase):
             fetch_jobs.main(["--out", folder, "--himalayas-country", "Japan", "--himalayas-country", "Taiwan",
                              "--himalayas-country", "Japan"])
         self.assertEqual(countries, [None, "Japan", "Taiwan"])
-        self.assertIn("[himalayas country query 2] fetched 0 postings", out.getvalue())
+        self.assertIn("[himalayas country query 2] fetched 0 postings (worldwide 0, restricted 0, unclear 0)",
+                      out.getvalue())
         # The public log never names a tester's country.
         self.assertNotIn("Taiwan", out.getvalue())
 

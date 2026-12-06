@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -383,7 +384,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[{label}] failed: {error}", file=sys.stderr)
             source_counts[name] = "failed"
             continue
-        print(f"[{label}] fetched {len(jobs)} postings")
+        # Counts only: how this source's postings were labelled (ADR 0003).
+        scopes = Counter(job.location_scope for job in jobs)
+        labelled = ", ".join(f"{scope} {scopes[scope]}" for scope in (WORLDWIDE, RESTRICTED, UNCLEAR))
+        print(f"[{label}] fetched {len(jobs)} postings ({labelled})")
         source_counts[name] = len(jobs)
         fetched.extend(jobs)
 
