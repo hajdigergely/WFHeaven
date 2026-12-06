@@ -234,7 +234,7 @@ general terms were reviewed, and its jobs never quote descriptions
 - Create the two Resend keys, a Cloudflare API token with D1 access for
   GitHub Actions, a Himalayas API key, and a random `WFHEAVEN_HASH_KEY`. Add
   them as secrets yourself.
-- Accept ADR 0008 if the daily runs have confirmed it.
+- Accept ADR 0008 if the daily runs have confirmed it. Done on 2026-12-06.
 
 **By hand, after the pull request:** follow
 [Deploy Phase 2](../developer/demo-site.md#deploy-phase-2): apply the
