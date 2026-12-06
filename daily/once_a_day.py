@@ -1,25 +1,28 @@
-"""The once-a-day guard: the daily workflow's first step (ADR 0015).
+"""The once-a-day guard: the daily workflow's first job (ADR 0015).
 
 Two things can start a daily run: the Cloudflare Cron Trigger at 10:37 UTC,
 and GitHub's own schedule later in the day as a fallback. Someone can also
-click Run workflow. Himalayas and Remote OK may be read at most once a day
-(docs/sources.md), so before anything else, this script asks GitHub's API
-whether a daily run already succeeded today (UTC). If one did, the run stops
-before reading any job source.
+click Run workflow, or re-run a run. Himalayas and Remote OK may be read at
+most once a day (docs/sources.md), so before anything else, this script asks
+GitHub's API whether any run of the workflow today (UTC) has already reached
+the "Collect jobs" step. If one did, this run stops before reading any job
+source.
 
-A daily run is recognized by its name: the workflow names `test email` runs
-"Test email" and every other run "Daily collection" (`run-name` in
-collect.yml). A daily run that failed doesn't count, so after a failure the
-next trigger, or a click, can run again.
+A run counts as soon as its "Collect jobs" step has started, whatever
+happened next: a run that failed while emailing, or even while collecting,
+may already have read the sources. The source rules matter more than one
+day's email. A test email never reaches the step, so it never counts. An
+earlier attempt of this same run counts too, so a re-run can't read the
+sources again.
 
-If GitHub's API can't be read, the guard fails and the run stops: the source
-rules matter more than one day's email, and GitHub's fallback schedule tries
-again later that day.
+If GitHub's API can't be read, the guard fails and the run stops, and
+GitHub's fallback schedule tries again later that day.
 
-It needs GITHUB_TOKEN with `actions: read`, GITHUB_REPOSITORY, and
-GITHUB_RUN_ID, which GitHub Actions sets. It writes `run=true` or `run=false`
-to GITHUB_OUTPUT. Standard library only. The log shows run IDs and times,
-never the token.
+It needs GITHUB_TOKEN with `actions: read`, GITHUB_REPOSITORY, GITHUB_RUN_ID,
+and GITHUB_RUN_ATTEMPT, which GitHub Actions sets. It writes `run=true` or
+`run=false` to GITHUB_OUTPUT. With --fail-if-collected it exits with 1
+instead of writing `run=false`, for the collect job's own check. Standard
+library only. The log shows run IDs and times, never the token.
 """
 
 from __future__ import annotations
@@ -33,9 +36,10 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-API = "https://api.github.com/repos/{repo}/actions/workflows/{workflow}/runs"
+API = "https://api.github.com/repos/{repo}/actions"
 WORKFLOW_FILE = "collect.yml"
-DAILY_RUN_NAME = "Daily collection"
+COLLECT_JOB = "collect"
+COLLECT_STEP = "Collect jobs"
 USER_AGENT = "WFHeaven/0.2 (+https://github.com/hajdigergely/WFHeaven)"
 TIMEOUT_SECONDS = 30
 
@@ -44,42 +48,89 @@ class GuardError(RuntimeError):
     """GitHub's API couldn't be read. The message has a status, never the token."""
 
 
-def earlier_daily_run(runs: list[dict], today: str, own_run_id: int | None) -> dict | None:
-    """The first run in `runs` that is a successful daily run created on `today`
-    (YYYY-MM-DD, UTC), other than this run itself, or None."""
-    for run in runs:
+def step_started(job: dict) -> str | None:
+    """When the job's "Collect jobs" step started, or None if it didn't.
+    A skipped step, or one still waiting, didn't start."""
+    if job.get("name") != COLLECT_JOB:
+        return None
+    for step in job.get("steps") or []:
         if (
-            run.get("display_title") == DAILY_RUN_NAME
-            and run.get("conclusion") == "success"
-            and str(run.get("created_at", "")).startswith(today)
-            and run.get("id") != own_run_id
+            step.get("name") == COLLECT_STEP
+            and step.get("status") in ("in_progress", "completed")
+            and step.get("conclusion") != "skipped"
         ):
-            return run
+            return str(step.get("started_at") or "")
     return None
 
 
-def successful_runs_today(repo: str, token: str, today: str, opener=urllib.request.urlopen) -> list[dict]:
-    """The workflow's successful runs created today, newest first, from GitHub's API."""
-    query = urllib.parse.urlencode({"status": "success", "created": f">={today}", "per_page": 100})
-    url = API.format(repo=repo, workflow=WORKFLOW_FILE) + "?" + query
-    request = urllib.request.Request(url, headers={
-        "Accept": "application/vnd.github+json",
-        "Authorization": f"Bearer {token}",
-        "User-Agent": USER_AGENT,
-        "X-GitHub-Api-Version": "2022-11-28",
-    })
-    try:
-        with opener(request, timeout=TIMEOUT_SECONDS) as response:
-            data = json.load(response)
-    except urllib.error.HTTPError as error:
-        error.close()
-        raise GuardError(f"GitHub answered HTTP {error.code}") from None
-    except (urllib.error.URLError, TimeoutError, ValueError) as error:
-        raise GuardError(f"GitHub's API couldn't be read: {type(error).__name__}") from None
-    runs = data.get("workflow_runs") if isinstance(data, dict) else None
-    if not isinstance(runs, list):
-        raise GuardError("GitHub's answer had no list of runs")
-    return runs
+def collected_today(jobs: list[dict], today: str, before_attempt: int | None = None) -> str | None:
+    """When a job in `jobs` started its "Collect jobs" step today (YYYY-MM-DD,
+    UTC), or None. With before_attempt, only earlier attempts of the run count."""
+    for job in jobs:
+        if before_attempt is not None and int(job.get("run_attempt") or 1) >= before_attempt:
+            continue
+        started = step_started(job)
+        if started is not None and started.startswith(today):
+            return started
+    return None
+
+
+class GitHub:
+    def __init__(self, repo: str, token: str, opener=urllib.request.urlopen):
+        self.base = API.format(repo=repo)
+        self.token = token
+        self.opener = opener
+
+    def get(self, path: str, params: dict) -> dict:
+        request = urllib.request.Request(f"{self.base}/{path}?{urllib.parse.urlencode(params)}", headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {self.token}",
+            "User-Agent": USER_AGENT,
+            "X-GitHub-Api-Version": "2022-11-28",
+        })
+        try:
+            with self.opener(request, timeout=TIMEOUT_SECONDS) as response:
+                data = json.load(response)
+        except urllib.error.HTTPError as error:
+            error.close()
+            raise GuardError(f"GitHub answered HTTP {error.code}") from None
+        except (urllib.error.URLError, TimeoutError, ValueError) as error:
+            raise GuardError(f"GitHub's API couldn't be read: {type(error).__name__}") from None
+        if not isinstance(data, dict):
+            raise GuardError("GitHub's answer wasn't an object")
+        return data
+
+    def runs_created_since(self, today: str) -> list[dict]:
+        """Every run of the workflow created since the start of `today`, whatever its result."""
+        data = self.get(f"workflows/{WORKFLOW_FILE}/runs", {"created": f">={today}", "per_page": 100})
+        runs = data.get("workflow_runs")
+        if not isinstance(runs, list):
+            raise GuardError("GitHub's answer had no list of runs")
+        return runs
+
+    def jobs(self, run_id: int) -> list[dict]:
+        """The run's jobs, from every attempt."""
+        data = self.get(f"runs/{run_id}/jobs", {"filter": "all", "per_page": 100})
+        jobs = data.get("jobs")
+        if not isinstance(jobs, list):
+            raise GuardError("GitHub's answer had no list of jobs")
+        return jobs
+
+
+def earlier_collection(github: GitHub, today: str, own_run_id: int | None, own_attempt: int) -> tuple[int, str] | None:
+    """The ID of a run that started "Collect jobs" today, and when, or None.
+    This run counts only for its earlier attempts."""
+    for run in github.runs_created_since(today):
+        run_id = run.get("id")
+        if run_id == own_run_id:
+            if own_attempt <= 1:
+                continue
+            started = collected_today(github.jobs(run_id), today, before_attempt=own_attempt)
+        else:
+            started = collected_today(github.jobs(run_id), today)
+        if started is not None:
+            return run_id, started
+    return None
 
 
 def write_output(name: str, value: str) -> None:
@@ -100,6 +151,8 @@ def main(argv: list[str] | None = None, now: datetime | None = None, opener=urll
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", default="daily",
                         help="the run's mode; only `daily` is checked, because `test email` reads no source")
+    parser.add_argument("--fail-if-collected", action="store_true",
+                        help="exit with 1 instead of writing run=false (the collect job's own check)")
     args = parser.parse_args(argv)
 
     if args.mode != "daily":
@@ -109,25 +162,29 @@ def main(argv: list[str] | None = None, now: datetime | None = None, opener=urll
 
     today = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
     own_run_id = int(os.environ["GITHUB_RUN_ID"]) if os.environ.get("GITHUB_RUN_ID") else None
+    own_attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT") or 1)
+    github = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], opener)
     try:
-        runs = successful_runs_today(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], today, opener)
+        earlier = earlier_collection(github, today, own_run_id, own_attempt)
     except GuardError as error:
         print(f"Couldn't check for an earlier daily run: {error}. Stopping, so no source is read twice.",
               file=sys.stderr)
         write_output("run", "false")
         return 1
 
-    earlier = earlier_daily_run(runs, today, own_run_id)
     if earlier:
-        started = str(earlier.get("created_at", ""))[11:16]
-        print(f"A daily run already succeeded today (run {earlier.get('id')}, started {started} UTC). "
+        run_id, started = earlier
+        at = started[11:16]
+        print(f"A daily run already collected jobs today (run {run_id}, Collect jobs started {at} UTC). "
               "Stopping before any job source is read.")
+        write_summary("## Daily collection\n\nA daily run already collected jobs today "
+                      f"(started {at} UTC), so this run stopped before reading any job source.")
+        if args.fail_if_collected:
+            return 1
         write_output("run", "false")
-        write_summary("## Daily collection\n\nA daily run already succeeded today "
-                      f"(started {started} UTC), so this run stopped before reading any job source.")
         return 0
 
-    print(f"No daily run has succeeded today ({today}, UTC). Going on.")
+    print(f"No daily run has collected jobs today ({today}, UTC). Going on.")
     write_output("run", "true")
     return 0
 

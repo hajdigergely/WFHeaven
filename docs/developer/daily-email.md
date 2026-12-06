@@ -149,9 +149,10 @@ key or any address. It numbers the testers instead of naming them.
 | `Couldn't reach Resend` | A network problem. Restart the run later. |
 
 To restart a run, open it and click **Re-run jobs**. A rerun of a failed run
-reads Himalayas again: the once-a-day guard stops a run only after a daily
-run succeeded that day
-([Daily trigger](daily-trigger.md#what-the-guard-counts)).
+is stopped if the run already reached **Collect jobs**, because the
+once-a-day guard allows one collection a day
+([Daily trigger](daily-trigger.md#what-the-guard-counts)). The picks of an
+unsent email aren't remembered, so the next day's run can send them.
 
 ## Known limits
 

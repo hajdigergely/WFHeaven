@@ -14,8 +14,10 @@ too, with the `maintainer` role
 The workflow is defined in `.github/workflows/collect.yml`, and the per-tester
 steps in `daily/daily_run.py`. Its steps:
 
-1. **Guard** (`daily/once_a_day.py`, a job of its own): if a daily run
-   already succeeded today (UTC), stop before any job source is read
+1. **Guard** (`daily/once_a_day.py`, a job of its own): if any run today
+   (UTC) already started **Collect jobs**, even one that failed later, stop
+   before any job source is read. The collect job checks again in its first
+   step, for re-runs
    ([Daily trigger](daily-trigger.md#what-the-guard-counts)).
 2. Install PyYAML from `requirements.txt`.
 3. **Read testers** (`daily_run.py prepare`): delete unconfirmed sign-ups
@@ -120,10 +122,10 @@ To find the cause:
 4. Click the green **Run workflow** button.
 
 A `daily` run reads Himalayas, emails every tester, and adds the picks to
-the memory. If a daily run already succeeded today, the guard stops it
-before it reads any source, so a click can't read the sources twice. After
-a failed run, fix the cause before you start another one: a failed run may
-already have read the sources. Running the collector on your computer reads
+the memory. If any run today already reached **Collect jobs**, even one
+that failed, the guard stops it before it reads any source, so a click
+can't read the sources twice. After such a failure, fix the cause and wait
+for the next day's run. Running the collector on your computer reads
 Himalayas too. While you work on the code, run the tests
 or a `test email` run instead: neither reads a job source.
 

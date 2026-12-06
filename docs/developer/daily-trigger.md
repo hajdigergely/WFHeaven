@@ -24,9 +24,10 @@ Worker, so the GitHub token is never in a Worker that faces the public.
 3. GitHub answers `204 No Content` and queues the run. The Worker logs
    `Daily run started: GitHub answered HTTP 204.`
 4. The workflow's first job, **guard**, runs `daily/once_a_day.py`. It asks
-   GitHub's API for today's successful runs of the workflow. If a run named
-   **Daily collection** already succeeded today (UTC), the **collect** job
-   is skipped and no job source is read. Otherwise, the run goes on.
+   GitHub's API for today's runs of the workflow and their steps. If any of
+   them already started its **Collect jobs** step today (UTC), the
+   **collect** job is skipped and no job source is read. Otherwise, the run
+   goes on.
 5. At 15:37 UTC, GitHub's schedule starts the workflow again, often late.
    On a day the Cron Trigger worked, the guard stops it. On a day it
    didn't, this run is the daily run.
@@ -40,16 +41,29 @@ failed in Cloudflare. The log never contains the token.
 
 ### What the guard counts
 
-- Only runs named **Daily collection**. The workflow names `test email`
-  runs **Test email** (`run-name` in `collect.yml`), so a test email
-  doesn't block the day's run. A `test email` run skips the guard's check,
-  because it reads no job source.
-- Only runs that **succeeded**. After a failed daily run, the next trigger
-  or a click of **Run workflow** runs again. A failed run may already have
-  read the sources, so fix the cause before you start another `daily` run.
-- If GitHub's API can't be read, the guard fails and nothing runs. The
-  source rules matter more than one day's email, and the 15:37 UTC schedule
-  tries again.
+The source rules matter more than one day's email, so the guard is strict:
+
+- **Any run that started Collect jobs today counts**, whatever happened
+  next. A run that failed while emailing, or even while collecting, may
+  already have read the sources, so it blocks every other daily run that
+  day. Fix the cause; tomorrow's run picks up the jobs, because picks of an
+  unsent email aren't remembered.
+- **Re-runs count too.** The guard reads every attempt of a run. If you
+  re-run a run that got to **Collect jobs**, it stops. **Re-run failed
+  jobs** skips the guard job, so the collect job checks again in its first
+  step, **Check again for an earlier collection**, which fails the re-run.
+- **A test email never counts**, because it never reaches **Collect
+  jobs**, and it skips the guard's check, because it reads no job source.
+  The workflow also names it **Test email** (`run-name`), so it's easy to
+  tell apart in the run history.
+- **A run stopped before Collect jobs doesn't count**, for example one that
+  failed at **Read testers**, or one the guard stopped.
+- **If GitHub's API can't be read**, the guard fails and nothing runs. The
+  15:37 UTC schedule tries again.
+
+The guard finds the step by its name, `Collect jobs`. If you rename the
+step, change `COLLECT_STEP` in `daily/once_a_day.py` too; a test checks
+that they match.
 
 ## Set it up
 
@@ -108,7 +122,7 @@ scheduled start instead:
    > **Logs**. The 10:37 UTC invocation shows
    `Daily run started: GitHub answered HTTP 204.`
 3. After 15:37 UTC, the scheduled run appears, usually later. Its **guard**
-   job says `A daily run already succeeded today`, and the **collect** job
+   job says `A daily run already collected jobs today`, and the **collect** job
    is skipped.
 
 To follow the next invocation live, run `npx wrangler tail` in `trigger/`.

@@ -47,9 +47,10 @@ concurrency:
 
 jobs:
   # The once-a-day guard (ADR 0015): Himalayas and Remote OK may be read at
-  # most once a day, whatever starts the run. If a daily run already
-  # succeeded today (UTC), the collect job is skipped. A test email always
-  # goes on. If GitHub's API can't be read, this job fails and nothing runs.
+  # most once a day, whatever starts the run. If any run today (UTC) already
+  # started its "Collect jobs" step, even one that failed later, the collect
+  # job is skipped. A test email always goes on. If GitHub's API can't be
+  # read, this job fails and nothing runs.
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -74,11 +75,23 @@ jobs:
     if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
     env:
       # Scheduled runs have no inputs, so they count as daily.
       TEST_EMAIL: ${{ inputs.mode == 'test email' }}
     steps:
       - uses: actions/checkout@v4
+
+      # The guard again, because "Re-run failed jobs" re-runs this job
+      # without the guard job. An earlier attempt of this run that started
+      # "Collect jobs" counts, so the step fails and nothing is read twice.
+      - name: Check again for an earlier collection
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode || 'daily' }}
+        run: python3 daily/once_a_day.py --mode "$MODE" --fail-if-collected
 
       - uses: actions/setup-python@v5
         with:
@@ -136,6 +149,7 @@ jobs:
       # every job open to a tester is found (ADR 0008). Himalayas is asked to
       # leave out AI-training gigs only if every tester hides them (ADR 0009).
       # The Himalayas key raises the read limit to 10,000 requests a day.
+      # The guard looks for this step by name (daily/once_a_day.py).
       - name: Collect jobs
         id: collect
         if: env.TEST_EMAIL != 'true'

@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 import urllib.error
+import urllib.parse
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,12 +26,29 @@ sys.path.insert(0, str(ROOT / "daily"))
 import once_a_day  # noqa: E402
 
 NOW = datetime(2026, 12, 7, 15, 37, tzinfo=timezone.utc)
+TODAY = "2026-12-07"
 TOKEN = "ghs_fake_token_for_tests"
 OWN_RUN = 900
 
 
-def run(run_id, title="Daily collection", conclusion="success", created="2026-12-07T10:38:02Z"):
-    return {"id": run_id, "display_title": title, "conclusion": conclusion, "created_at": created}
+def collect_job(step="completed", conclusion="success", started="2026-12-07T10:39:10Z", attempt=1,
+                job_conclusion="success"):
+    """The collect job, with its "Collect jobs" step in the given state."""
+    return {
+        "name": "collect", "run_attempt": attempt, "conclusion": job_conclusion,
+        "steps": [
+            {"name": "Check again for an earlier collection", "status": "completed", "conclusion": "success"},
+            {"name": "Read testers", "status": "completed", "conclusion": "success"},
+            {"name": "Collect jobs", "status": step, "conclusion": conclusion,
+             "started_at": started if step != "queued" else None},
+            {"name": "Rank and email each tester", "status": "completed", "conclusion": job_conclusion},
+        ],
+    }
+
+
+GUARD_JOB = {"name": "guard", "run_attempt": 1, "steps": [
+    {"name": "Check for an earlier daily run today", "status": "completed", "conclusion": "success"}]}
+TEST_EMAIL = [GUARD_JOB, collect_job(conclusion="skipped")]
 
 
 class FakeResponse(io.BytesIO):
@@ -41,35 +59,61 @@ class FakeResponse(io.BytesIO):
         self.close()
 
 
-def github(runs=None, error=None):
-    """A fake urlopen: answers with the runs, or raises the error. Records each request."""
+def github(jobs_by_run=None, error=None):
+    """A fake urlopen. Lists every run in jobs_by_run, and answers each run's
+    jobs, or raises the error. Records each request."""
+    jobs_by_run = jobs_by_run or {}
     requests = []
 
     def opener(request, timeout):
         requests.append(request)
         if error is not None:
             raise error
-        return FakeResponse(json.dumps({"total_count": len(runs), "workflow_runs": runs}).encode())
+        path = urllib.parse.urlparse(request.full_url).path
+        if path.endswith("/workflows/collect.yml/runs"):
+            body = {"workflow_runs": [{"id": run_id} for run_id in jobs_by_run]}
+        else:
+            run_id = int(path.split("/runs/")[1].split("/")[0])
+            body = {"jobs": jobs_by_run[run_id]}
+        return FakeResponse(json.dumps(body).encode())
 
     return opener, requests
 
 
-class EarlierDailyRunTest(unittest.TestCase):
-    def test_a_successful_daily_run_today_counts(self):
-        self.assertEqual(once_a_day.earlier_daily_run([run(1)], "2026-12-07", OWN_RUN)["id"], 1)
+class CollectedTodayTest(unittest.TestCase):
+    def test_a_finished_collection_counts(self):
+        self.assertEqual(once_a_day.collected_today([GUARD_JOB, collect_job()], TODAY), "2026-12-07T10:39:10Z")
 
-    def test_a_test_email_run_does_not_count(self):
-        self.assertIsNone(once_a_day.earlier_daily_run([run(1, title="Test email")], "2026-12-07", OWN_RUN))
+    def test_a_run_that_failed_after_collecting_counts(self):
+        jobs = [GUARD_JOB, collect_job(job_conclusion="failure")]
+        self.assertIsNotNone(once_a_day.collected_today(jobs, TODAY))
 
-    def test_a_failed_daily_run_does_not_count(self):
-        self.assertIsNone(once_a_day.earlier_daily_run([run(1, conclusion="failure")], "2026-12-07", OWN_RUN))
+    def test_a_collection_that_failed_counts(self):
+        # A failed collection may still have read some sources.
+        self.assertIsNotNone(once_a_day.collected_today([collect_job(conclusion="failure")], TODAY))
 
-    def test_yesterdays_run_does_not_count(self):
-        runs = [run(1, created="2026-12-06T23:59:00Z")]
-        self.assertIsNone(once_a_day.earlier_daily_run(runs, "2026-12-07", OWN_RUN))
+    def test_a_collection_in_progress_counts(self):
+        self.assertIsNotNone(once_a_day.collected_today([collect_job(step="in_progress", conclusion=None)], TODAY))
 
-    def test_this_run_does_not_count(self):
-        self.assertIsNone(once_a_day.earlier_daily_run([run(OWN_RUN)], "2026-12-07", OWN_RUN))
+    def test_a_collection_that_was_cancelled_counts(self):
+        self.assertIsNotNone(once_a_day.collected_today([collect_job(conclusion="cancelled")], TODAY))
+
+    def test_a_test_email_does_not_count(self):
+        self.assertIsNone(once_a_day.collected_today(TEST_EMAIL, TODAY))
+
+    def test_a_run_the_guard_stopped_does_not_count(self):
+        self.assertIsNone(once_a_day.collected_today([GUARD_JOB], TODAY))
+
+    def test_a_run_that_failed_before_collecting_does_not_count(self):
+        self.assertIsNone(once_a_day.collected_today([collect_job(step="queued", conclusion=None)], TODAY))
+
+    def test_yesterdays_collection_does_not_count(self):
+        self.assertIsNone(once_a_day.collected_today([collect_job(started="2026-12-06T23:59:00Z")], TODAY))
+
+    def test_only_earlier_attempts_count_with_before_attempt(self):
+        jobs = [collect_job(attempt=2)]
+        self.assertIsNone(once_a_day.collected_today(jobs, TODAY, before_attempt=2))
+        self.assertIsNotNone(once_a_day.collected_today(jobs, TODAY, before_attempt=3))
 
 
 class MainTest(unittest.TestCase):
@@ -82,6 +126,7 @@ class MainTest(unittest.TestCase):
             "GITHUB_TOKEN": TOKEN,
             "GITHUB_REPOSITORY": "hajdigergely/WFHeaven",
             "GITHUB_RUN_ID": str(OWN_RUN),
+            "GITHUB_RUN_ATTEMPT": "1",
             "GITHUB_OUTPUT": str(self.output),
             "GITHUB_STEP_SUMMARY": str(self.summary),
         })
@@ -94,34 +139,56 @@ class MainTest(unittest.TestCase):
             code = once_a_day.main(list(argv), now=NOW, opener=opener)
         return code, out.getvalue() + err.getvalue()
 
-    def test_goes_on_when_no_daily_run_succeeded_today(self):
-        opener, requests = github([run(OWN_RUN, conclusion=None), run(2, title="Test email")])
+    def test_goes_on_when_no_run_collected_today(self):
+        opener, _ = github({OWN_RUN: [GUARD_JOB], 2: TEST_EMAIL, 3: [GUARD_JOB]})
         code, log = self.main(opener)
         self.assertEqual(code, 0)
         self.assertEqual(self.output.read_text(), "run=true\n")
         self.assertIn("Going on", log)
         self.assertFalse(self.summary.exists())
 
-    def test_asks_github_for_todays_successful_runs_of_collect_yml(self):
-        opener, requests = github([])
+    def test_asks_github_for_all_of_todays_runs_and_their_jobs(self):
+        opener, requests = github({5: TEST_EMAIL})
         self.main(opener)
-        [request] = requests
-        self.assertTrue(request.full_url.startswith(
+        runs, jobs = requests
+        self.assertTrue(runs.full_url.startswith(
             "https://api.github.com/repos/hajdigergely/WFHeaven/actions/workflows/collect.yml/runs?"))
-        self.assertIn("status=success", request.full_url)
-        self.assertIn("created=%3E%3D2026-12-07", request.full_url)
-        self.assertEqual(request.get_header("Authorization"), f"Bearer {TOKEN}")
+        self.assertIn("created=%3E%3D2026-12-07", runs.full_url)
+        self.assertNotIn("status=", runs.full_url)  # Failed runs count too.
+        self.assertTrue(jobs.full_url.startswith(
+            "https://api.github.com/repos/hajdigergely/WFHeaven/actions/runs/5/jobs?"))
+        self.assertIn("filter=all", jobs.full_url)  # Every attempt.
+        self.assertEqual(runs.get_header("Authorization"), f"Bearer {TOKEN}")
 
-    def test_stops_when_a_daily_run_already_succeeded_today(self):
-        opener, _ = github([run(5)])
+    def test_stops_when_a_run_failed_after_collecting_today(self):
+        opener, _ = github({5: [GUARD_JOB, collect_job(job_conclusion="failure")]})
         code, log = self.main(opener)
         self.assertEqual(code, 0)  # Not a failure: nothing is wrong.
         self.assertEqual(self.output.read_text(), "run=false\n")
-        self.assertIn("already succeeded today", log)
-        self.assertIn("10:38 UTC", self.summary.read_text())
+        self.assertIn("already collected jobs today", log)
+        self.assertIn("10:39 UTC", self.summary.read_text())
+
+    def test_a_rerun_stops_if_its_first_attempt_collected(self):
+        os.environ["GITHUB_RUN_ATTEMPT"] = "2"
+        opener, _ = github({OWN_RUN: [GUARD_JOB, collect_job(job_conclusion="failure"),
+                                      collect_job(step="queued", conclusion=None, attempt=2)]})
+        code, _ = self.main(opener, ["--fail-if-collected"])
+        self.assertEqual(code, 1)
+        self.assertFalse(self.output.exists())
+
+    def test_a_first_attempt_never_counts_itself(self):
+        opener, requests = github({OWN_RUN: [GUARD_JOB, collect_job(step="in_progress", conclusion=None)]})
+        code, _ = self.main(opener, ["--fail-if-collected"])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(requests), 1)  # Its own jobs aren't even read.
+
+    def test_fail_if_collected_fails_when_another_run_collected(self):
+        opener, _ = github({5: [collect_job()]})
+        code, _ = self.main(opener, ["--fail-if-collected"])
+        self.assertEqual(code, 1)
 
     def test_test_email_mode_never_asks_github(self):
-        opener, requests = github([run(5)])
+        opener, requests = github({5: [collect_job()]})
         code, _ = self.main(opener, ["--mode", "test email"])
         self.assertEqual(code, 0)
         self.assertEqual(self.output.read_text(), "run=true\n")
@@ -142,7 +209,7 @@ class MainTest(unittest.TestCase):
         self.assertEqual(self.output.read_text(), "run=false\n")
 
     def test_never_prints_the_token(self):
-        for opener, _ in (github([run(5)]), github([]),
+        for opener, _ in (github({5: [collect_job()]}), github({}),
                           github(error=urllib.error.URLError(f"bad {TOKEN}"))):
             _, log = self.main(opener)
             self.assertNotIn(TOKEN, log)
@@ -156,22 +223,28 @@ class WorkflowTest(unittest.TestCase):
     def setUpClass(cls):
         import yaml
 
-        text = (ROOT / ".github" / "workflows" / "collect.yml").read_text()
-        cls.workflow = yaml.safe_load(text)
-        cls.text = text
+        cls.workflow = yaml.safe_load((ROOT / ".github" / "workflows" / "collect.yml").read_text())
 
     def test_the_collect_job_runs_only_if_the_guard_says_so(self):
         collect = self.workflow["jobs"]["collect"]
         self.assertEqual(collect["needs"], "guard")
         self.assertEqual(collect["if"], "needs.guard.outputs.run == 'true'")
 
-    def test_the_guard_can_read_runs(self):
-        self.assertEqual(self.workflow["jobs"]["guard"]["permissions"]["actions"], "read")
+    def test_the_guard_finds_the_collect_step_by_its_name(self):
+        steps = self.workflow["jobs"][once_a_day.COLLECT_JOB]["steps"]
+        self.assertIn(once_a_day.COLLECT_STEP, [step.get("name") for step in steps])
 
-    def test_test_email_runs_have_their_own_name(self):
-        # The guard counts only runs named "Daily collection".
-        self.assertIn("'Test email'", self.workflow["run-name"])
-        self.assertIn(f"'{once_a_day.DAILY_RUN_NAME}'", self.workflow["run-name"])
+    def test_the_collect_job_checks_again_before_it_collects(self):
+        # "Re-run failed jobs" re-runs the collect job without the guard job.
+        steps = self.workflow["jobs"]["collect"]["steps"]
+        names = [step.get("name") for step in steps]
+        check = next(i for i, step in enumerate(steps) if "--fail-if-collected" in step.get("run", ""))
+        self.assertLess(check, names.index("Read testers"))
+        self.assertLess(check, names.index(once_a_day.COLLECT_STEP))
+
+    def test_both_jobs_can_read_runs(self):
+        for job in ("guard", "collect"):
+            self.assertEqual(self.workflow["jobs"][job]["permissions"]["actions"], "read")
 
     def test_the_fallback_schedule_is_after_the_cron_trigger_and_not_at_minute_00(self):
         # PyYAML reads the key `on` as True.
