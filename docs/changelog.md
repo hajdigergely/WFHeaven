@@ -7,6 +7,7 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The roadmap has the trigger token's expiry date, 2027-12-06.
 - The once-a-day guard is stricter: any run that started **Collect jobs**
   that day blocks every other daily run, even if it failed later, and
   re-runs are checked too. Before, only a run that succeeded counted.
