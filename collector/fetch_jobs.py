@@ -74,6 +74,7 @@ class Job:
     timezone_requirement: str | None = None
     is_ai_training: bool = False  # An AI-training gig (ADR 0009).  # The sentence that asks for certain hours.
     location_evidence: str = ""  # The text the location label is based on.
+    unclear_reason: str | None = None  # Which rule made the job `unclear` (UNCLEAR_REASONS).
 
 
 # ---------------------------------------------------------------------------
@@ -140,6 +141,7 @@ def apply_label(job: Job, source_evidence: str, source_timezone: str | None = No
     job.allowed_locations = label.allowed
     job.timezone_requirement = label.timezone
     job.location_evidence = label.evidence
+    job.unclear_reason = label.reason
     return job
 
 
@@ -388,6 +390,10 @@ def main(argv: list[str] | None = None) -> int:
         scopes = Counter(job.location_scope for job in jobs)
         labelled = ", ".join(f"{scope} {scopes[scope]}" for scope in (WORLDWIDE, RESTRICTED, UNCLEAR))
         print(f"[{label}] fetched {len(jobs)} postings ({labelled})")
+        # Which rule made each unclear posting unclear: rule names and numbers only.
+        reasons = Counter(job.unclear_reason for job in jobs if job.location_scope == UNCLEAR)
+        if reasons:
+            print(f"[{label}] unclear because: " + ", ".join(f"{why} {n}" for why, n in reasons.most_common()))
         source_counts[name] = len(jobs)
         fetched.extend(jobs)
 
