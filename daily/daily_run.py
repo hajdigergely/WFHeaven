@@ -49,6 +49,7 @@ from rank_jobs import Profile, ProfileError, profile_from_dict, rank_result  # n
 from send_email import (  # noqa: E402
     DEFAULT_SENDER,
     REPLY_TO,
+    AlreadySent,
     SendError,
     build_html,
     build_text,
@@ -168,7 +169,7 @@ def send(db: D1 | None, testers: list[dict], jobs_data: dict, today: date, *, ke
          test: bool = False, sender: str = DEFAULT_SENDER, site: str = SITE_URL) -> dict:
     """Rank, email, and remember, one tester at a time. Returns counts only."""
     jobs, credits = jobs_data.get("jobs", []), jobs_data.get("credits", {})
-    counts = Counter(testers=0, sent=0, failed=0, not_remembered=0, picks=0)
+    counts = Counter(testers=0, sent=0, already_sent=0, failed=0, not_remembered=0, picks=0)
     for tester in testers:
         if test and tester.get("role") != "maintainer":
             continue
@@ -198,6 +199,12 @@ def send(db: D1 | None, testers: list[dict], jobs_data: dict, today: date, *, ke
         try:
             send_email(keys["resend"], sender, tester["email"], subject, html, text, key,
                        reply_to=REPLY_TO, headers=headers)
+        except AlreadySent:
+            # An earlier run already emailed this tester today: one email a
+            # day, as intended, not a failure. Its picks were remembered then.
+            print(f"Tester {counts['testers']}: already emailed today, skipped.", file=sys.stderr)
+            counts["already_sent"] += 1
+            continue
         except SendError as error:
             # Numbered, never named. SendError's message holds no key or address.
             print(f"Tester {counts['testers']}: email not sent: {error}", file=sys.stderr)
@@ -273,7 +280,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.summary:
         args.summary.write_text(json.dumps(counts), encoding="utf-8")
-    print(f"Testers: {counts['testers']}. Emails sent: {counts['sent']}. Failed: {counts['failed']}. "
+    print(f"Testers: {counts['testers']}. Emails sent: {counts['sent']}. "
+          f"Already emailed today: {counts['already_sent']}. Failed: {counts['failed']}. "
           f"Picks sent: {counts['picks']}. Not remembered: {counts['not_remembered']}.")
     if args.test and counts["testers"] == 0:
         print("No maintainer in D1. Add yourself with daily/add_tester.py.", file=sys.stderr)

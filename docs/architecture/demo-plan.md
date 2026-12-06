@@ -167,7 +167,8 @@ flowchart LR
    applies to their own email. Collection asks Himalayas to hide AI-training
    gigs only if every tester is set to `hide`.
 4. **Email per tester.** One email each, with an idempotency key made from
-   the tester and the date, so a rerun can't send twice. One failed email
+   the tester and the date, so a rerun can't send twice: a tester already
+   emailed that day is skipped, not counted as failed. One failed email
    doesn't stop the others; the run fails at the end if any failed.
 5. **Remember per tester.** After a tester's email is sent, the run writes
    HMAC-SHA256 hashes of the picks to D1, and deletes hashes older than 60

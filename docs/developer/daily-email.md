@@ -75,7 +75,10 @@ remembered, so the next run can pick them again.
 
 Each daily email carries an idempotency key made of the tester's ID and the
 date. If you restart a run the same day, Resend doesn't deliver the same
-tester's email twice within 24 hours.
+tester's email twice within 24 hours. A second run usually picks different
+jobs, because the first run's picks are remembered, so its email differs.
+Resend then refuses the key with `409 invalid_idempotent_request`. The run
+counts that tester as **Already emailed today, skipped**, not as a failure.
 
 ## Secrets
 
@@ -140,6 +143,7 @@ key or any address. It numbers the testers instead of naming them.
 | --- | --- |
 | `401` or `403` with `missing_api_key` or `restricted_api_key` | Check `RESEND_API_KEY`. Create a new key in Resend if needed. |
 | `403 validation_error` | Check that `wfheaven.app` is verified in Resend, and that the key may send from it. |
+| `409 invalid_idempotent_request` | Not a failure: an earlier run already emailed this tester today. The step prints `already emailed today, skipped`. |
 | `429` | A sending limit was reached. The mailer retries once. Try again the next day. |
 | `500` or `503` | Resend had a problem. The mailer retries once. Restart the run later. |
 | `Couldn't reach Resend` | A network problem. Restart the run later. |
