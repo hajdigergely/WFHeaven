@@ -81,6 +81,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- [ADR 0015](decisions/0015-trigger-the-daily-run.md), Proposed: start the
+  daily run from a Cloudflare Cron Trigger instead of GitHub's schedule, which
+  was late or missing three days in a row.
 - The demo site, Phase 1, in `demo/`: a Cloudflare Worker with the approved
   landing and feedback screens. Personal invite links, CV upload with a bot
   check, and Claude's draft profile, remarks, and questions on a character
