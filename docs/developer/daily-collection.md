@@ -14,8 +14,11 @@ too, with the `maintainer` role
 The workflow is defined in `.github/workflows/collect.yml`, and the per-tester
 steps in `daily/daily_run.py`. Its steps:
 
-1. Install PyYAML from `requirements.txt`.
-2. **Read testers** (`daily_run.py prepare`): delete unconfirmed sign-ups
+1. **Guard** (`daily/once_a_day.py`, a job of its own): if a daily run
+   already succeeded today (UTC), stop before any job source is read
+   ([Daily trigger](daily-trigger.md#what-the-guard-counts)).
+2. Install PyYAML from `requirements.txt`.
+3. **Read testers** (`daily_run.py prepare`): delete unconfirmed sign-ups
    older than 7 days and sent-job hashes older than 60 days, read the active
    testers from D1, and check each profile with the ranking rules. It writes
    three files to the runner's temporary folder:
@@ -25,37 +28,42 @@ steps in `daily/daily_run.py`. Its steps:
       their other countries, most shared first, up to 10
     - `hide_ai_training.txt`: `true` only if every tester's `ai_training`
       is `hide`
-3. **Collect jobs** once, with `--include-restricted`, so jobs limited to
+4. **Collect jobs** once, with `--include-restricted`, so jobs limited to
    some countries reach the ranker, one `--himalayas-country` per line of
    `countries.txt` ([ADR 0008](../decisions/0008-himalayas-country-query.md)),
    and `--himalayas-hide-ai-training` if the file says `true`
    ([ADR 0009](../decisions/0009-tag-ai-training-gigs.md)).
-4. **Rank and email each tester** (`daily_run.py send`). For each tester:
+5. **Rank and email each tester** (`daily_run.py send`). For each tester:
    read their sent-job hashes, rank the jobs against their profile, send
    the email with their unsubscribe link, and only if it was sent, save
    keyed hashes of the picks. A failed email doesn't stop the others. The
    step fails at the end if any email failed.
-5. Write the summary and fail the run if a source failed.
+6. Write the summary and fail the run if a source failed.
 
 ## When it runs
 
-Every day at 10:37 UTC. The time follows the [source rules](../sources.md):
+Every day at 10:37 UTC. A Cloudflare Cron Trigger starts the run through
+GitHub's API ([Daily trigger](daily-trigger.md),
+[ADR 0015](../decisions/0015-trigger-the-daily-run.md)), because GitHub's
+own schedule started runs up to 8 hours late. GitHub's schedule, at 15:37
+UTC, is a fallback for a day the Cron Trigger fails. On other days, the
+guard stops it.
 
-- Himalayas and Remote OK may be read at most once a day.
+The times follow the [source rules](../sources.md):
+
+- Himalayas and Remote OK may be read at most once a day. The guard makes
+  sure of it, whatever starts the run.
 - Jobicy must not be read at minute 00.
 
-GitHub can start a scheduled run late, or drop it, when its servers are busy.
-The busiest times are the top of each hour and, in practice, the early
-morning in UTC: the first run, scheduled for 06:17 UTC, started over two hours
-late. The time is outside 00:00 to 08:00 UTC and away from the top of the hour
-to make delays less likely. If a run is late, see
-[The daily collection didn't run on time](../kb/daily-collection-late.md).
+If no run started, see
+[The daily run didn't start](../kb/daily-run-didnt-start.md).
 
 ## Check a run
 
 1. On GitHub, open the repository and click **Actions**.
 2. In the list of workflows, click **Daily collection**.
-3. Click a run. The summary shows:
+3. Click a run. A run that the guard stopped says so in its summary, and
+   its **collect** job is skipped. Otherwise, the summary shows:
     - how many postings each source returned. Himalayas has a row for the
       worldwide query and one for each country query, numbered:
       `Himalayas (country query 1)`. The country isn't named, because it
@@ -81,9 +89,9 @@ or testers' countries.
 
 ## When a run fails
 
-A run fails when a source fails or returns no postings (a Himalayas country
-query only when it fails, because a day without such jobs is normal), when
-D1 can't be read, or when any tester's email can't be sent. A tester whose
+A run fails when the guard can't read GitHub's API, when a source fails or
+returns no postings (a Himalayas country query only when it fails, because
+a day without such jobs is normal), when D1 can't be read, or when any tester's email can't be sent. A tester whose
 stored profile breaks the ranking rules gets no email; the **Read testers**
 step counts them as `Profiles skipped`. GitHub then emails the
 person who last changed the schedule in `collect.yml`.
@@ -111,15 +119,17 @@ To find the cause:
       memory. See [Send a test email](daily-email.md#send-a-test-email).
 4. Click the green **Run workflow** button.
 
-A `daily` run reads Himalayas again, emails every tester, and adds the
-picks to the memory. Use it
-only if no scheduled run has appeared by 16:00 UTC, or to rerun after that
-day's scheduled run failed and you fixed the cause. Running the collector on
-your computer reads Himalayas too. While you work on the code, run the tests
+A `daily` run reads Himalayas, emails every tester, and adds the picks to
+the memory. If a daily run already succeeded today, the guard stops it
+before it reads any source, so a click can't read the sources twice. After
+a failed run, fix the cause before you start another one: a failed run may
+already have read the sources. Running the collector on your computer reads
+Himalayas too. While you work on the code, run the tests
 or a `test email` run instead: neither reads a job source.
 
 ## If the schedule stops
 
 GitHub turns off scheduled workflows in a public repository after 60 days with
-no activity in the repository. To turn it back on, open **Actions**, click
+no activity in the repository. A workflow that's turned off can't be started
+by the Cron Trigger either. To turn it back on, open **Actions**, click
 **Daily collection**, and click **Enable workflow**.

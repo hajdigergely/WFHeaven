@@ -129,11 +129,20 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 
 ## Follow-ups
 
-- [ ] Late scheduled runs. On 2026-12-04, the daily run scheduled for 06:17
+- [x] Late scheduled runs. On 2026-12-04, the daily run scheduled for 06:17
       UTC started at 14:46 UTC, more than 8 hours late. On 2026-12-05, the run
-      scheduled for 10:37 UTC still hadn't started at 13:20 UTC. If this goes
-      on, decide in an ADR whether to start the workflow from an external
-      scheduler ([The daily collection didn't run on time](kb/daily-collection-late.md)).
+      scheduled for 10:37 UTC still hadn't started at 13:20 UTC. A Cloudflare
+      Cron Trigger now starts the run at 10:37 UTC, with GitHub's schedule as
+      a fallback and a once-a-day guard
+      ([ADR 0015](decisions/0015-trigger-the-daily-run.md),
+      [Daily trigger](developer/daily-trigger.md))
+- [ ] Deploy the daily trigger: create the GitHub token, deploy
+      `wfheaven-trigger`, and set its secret
+      ([Set it up](developer/daily-trigger.md#set-it-up)). Then check the
+      start time of the first seven runs
+- [ ] Renew the trigger's GitHub token before it expires. Expiry date: not
+      set yet
+      ([Renew the token](developer/daily-trigger.md#renew-the-token))
 
 ## Not planned
 

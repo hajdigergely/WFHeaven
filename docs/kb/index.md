@@ -24,5 +24,6 @@ each time someone uses them.
 | Article | State |
 | --- | --- |
 | [A job source returns no jobs](source-returns-no-jobs.md) | Not validated |
-| [The daily collection didn't run on time](daily-collection-late.md) | Not validated |
+| [The daily run didn't start](daily-run-didnt-start.md) | Not validated |
+| [The daily collection didn't run on time](daily-collection-late.md) | Archived |
 | [An upload fails with error 1102](upload-fails-error-1102.md) | Not validated |

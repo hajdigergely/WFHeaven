@@ -148,9 +148,10 @@ key or any address. It numbers the testers instead of naming them.
 | `500` or `503` | Resend had a problem. The mailer retries once. Restart the run later. |
 | `Couldn't reach Resend` | A network problem. Restart the run later. |
 
-To restart a run, open it and click **Re-run jobs**. A rerun reads Himalayas
-again, so follow the rule in
-[The daily collection didn't run on time](../kb/daily-collection-late.md).
+To restart a run, open it and click **Re-run jobs**. A rerun of a failed run
+reads Himalayas again: the once-a-day guard stops a run only after a daily
+run succeeded that day
+([Daily trigger](daily-trigger.md#what-the-guard-counts)).
 
 ## Known limits
 

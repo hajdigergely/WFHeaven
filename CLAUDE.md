@@ -40,6 +40,7 @@ mkdocs build --strict
 python3 -m pip install -r requirements.txt   # once, for the tests
 python3 -m unittest discover tests
 (cd demo && npm ci && npm run typecheck && npm test)   # the demo Worker
+(cd trigger && npm ci && npm run typecheck && npm test)   # the daily trigger
 ```
 
 CI fails Vale only on errors (`vale_flags: "--minAlertLevel=error"`), but read
@@ -87,14 +88,28 @@ Read `docs/sources.md` before touching the collector. In short:
   region covers. Data: add places here, with a test. The ranker imports it.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
-- `.github/workflows/collect.yml`: daily at 10:37 UTC: read testers from
-  D1, collect once, rank and email each tester, remember. It doesn't keep
+- `.github/workflows/collect.yml`: daily, started at 10:37 UTC by the
+  daily trigger (GitHub's schedule at 15:37 UTC is a fallback). First a
+  once-a-day guard, then: read testers from D1, collect once, rank and
+  email each tester, remember. It doesn't keep
   the job file (ADR 0004). It keeps only keyed hashes of sent job IDs in D1
   (ADR 0012), saved only after each email is sent. The log and summary must
   show counts only: never job details, keys, email addresses, profiles, or
   testers' countries. Don't start a `daily` run by hand to test it, because
   each run reads Himalayas and emails every tester. Use the `test email`
   mode instead: it reads no job source and emails only the maintainer.
+- `daily/once_a_day.py`: the workflow's first job (ADR 0015). Stops the
+  run before any source is read if a run named `Daily collection` already
+  succeeded today (UTC); `test email` runs are named `Test email`. Fails,
+  and stops the run, if GitHub's API can't be read. Tests in
+  `tests/test_once_a_day.py` fake GitHub.
+- `trigger/`: the `wfheaven-trigger` Worker (ADR 0015), separate from the
+  demo. A Cron Trigger at 10:37 UTC calls GitHub's dispatch API for
+  `collect.yml` in `daily` mode with the `GITHUB_TOKEN` secret, a
+  fine-grained token the maintainer creates and sets. No routes. Logs
+  GitHub's status, never the token. Never start it by hand to test: each
+  start is a real daily run. Tests in `trigger/test/` fake GitHub. Docs:
+  `docs/developer/daily-trigger.md`.
 - `daily/daily_run.py`: the per-tester daily run (`prepare`, `send`), with
   `daily/d1.py`, a standard-library client for D1's HTTP API.
   `daily/add_tester.py` adds `profiles/gergely.yaml` to D1 as the

@@ -1,6 +1,6 @@
 # 0015 Start the daily run from a Cloudflare Cron Trigger
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-06
 
 ## Context
@@ -64,22 +64,29 @@ GitHub's schedule.
 1. **A separate, small Worker**, not the demo's Worker, so the GitHub token
     is never in the Worker that faces the public. It has no routes: only a
     `scheduled()` handler that calls the dispatch API, and logs the HTTP
-    status, never the token.
-2. **A once-a-day guard in the workflow.** A first step checks, with the
+    status, never the token. It retries once after a GitHub server error or
+    a network error, and never after any other answer.
+2. **A once-a-day guard in the workflow.** A first job checks, with the
     workflow's own `GITHUB_TOKEN`, whether a `daily` run already succeeded
     today. If one did, the run stops before reading any job source. This
     protects the source rules whatever starts the run: the Cron Trigger, a
-    retry, or a click.
-3. **GitHub's schedule stays as a late fallback**, moved to a later time,
-    such as 15:37 UTC. With the guard, it does nothing on a day the Cron
-    Trigger worked, and starts the run on a day it didn't.
+    retry, or a click. Test-email runs get their own run name, so they don't
+    count. If GitHub's API can't be read, the guard fails and nothing runs.
+3. **GitHub's schedule stays as a late fallback**, at 15:37 UTC. With the
+    guard, it does nothing on a day the Cron Trigger worked, and starts the
+    run on a day it didn't.
 4. **The maintainer creates the token** and sets it with
     `wrangler secret put`. Claude never sees it.
 
 ## Consequences
 
-- The run starts at about 10:37 UTC every day, and the kb article becomes a
-  rare fallback.
+- The run starts at about 10:37 UTC every day. The kb article
+  [The daily collection didn't run on time](../kb/daily-collection-late.md)
+  is archived; [The daily run didn't start](../kb/daily-run-didnt-start.md)
+  replaces it.
+- Only a daily run that **succeeded** blocks the next one. A daily run that
+  fails after reading the sources doesn't, so the maintainer fixes the
+  cause before starting another.
 - Himalayas and Remote OK are read at most once a day, even with two
   triggers, because of the guard.
 - A new token to renew. Its expiry date goes in the roadmap, and an expired
@@ -87,3 +94,5 @@ GitHub's schedule.
   schedule still starting a late run.
 - To measure after the change: the start time of the next seven runs. If
   GitHub's dispatch is also slow, revisit this decision.
+- Built in `trigger/` and `daily/once_a_day.py`
+  ([Daily trigger](../developer/daily-trigger.md)).

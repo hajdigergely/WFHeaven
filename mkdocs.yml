@@ -64,12 +64,14 @@ nav:
       - kb/index.md
       - Article template: kb/_template.md
       - "A source returns no jobs": kb/source-returns-no-jobs.md
+      - "The daily run didn't start": kb/daily-run-didnt-start.md
       - "The daily collection didn't run on time": kb/daily-collection-late.md
       - "An upload fails with error 1102": kb/upload-fails-error-1102.md
   - Job sources: sources.md
   - Developer guide:
       - Run the collector: developer/run-the-collector.md
       - Daily collection: developer/daily-collection.md
+      - Daily trigger: developer/daily-trigger.md
       - Rank jobs: developer/rank-jobs.md
       - Remember picked jobs: developer/remember-picks.md
       - Daily email: developer/daily-email.md

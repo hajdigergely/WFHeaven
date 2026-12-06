@@ -1,0 +1,62 @@
+# The daily run didn't start
+
+- **State:** Not validated
+- **Last updated:** 2026-12-06
+
+## Issue
+
+Testers didn't get the daily email. On GitHub, **Actions** > **Daily
+collection** shows no run for today that started around 10:37 UTC.
+
+## Environment
+
+- The [daily trigger](../developer/daily-trigger.md), the
+  `wfheaven-trigger` Worker on Cloudflare, with its Cron Trigger at
+  10:37 UTC
+- The [daily collection](../developer/daily-collection.md) workflow,
+  `.github/workflows/collect.yml`, with its fallback schedule at 15:37 UTC
+  and its once-a-day guard
+
+## Resolution
+
+1. On GitHub, click **Actions**, and then click **Daily collection**.
+   Check today's runs:
+    - If a run named **Daily collection** is queued or in progress, wait
+      for it to finish.
+    - If one succeeded today, the run did start. For a missing email, see
+      [When sending fails](../developer/daily-email.md#when-sending-fails).
+    - If one failed, open it and fix the cause first. A failed run may
+      already have read the job sources.
+2. In the Cloudflare dashboard, open **Workers & Pages** >
+   `wfheaven-trigger` > **Logs**, and find today's 10:37 UTC invocation.
+3. Match its log line:
+    - `GitHub answered HTTP 401, "Bad credentials"`: the token has
+      expired or was deleted. Follow
+      [Renew the token](../developer/daily-trigger.md#renew-the-token).
+    - `GitHub answered HTTP 403` or `HTTP 404`: the token can't start the
+      workflow. Check that it covers `hajdigergely/WFHeaven` and has
+      **Actions: Read and write**, as in
+      [Create the GitHub token](../developer/daily-trigger.md#create-the-github-token).
+    - `the GITHUB_TOKEN secret isn't set`: in `trigger/`, run
+      `npx wrangler secret put GITHUB_TOKEN`.
+    - `GitHub answered HTTP 5xx` twice, or `the request failed`: GitHub
+      had a problem. Nothing to fix.
+    - `Daily run started: GitHub answered HTTP 204.`: GitHub accepted the
+      run. Check [GitHub's status page](https://www.githubstatus.com/) for
+      problems with Actions.
+    - No invocation at 10:37 UTC: run `npx wrangler deploy` in `trigger/`,
+      and check that it prints the schedule `37 10 * * *`.
+4. Start today's run. Either wait for the fallback schedule at 15:37 UTC,
+   which GitHub may start hours late, or click **Run workflow**, keep
+   **mode** set to `daily`, and click the green **Run workflow** button.
+   Starting it by hand is safe: if any daily run succeeds first, the guard
+   stops the other one before it reads a job source.
+
+## Cause
+
+GitHub starts scheduled runs when it has capacity: on 2026-12-04 and
+2026-12-05 the schedule ran 4 and 8 hours late, and on 2026-12-06 it hadn't
+started by 14:38 UTC. Since
+[ADR 0015](../decisions/0015-trigger-the-daily-run.md), a Cloudflare Cron
+Trigger starts the run instead, through GitHub's API, so a missing run now
+usually means the Worker's call failed, most often because of the token.
