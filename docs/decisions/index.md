@@ -20,6 +20,7 @@ consequences.
 | [0012](0012-demo-privacy.md) | Keep the demo's personal data to a minimum | Accepted |
 | [0013](0013-email-links-and-the-tester-run.md) | Secure the email links, and run the daily email per tester | Proposed |
 | [0014](0014-follow-up-chat.md) | Keep the follow-up chat in the browser, and answer it with Haiku | Accepted |
+| [0015](0015-trigger-the-daily-run.md) | Start the daily run from a Cloudflare Cron Trigger | Proposed |
 
 ## Writing a new ADR
 

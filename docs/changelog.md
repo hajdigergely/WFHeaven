@@ -81,6 +81,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- [ADR 0015](decisions/0015-trigger-the-daily-run.md), Proposed: start the
+  daily run from a Cloudflare Cron Trigger instead of GitHub's schedule, which
+  was late or missing three days in a row.
 - The daily run shows why jobs weren't picked: the summary counts how many
   jobs each rule removed, added up over all testers, and the collector's
   log shows how each source's postings were labelled. Numbers only.
