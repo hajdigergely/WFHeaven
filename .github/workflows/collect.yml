@@ -181,6 +181,7 @@ jobs:
               lines += ["", "| Emails | Count |", "| --- | --- |",
                         f"| Testers | {counts.get('testers', 0)} |",
                         f"| Emails sent | {counts.get('sent', 0)} |",
+              f"| Already emailed today, skipped | {counts.get('already_sent', 0)} |",
                         f"| Emails failed | {counts.get('failed', 0)} |",
                         f"| Picks sent, all testers | {counts.get('picks', 0)} |",
                         f"| Sent but not remembered | {counts.get('not_remembered', 0)} |"]

@@ -63,9 +63,10 @@ to make delays less likely. If a run is late, see
     - how many jobs were kept after filtering, and how many of them are
       labelled `worldwide`, `restricted`, and `unclear`, and how many are
       tagged as AI-training gigs
-    - how many testers there were, how many emails were sent and failed,
-      how many picks were sent in all, and how many emails were sent but
-      their picks couldn't be saved
+    - how many testers there were, how many emails were sent, skipped
+      because an earlier run already emailed that tester the same day, and
+      failed, how many picks were sent in all, and how many emails were
+      sent but their picks couldn't be saved
 
 The summary shows counts only. Logs and summaries of a public repository are
 public, so they never contain job details, keys, email addresses, profiles,

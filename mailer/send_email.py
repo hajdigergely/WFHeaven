@@ -61,6 +61,16 @@ class SendError(RuntimeError):
     """Sending failed. The message never contains the key or an address."""
 
 
+class AlreadySent(SendError):
+    """Resend refused the idempotency key: an email with it was already sent.
+
+    Resend answers 409 `invalid_idempotent_request` when the same key comes
+    back within 24 hours with a different body. The daily run's key is the
+    tester and the date, so this means the tester was already emailed today,
+    for example by an earlier run the same day.
+    """
+
+
 # ---------------------------------------------------------------------------
 # Building the email
 # ---------------------------------------------------------------------------
@@ -363,6 +373,8 @@ def send_email(api_key: str, sender: str, to: str, subject: str, html_body: str,
                 except ValueError:
                     body = {}
             reason = f"Resend answered {error.code} {body.get('name', '')}: {body.get('message', '')}".strip()
+            if error.code == 409 and body.get("name") == "invalid_idempotent_request":
+                raise AlreadySent(redact(reason, [api_key, to])) from None
             if error.code not in RETRY_STATUSES or attempt == retries:
                 raise SendError(redact(reason, [api_key, to])) from None
         except (urllib.error.URLError, TimeoutError) as error:

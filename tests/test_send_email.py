@@ -187,6 +187,23 @@ class SendTests(unittest.TestCase):
                 send_email.send_email(KEY, "a@b.dev", TO, "s", "h", "t")
         self.assertEqual(urlopen.call_count, 1)
 
+    def test_a_used_idempotency_key_means_already_sent(self):
+        # What Resend answered on 2026-12-05, when a second run the same day
+        # sent a different email with the same tester-and-date key.
+        error = http_error(409, {"name": "invalid_idempotent_request",
+                                 "message": "This idempotency key has been used ..."})
+        with mock.patch("urllib.request.urlopen", side_effect=error) as urlopen, mock.patch("time.sleep"):
+            with self.assertRaises(send_email.AlreadySent):
+                send_email.send_email(KEY, "a@b.dev", TO, "s", "h", "t", key="wfheaven-daily/a/2026-12-05")
+        self.assertEqual(urlopen.call_count, 1)
+
+    def test_other_conflicts_are_still_failures(self):
+        error = http_error(409, {"name": "concurrent_idempotent_requests"})
+        with mock.patch("urllib.request.urlopen", side_effect=error), mock.patch("time.sleep"):
+            with self.assertRaises(send_email.SendError) as caught:
+                send_email.send_email(KEY, "a@b.dev", TO, "s", "h", "t", key="k")
+        self.assertNotIsInstance(caught.exception, send_email.AlreadySent)
+
     def test_network_error_after_retry_fails(self):
         with mock.patch("urllib.request.urlopen", side_effect=urllib.error.URLError("down")), \
                 mock.patch("time.sleep"):

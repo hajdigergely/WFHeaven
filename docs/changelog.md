@@ -159,6 +159,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Fixed
 
+- A second daily run on the same day no longer fails. On 2026-12-05, a
+  daily run started by hand emailed the maintainer, and the late scheduled
+  run then failed when Resend refused the same tester-and-date key with
+  `409 invalid_idempotent_request`. That answer now means "already emailed
+  today": the tester is skipped and counted, and the run doesn't fail.
 - A job whose location is unclear can no longer appear among the near
   misses. Before, a job with no target title was excluded as `no target
   title` before the location rule ran.
