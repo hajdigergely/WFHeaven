@@ -25,8 +25,10 @@ collection** shows no run for today that started around 10:37 UTC.
       for it to finish.
     - If one succeeded today, the run did start. For a missing email, see
       [When sending fails](../developer/daily-email.md#when-sending-fails).
-    - If one failed, open it and fix the cause first. A failed run may
-      already have read the job sources.
+    - If one failed, open it. If its **Collect jobs** step ran, the job
+      sources were read, and the guard stops any other daily run today. Fix
+      the cause; tomorrow's run sends the jobs this run didn't. If it
+      failed before **Collect jobs**, fix the cause and go on to step 4.
 2. In the Cloudflare dashboard, open **Workers & Pages** >
    `wfheaven-trigger` > **Logs**, and find today's 10:37 UTC invocation.
 3. Match its log line:
@@ -49,8 +51,8 @@ collection** shows no run for today that started around 10:37 UTC.
 4. Start today's run. Either wait for the fallback schedule at 15:37 UTC,
    which GitHub may start hours late, or click **Run workflow**, keep
    **mode** set to `daily`, and click the green **Run workflow** button.
-   Starting it by hand is safe: if any daily run succeeds first, the guard
-   stops the other one before it reads a job source.
+   Starting it by hand is safe: once a run reaches **Collect jobs**, the
+   guard stops every other daily run that day before it reads a job source.
 
 ## Cause
 

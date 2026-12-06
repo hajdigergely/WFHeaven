@@ -98,10 +98,12 @@ Read `docs/sources.md` before touching the collector. In short:
   testers' countries. Don't start a `daily` run by hand to test it, because
   each run reads Himalayas and emails every tester. Use the `test email`
   mode instead: it reads no job source and emails only the maintainer.
-- `daily/once_a_day.py`: the workflow's first job (ADR 0015). Stops the
-  run before any source is read if a run named `Daily collection` already
-  succeeded today (UTC); `test email` runs are named `Test email`. Fails,
-  and stops the run, if GitHub's API can't be read. Tests in
+- `daily/once_a_day.py`: the workflow's first job (ADR 0015), and the
+  collect job's first step, for re-runs. Stops the run before any source
+  is read if any run today (UTC), or an earlier attempt of this one,
+  already started the `Collect jobs` step, even if it failed later. It
+  finds the step by name: rename both together. Fails, and stops the run,
+  if GitHub's API can't be read. Tests in
   `tests/test_once_a_day.py` fake GitHub.
 - `trigger/`: the `wfheaven-trigger` Worker (ADR 0015), separate from the
   demo. A Cron Trigger at 10:37 UTC calls GitHub's dispatch API for

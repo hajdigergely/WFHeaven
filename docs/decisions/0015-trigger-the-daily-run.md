@@ -67,11 +67,12 @@ GitHub's schedule.
     status, never the token. It retries once after a GitHub server error or
     a network error, and never after any other answer.
 2. **A once-a-day guard in the workflow.** A first job checks, with the
-    workflow's own `GITHUB_TOKEN`, whether a `daily` run already succeeded
-    today. If one did, the run stops before reading any job source. This
-    protects the source rules whatever starts the run: the Cron Trigger, a
-    retry, or a click. Test-email runs get their own run name, so they don't
-    count. If GitHub's API can't be read, the guard fails and nothing runs.
+    workflow's own `GITHUB_TOKEN`, whether any run today already started
+    its **Collect jobs** step, even one that failed later. If one did, the
+    run stops before reading any job source. This protects the source rules
+    whatever starts the run: the Cron Trigger, a retry, a re-run, or a
+    click. A test email never reaches that step, so it doesn't count. If
+    GitHub's API can't be read, the guard fails and nothing runs.
 3. **GitHub's schedule stays as a late fallback**, at 15:37 UTC. With the
     guard, it does nothing on a day the Cron Trigger worked, and starts the
     run on a day it didn't.
@@ -84,9 +85,12 @@ GitHub's schedule.
   [The daily collection didn't run on time](../kb/daily-collection-late.md)
   is archived; [The daily run didn't start](../kb/daily-run-didnt-start.md)
   replaces it.
-- Only a daily run that **succeeded** blocks the next one. A daily run that
-  fails after reading the sources doesn't, so the maintainer fixes the
-  cause before starting another.
+- Any run that reached **Collect jobs** blocks every other daily run that
+  day, even if it failed later. A day whose run failed after collecting
+  gets no second try: the source rules matter more than one day's email.
+  Picks of an unsent email aren't remembered, so the next day's run sends
+  them. (Changed on 2026-12-06, before the first run with the guard: at
+  first, only a run that succeeded counted.)
 - Himalayas and Remote OK are read at most once a day, even with two
   triggers, because of the guard.
 - A new token to renew. Its expiry date goes in the roadmap, and an expired

@@ -7,6 +7,9 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The once-a-day guard is stricter: any run that started **Collect jobs**
+  that day blocks every other daily run, even if it failed later, and
+  re-runs are checked too. Before, only a run that succeeded counted.
 - ADR 0015 is accepted and built. A new Worker, `wfheaven-trigger` in
   `trigger/`, starts the daily run at 10:37 UTC with a Cloudflare Cron
   Trigger and GitHub's dispatch API. GitHub's schedule moves to 15:37 UTC
