@@ -7,6 +7,17 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- ADR 0015 is accepted and built. A new Worker, `wfheaven-trigger` in
+  `trigger/`, starts the daily run at 10:37 UTC with a Cloudflare Cron
+  Trigger and GitHub's dispatch API. GitHub's schedule moves to 15:37 UTC
+  as a fallback. The workflow's new first job, a once-a-day guard
+  (`daily/once_a_day.py`), stops a daily run before it reads any source if
+  one already succeeded that day. Test-email runs are now named **Test
+  email**. A new developer page,
+  [Daily trigger](developer/daily-trigger.md), and a knowledge base
+  article, [The daily run didn't start](kb/daily-run-didnt-start.md),
+  replace the archived article on late runs.
+
 - ADR 0011 (hosting the demo on Cloudflare) is accepted. The architecture
   overview and the Demo site page describe Phases 1 to 3 as live, and the
   roadmap adds editing a profile after sign-up.

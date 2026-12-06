@@ -1,7 +1,14 @@
 # The daily collection didn't run on time
 
-- **State:** Not validated
-- **Last updated:** 2026-12-04
+- **State:** Archived
+- **Last updated:** 2026-12-06
+
+Since [ADR 0015](../decisions/0015-trigger-the-daily-run.md), a Cloudflare
+Cron Trigger starts the daily run, and GitHub's schedule is only a fallback.
+A once-a-day guard now stops a second daily run, so you no longer need to
+wait until 16:00 UTC or cancel a late run. If the run is missing, see
+[The daily run didn't start](daily-run-didnt-start.md). The rest of this
+article describes how it worked before.
 
 ## Issue
 

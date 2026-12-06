@@ -1,0 +1,21 @@
+// The daily trigger Worker (ADR 0015). See docs/developer/daily-trigger.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wfheaven-trigger",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // No routes and no workers.dev address: nothing on the internet can call it.
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    // 10:37 UTC every day. Himalayas and Remote OK may be read at most once a
+    // day, and Jobicy never at minute 00 (docs/sources.md).
+    "crons": ["37 10 * * *"]
+  },
+  "vars": {
+    "GITHUB_REPO": "hajdigergely/WFHeaven",
+    "WORKFLOW_FILE": "collect.yml",
+    "GITHUB_REF": "main"
+  },
+  "observability": { "enabled": true }
+}

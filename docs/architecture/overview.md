@@ -9,8 +9,10 @@ database ([Demo site plan](demo-plan.md)). The maintainer is one of them.
 
 ## What runs today
 
-A GitHub Actions workflow runs once a day at 10:37 UTC
-([Daily collection](../developer/daily-collection.md)):
+A GitHub Actions workflow runs once a day. A Cloudflare Cron Trigger starts
+it at 10:37 UTC, with GitHub's schedule as a fallback
+([Daily collection](../developer/daily-collection.md),
+[Daily trigger](../developer/daily-trigger.md)):
 
 ```mermaid
 flowchart LR

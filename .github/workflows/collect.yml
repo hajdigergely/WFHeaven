@@ -9,16 +9,21 @@ name: Daily collection
 # Logs and the run summary of a public repository are public: they show counts
 # only, never job details, keys, email addresses, profiles, or testers' countries.
 
+# Test-email runs get their own name, so the once-a-day guard can tell daily
+# runs apart (daily/once_a_day.py). Scheduled runs have no inputs: daily.
+run-name: ${{ inputs.mode == 'test email' && 'Test email' || 'Daily collection' }}
+
 on:
+  # A Cloudflare Cron Trigger starts the daily run at 10:37 UTC through the
+  # dispatch API, because GitHub's schedule ran hours late (ADR 0015,
+  # trigger/). This schedule is only the fallback for a day the trigger
+  # failed: on a day a daily run already succeeded, the guard stops it.
+  # Minute 37: Jobicy is never read at minute 00 (docs/sources.md).
   schedule:
-    # 10:37 UTC every day. Himalayas and Remote OK may be read at most once
-    # a day, and Jobicy never at minute 00 (docs/sources.md). GitHub delays
-    # scheduled runs most at the top of the hour, and the first run at
-    # 06:17 UTC started over two hours late, so the time avoids both.
-    - cron: "37 10 * * *"
-  # Adds a "Run workflow" button on GitHub.
-  # - "daily" reads Himalayas and Remote OK again. Use it only if no scheduled run has
-  #   appeared by 16:00 UTC, see docs/kb/daily-collection-late.md.
+    - cron: "37 15 * * *"
+  # Adds a "Run workflow" button on GitHub. The Cron Trigger uses it too.
+  # - "daily" collects, ranks, and emails. The guard stops it if a daily run
+  #   already succeeded today, see docs/kb/daily-run-didnt-start.md.
   # - "test email" reads no job source. It ranks the fictional jobs in
   #   samples/jobs-sample.json and emails only the maintainer. The memory isn't touched.
   workflow_dispatch:
@@ -34,13 +39,39 @@ on:
 permissions:
   contents: read
 
-# Never run two collections at the same time.
+# Never run two collections at the same time. A second run waits, and then
+# its guard sees the first one.
 concurrency:
   group: daily-collection
   cancel-in-progress: false
 
 jobs:
+  # The once-a-day guard (ADR 0015): Himalayas and Remote OK may be read at
+  # most once a day, whatever starts the run. If a daily run already
+  # succeeded today (UTC), the collect job is skipped. A test email always
+  # goes on. If GitHub's API can't be read, this job fails and nothing runs.
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Standard library only, so the runner's own Python is enough.
+      - name: Check for an earlier daily run today
+        id: check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode || 'daily' }}
+        run: python3 daily/once_a_day.py --mode "$MODE"
+
   collect:
+    needs: guard
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
