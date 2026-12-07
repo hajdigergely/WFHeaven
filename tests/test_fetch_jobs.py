@@ -413,6 +413,29 @@ class WorkflowTests(unittest.TestCase):
         # The public log never names a tester's country.
         self.assertNotIn("Taiwan", out.getvalue())
 
+    def test_the_log_counts_why_postings_are_unclear(self):
+        jobs = [fetch_jobs.himalayas_to_job(himalayas_raw(guid=f"g{n}", title=f"Writer {n}", description=text))
+                for n, text in enumerate(["We hire in select countries.", "We hire in approved countries.",
+                                          "We cannot hire in Germany.", "Join us."])]
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(out), \
+                mock.patch.object(fetch_jobs, "fetch_himalayas", return_value=jobs), \
+                mock.patch.object(fetch_jobs, "fetch_jobicy", return_value=[]), \
+                mock.patch.object(fetch_jobs, "fetch_remoteok", return_value=[]):
+            fetch_jobs.main(["--out", folder, "--include-restricted"])
+        self.assertIn("[himalayas] fetched 4 postings (worldwide 1, restricted 0, unclear 3)", out.getvalue())
+        self.assertIn("[himalayas] unclear because: rule names no place 2, negation 1", out.getvalue())
+        # Rule names and numbers only: no sentence from a posting.
+        self.assertNotIn("select countries", out.getvalue())
+        self.assertNotIn("Germany", out.getvalue())
+        self.assertEqual([job.unclear_reason for job in jobs],
+                         ["rule names no place", "rule names no place", "negation", None])
+
+    def test_the_run_summary_counts_unclear_jobs_by_rule(self):
+        workflow = (ROOT / ".github" / "workflows" / "collect.yml").read_text()
+        self.assertIn("| Unclear because | Jobs |", workflow)
+        self.assertIn('job.get("unclear_reason")', workflow)
+
     def test_sends_the_himalayas_key_as_a_header_only_when_set(self):
         with mock.patch.dict("os.environ", {"HIMALAYAS_API_KEY": "hk_secret"}):
             self.assertEqual(fetch_jobs.himalayas_headers(), {"Authorization": "Bearer hk_secret"})

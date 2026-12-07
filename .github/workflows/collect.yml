@@ -216,6 +216,15 @@ jobs:
               scopes[job["location_scope"]] = scopes.get(job["location_scope"], 0) + 1
           lines.append("Location labels: " + ", ".join(f"{scope} {count}" for scope, count in sorted(scopes.items())))
           lines.append(f"Tagged as AI-training gigs: {sum(1 for job in result['jobs'] if job.get('is_ai_training'))}")
+          # Which labeller rule made the kept jobs unclear: rule names and numbers only.
+          reasons = {}
+          for job in result["jobs"]:
+              if job["location_scope"] == "unclear":
+                  why = job.get("unclear_reason") or "not recorded"
+                  reasons[why] = reasons.get(why, 0) + 1
+          if reasons:
+              lines += ["", "| Unclear because | Jobs |", "| --- | --- |"]
+              lines += [f"| {why} | {n} |" for why, n in sorted(reasons.items(), key=lambda r: -r[1])]
           if problems:
               lines += ["", "Problem with: " + ", ".join(problems) + ". See the knowledge base article "
                         "[A job source returns no jobs](https://hajdigergely.github.io/WFHeaven/kb/source-returns-no-jobs/)."]

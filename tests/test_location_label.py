@@ -647,5 +647,85 @@ class EmailTests(unittest.TestCase):
             self.assertIn("You must reside in Ruritania.", body)
 
 
+class BenefitTextTests(unittest.TestCase):
+    """Benefit text names where a perk applies, not where you can work. Real
+    case: Himalayas worldwide jobs whose benefits said "In certain countries
+    medical, dental..." were labelled `unclear`."""
+
+    def test_benefits_in_certain_countries_keep_a_worldwide_job_worldwide(self):
+        for sentence in (
+            # Real wording, from four Jobicy postings on 2026-12-06:
+            "In certain countries medical, dental and vision is fully covered for employees & their dependents.",
+            "In certain countries medical, dental and vision insurance is provided.",
+            "We offer health insurance in certain countries.",
+            "Employees in eligible countries receive a 401(k) match.",
+            "Paid parental leave in select countries.",
+            "A home office stipend, plus pension contributions in supported countries.",
+        ):
+            with self.subTest(sentence=sentence):
+                result = label(f"Write our docs. {sentence} Join us.")
+                self.assertEqual((result.scope, result.reason), ("worldwide", None))
+
+    def test_benefit_text_keeps_a_restricted_job_restricted(self):
+        result = label("In certain countries medical, dental and vision insurance is provided.",
+                       scope="restricted", allowed=["Japan"], evidence="Himalayas location restrictions: Japan")
+        self.assertEqual((result.scope, result.allowed), ("restricted", ["Japan"]))
+
+    def test_a_vague_rule_about_who_may_apply_stays_unclear(self):
+        for sentence in (
+            "Candidates in certain countries get health insurance.",
+            "We hire in select countries and offer medical benefits.",
+            "This role is open to applicants in approved locations, with full benefits.",
+            "You must be based in one of our supported countries.",
+            "We can only hire in countries where we have an entity.",
+        ):
+            with self.subTest(sentence=sentence):
+                result = label(sentence)
+                self.assertEqual((result.scope, result.reason), ("unclear", ll.VAGUE_RULE))
+
+
+class UnclearReasonTests(unittest.TestCase):
+    """Every `unclear` label says which rule made it unclear, so the daily log
+    can count them. Other labels have no reason."""
+
+    def test_each_rule_has_its_reason(self):
+        japan = ("restricted", ["Japan"], "Himalayas location restrictions: Japan")
+        cases = [
+            (ll.NEGATION_RULE, ("We cannot hire in Germany.",)),
+            (ll.EXCEPTION_RULE, ("Work from anywhere except the United States.",)),
+            (ll.PREFERENCE_RULE, ("Candidates based in Europe preferred.",)),
+            (ll.VAGUE_RULE, ("We hire in select countries.",)),
+            (ll.DISAGREES, ("You must reside in the United States. Work from anywhere in the world.",)),
+            (ll.DIFFERENT_PLACES, ("You must reside in the United States. Candidates must be based in Canada.",)),
+            (ll.WIDER_THAN_SOURCE, ("Candidates must be based in Europe.", *japan)),
+            (ll.SOURCE_VS_WORLDWIDE, ("Work from anywhere in the world.", *japan)),
+            (ll.NOT_STATED, ("Join our team.", "unclear", [], "Jobicy location field: none")),
+            (ll.SOURCE_UNKNOWN_PLACE, ("Join our team.", "restricted", ["Atlantis"], "Himalayas: Atlantis")),
+        ]
+        for reason, args in cases:
+            with self.subTest(reason=reason):
+                result = label(*args)
+                self.assertEqual((result.scope, result.reason), ("unclear", reason))
+
+    def test_a_place_in_the_title_has_its_reason(self):
+        result = ll.label_location("worldwide", [], WORLDWIDE_SOURCE, "", title="Support Engineer - India")
+        self.assertEqual(result.reason, ll.TITLE_NAMES_PLACE)
+
+    def test_worldwide_and_restricted_labels_have_no_reason(self):
+        self.assertIsNone(label("Join our team.").reason)
+        self.assertIsNone(label("You must reside in the United States.").reason)
+
+    def test_reasons_are_short_and_different(self):
+        self.assertEqual(len(set(ll.UNCLEAR_REASONS)), len(ll.UNCLEAR_REASONS))
+        for reason in ll.UNCLEAR_REASONS:
+            self.assertLessEqual(len(reason), 45)
+
+    def test_the_collector_keeps_the_reason_on_the_job(self):
+        job = fetch_jobs.himalayas_to_job(himalayas_raw(description="<p>We hire in select countries.</p>"))
+        self.assertEqual((job.location_scope, job.unclear_reason), ("unclear", ll.VAGUE_RULE))
+        job = fetch_jobs.himalayas_to_job(himalayas_raw())
+        self.assertIsNone(job.unclear_reason)
+
+
 if __name__ == "__main__":
     unittest.main()

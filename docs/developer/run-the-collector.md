@@ -30,11 +30,19 @@ The collector prints what it fetched from each source and where it saved the
 result:
 
 ```text
-[himalayas] fetched 60 postings
-[jobicy] fetched 100 postings
-[remoteok] fetched 98 postings
+[himalayas] fetched 60 postings (worldwide 55, restricted 4, unclear 1)
+[himalayas] unclear because: rule names no place 1
+[jobicy] fetched 100 postings (worldwide 0, restricted 76, unclear 24)
+[jobicy] unclear because: location not stated 15, negation 5, preference 4
+[remoteok] fetched 98 postings (worldwide 3, restricted 71, unclear 24)
+[remoteok] unclear because: unknown place in source field 20, title names a place 4
 Saved 47 jobs to data/jobs-2026-12-03.json
 ```
+
+After each source's line, a second line counts which rule made its
+postings `unclear`, by rule name: never a sentence from a posting. The rules
+are listed in [How locations are labelled](#how-locations-are-labelled),
+and each job in the file keeps its rule in `unclear_reason`.
 
 The `data/` folder isn't saved to Git. Each run writes a new file named after
 the day, and running it again on the same day replaces that day's file.
@@ -97,6 +105,7 @@ Every job gets four location fields
 | `allowed_locations` | Countries and regions, such as `["EMEA", "APAC"]`, when the scope is `restricted` |
 | `timezone_requirement` | The sentence that asks for certain working hours, or `null` |
 | `location_evidence` | Where the label comes from, with the exact sentence or source field in quotes |
+| `unclear_reason` | When the scope is `unclear`, the name of the rule that made it so, such as `negation` or `rule names no place`; otherwise `null` |
 
 First, the source field gives a starting label:
 
@@ -135,7 +144,10 @@ uncertain when it has:
 - a preference: `Candidates in the EU are preferred`, `We prefer Europe but
   are open to anywhere`
 - a rule with no place: `countries where we have an entity`, `our supported
-  countries`
+  countries`. A sentence about benefits doesn't count, unless it also says
+  who may apply or where they live: `In certain countries medical, dental
+  and vision is fully covered` says where a perk applies, so it's ignored,
+  but `Candidates in certain countries get health insurance` is uncertain.
 
 The same applies to an exception in a source field, such as `Worldwide except
 US`.
@@ -233,6 +245,7 @@ To teach the labeller a new place, add it there and add a test.
       "allowed_locations": [],
       "timezone_requirement": null,
       "location_evidence": "Himalayas lists no location restrictions",
+      "unclear_reason": null,
       "is_ai_training": false,
       "salary_min": 40000,
       "salary_max": 55000,
