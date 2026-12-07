@@ -298,8 +298,35 @@ class HimalayasCountryQueryTests(unittest.TestCase):
         recent = [himalayas_raw()]
         with mock.patch.object(fetch_jobs, "get_json", side_effect=self.pages(*[recent] * 5)) as get, \
                 mock.patch("time.sleep"):
-            fetch_jobs.fetch_himalayas(LAST_MONTH, 2, country="Taiwan")
+            jobs = fetch_jobs.fetch_himalayas(LAST_MONTH, 2, country="Taiwan")
         self.assertEqual(get.call_count, 2)
+        self.assertTrue(jobs.cut_off)
+
+    def test_a_query_that_ends_before_the_limit_isnt_cut_off(self):
+        old = himalayas_raw(pubDate=int(LAST_MONTH.timestamp()))
+        for pages in (self.pages([himalayas_raw()]), self.pages([old])):
+            with self.subTest(pages=len(pages)), mock.patch.object(fetch_jobs, "get_json", side_effect=pages), \
+                    mock.patch("time.sleep"):
+                jobs = fetch_jobs.fetch_himalayas(YESTERDAY - timedelta(days=1), 10, country="Taiwan")
+            self.assertFalse(jobs.cut_off)
+
+    def test_reads_25_pages_by_default_and_logs_a_cut_off_query(self):
+        # main() reads the real clock, so the postings are from an hour ago.
+        recent = [himalayas_raw(pubDate=int(datetime.now(timezone.utc).timestamp()) - 3600)]
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(out), \
+                mock.patch.object(fetch_jobs, "get_json", side_effect=self.pages(*[recent] * 60)) as get, \
+                mock.patch("time.sleep"), \
+                mock.patch.object(fetch_jobs, "fetch_jobicy", return_value=[]), \
+                mock.patch.object(fetch_jobs, "fetch_remoteok", return_value=[]):
+            fetch_jobs.main(["--out", folder, "--include-restricted", "--himalayas-country", "Taiwan"])
+            saved = json.loads(next(Path(folder).glob("jobs-*.json")).read_text())
+        self.assertEqual(get.call_count, 50)  # 25 worldwide pages, 25 country pages.
+        self.assertIn("[himalayas country query 1] reached the page limit (25 pages)", out.getvalue())
+        self.assertNotIn("Taiwan", out.getvalue())
+        self.assertEqual(saved["cut_off"], ["himalayas", "himalayas:Taiwan"])
+        workflow = (ROOT / ".github" / "workflows" / "collect.yml").read_text()
+        self.assertIn("Himalayas queries cut off at the page limit", workflow)
 
     def test_emea_and_apac_job_is_labelled_restricted_to_its_countries(self):
         """A job "open to EMEA and APAC" lists each country by name."""

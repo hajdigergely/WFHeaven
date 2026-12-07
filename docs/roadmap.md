@@ -140,9 +140,10 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       `wfheaven-trigger`, and set its secret
       ([Set it up](developer/daily-trigger.md#set-it-up)). Then check the
       start time of the first seven runs
-- [ ] Read more Himalayas pages per country query. On 2026-12-06, four of
-      six country queries hit the 10-page limit of 200 postings, so their
-      oldest jobs were cut off. Raise `--himalayas-pages`
+- [x] Read more Himalayas pages per country query. On 2026-12-06 and
+      2026-12-07, four of six country queries hit the 10-page limit of 200
+      postings, so their oldest jobs were cut off. The limit is now 25
+      pages, and the run summary counts queries that still reach it
       ([ADR 0008](decisions/0008-himalayas-country-query.md))
 - [ ] Renew the trigger's GitHub token, `wfheaven-trigger`, before it
       expires on 2027-12-06. Renew it by 2027-11-29, a week early

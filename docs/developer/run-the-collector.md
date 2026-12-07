@@ -53,7 +53,7 @@ the day, and running it again on the same day replaces that day's file.
 | --- | --- | --- |
 | `--days` | `2` | How many days back to look for new postings |
 | `--out` | `data` | Folder to save the file in |
-| `--himalayas-pages` | `10` | Most Himalayas pages to read, at 20 jobs a page |
+| `--himalayas-pages` | `25` | Most Himalayas pages to read per query, at 20 jobs a page. A query that reaches the limit while its jobs are still recent is logged as cut off, and the output file lists it in `cut_off` |
 | `--jobicy-count` | `100` | How many of the newest Jobicy jobs to read |
 | `--include-restricted` | off | Also keep jobs limited to some countries |
 | `--himalayas-hide-ai-training` | off | Ask Himalayas to leave out AI-training gigs (`ai_training=hide`), for a profile set to `hide` ([ADR 0009](../decisions/0009-tag-ai-training-gigs.md)) |

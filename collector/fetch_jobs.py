@@ -195,8 +195,16 @@ def himalayas_to_job(raw: dict) -> Job:
     return apply_label(job, evidence, source_is_list=True)
 
 
+class HimalayasJobs(list):
+    """The jobs of one Himalayas query. cut_off is True if the query
+    reached the page limit while its jobs were still recent, so older
+    jobs in the time window weren't read."""
+
+    cut_off = False
+
+
 def fetch_himalayas(since: datetime, max_pages: int, country: str | None = None,
-                    hide_ai_training: bool = False) -> list[Job]:
+                    hide_ai_training: bool = False) -> HimalayasJobs:
     """Read the newest jobs, page by page, until they get too old.
 
     Without a country, reads worldwide jobs. With a country, reads only jobs
@@ -210,14 +218,17 @@ def fetch_himalayas(since: datetime, max_pages: int, country: str | None = None,
         params = {"worldwide": "true", "sort": "recent"}
     if hide_ai_training:
         params["ai_training"] = "hide"
-    jobs: list[Job] = []
+    jobs = HimalayasJobs()
     for page in range(1, max_pages + 1):
         data = get_json(HIMALAYAS_SEARCH_URL, {**params, "page": page}, headers=himalayas_headers())
         page_jobs = [himalayas_to_job(raw) for raw in data.get("jobs", [])]
         jobs.extend(page_jobs)
         if not page_jobs or not any(is_recent(job, since) for job in page_jobs):
             break
-        time.sleep(1)  # Be gentle with the free API.
+        if page < max_pages:
+            time.sleep(1)  # Be gentle with the free API.
+    else:
+        jobs.cut_off = True
     return jobs
 
 
@@ -358,7 +369,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--days", type=int, default=2, help="how many days back to look (default: 2)")
     parser.add_argument("--out", type=Path, default=Path("data"), help="folder for the output file (default: data)")
-    parser.add_argument("--himalayas-pages", type=int, default=10, help="most Himalayas pages to read, 20 jobs each (default: 10)")
+    parser.add_argument("--himalayas-pages", type=int, default=25,
+                        help="most Himalayas pages to read per query, 20 jobs each (default: 25)")
     parser.add_argument("--jobicy-count", type=int, default=100, help="newest Jobicy jobs to read (default: 100)")
     parser.add_argument("--include-restricted", action="store_true", help="also keep jobs limited to some countries")
     parser.add_argument("--himalayas-country", action="append", default=[],
@@ -371,6 +383,7 @@ def main(argv: list[str] | None = None) -> int:
 
     fetched: list[Job] = []
     source_counts: dict[str, int | str] = {}
+    cut_off: list[str] = []  # Himalayas queries that reached the page limit.
     fetchers = {
         "himalayas": lambda: fetch_himalayas(since, args.himalayas_pages,
                                              hide_ai_training=args.himalayas_hide_ai_training),
@@ -407,6 +420,10 @@ def main(argv: list[str] | None = None) -> int:
         if listed:
             print(f"[{label}] restricted, with unknown names in the source's list: {len(listed)} jobs, "
                   f"{sum(job.unknown_source_places for job in listed)} names")
+        if getattr(jobs, "cut_off", False):
+            cut_off.append(name)
+            print(f"[{label}] reached the page limit ({args.himalayas_pages} pages) while jobs were still "
+                  "recent: older jobs weren't read")
         source_counts[name] = len(jobs)
         fetched.extend(jobs)
 
@@ -425,6 +442,7 @@ def main(argv: list[str] | None = None) -> int:
                 "since": since.isoformat(timespec="seconds"),
                 "include_restricted": args.include_restricted,
                 "sources": source_counts,
+                "cut_off": cut_off,
                 "credits": CREDITS,
                 "job_count": len(selected),
                 "jobs": [asdict(job) for job in selected],
