@@ -84,8 +84,12 @@ Read `docs/sources.md` before touching the collector. In short:
 - `collector/ai_training.py`: tags AI-training gigs by company and title
   words (ADR 0009). Data: add companies here, with a test. Himalayas jobs have
   no field for it; `ai_training=hide` is used only for `hide` profiles.
-- `collector/places.py`: country and region names and which countries each
-  region covers. Data: add places here, with a test. The ranker imports it.
+- `collector/places.py`: every ISO 3166-1 country and territory (plus
+  Kosovo) with its UN sub-region and aliases, the regions and which
+  countries each covers, and major cities. Names that are also words
+  (`SOURCE_ONLY`, such as Georgia) are read only in lists of places.
+  Sanctioned countries are in no region. Data: add places here, with a
+  test, then regenerate `demo/public/countries.json`. The ranker imports it.
 - `tests/test_fetch_jobs.py`: tests with sample postings shaped like the real
   API responses. Keep them runnable without internet access.
 - `.github/workflows/collect.yml`: daily, started at 10:37 UTC by the

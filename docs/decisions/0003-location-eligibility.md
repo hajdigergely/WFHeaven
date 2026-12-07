@@ -1,7 +1,7 @@
 # 0003 Label where a job can be done
 
 - **Status:** Accepted
-- **Date:** 2026-12-03, revised 2026-12-04
+- **Date:** 2026-12-03, revised 2026-12-04 and 2026-12-07
 
 ## Context
 
@@ -72,7 +72,17 @@ The rules:
    A list before `only` keeps every place: `Hungary, Japan only`.
 4. If a restriction names a place the place table doesn't know, the job is
    `unclear`. Source fields follow the same rule, and `Remote` is never a
-   place. Major cities are known, as their own narrower places.
+   place. Major cities are known, as their own narrower places. One
+   exception, since 2026-12-07: in a source field that is a structured list
+   of places, one place per entry, as Himalayas' `locationRestrictions` is,
+   an unknown entry can only add a place where the job is open. So the job
+   is `restricted` to the known entries, and the label counts the unknown
+   ones. The ranker then treats the job as open only to a profile whose
+   every country the list names itself, not through a region, and as
+   `unclear` to anyone else. The exception applies only when every unknown
+   entry looks like a place name, and no entry mixes a known place with
+   other words, such as `Germany (contractors)`. Anything else stays
+   `unclear`.
 5. If two restriction sentences name different places, or a restriction meets
    a `work from anywhere` sentence, the job is `unclear`, with both as
    evidence.
@@ -91,7 +101,7 @@ the list, directly or through a region: Europe, EU, or EMEA cover Hungary, and
 APAC or Asia cover Japan and Taiwan. Sub-regions follow the United Nations
 geoscheme and cover only their own countries: `Southeast Asia` doesn't cover
 Japan. A city never covers its whole country. `Greater China` means mainland
-China, Hong Kong, and Taiwan, as job postings use it.
+China, Hong Kong, Macao, and Taiwan, as job postings use it.
 
 - Jobs restricted to places that don't cover every country are excluded.
 - A timezone requirement never excludes a job. The email shows it as a
@@ -106,7 +116,17 @@ China, Hong Kong, and Taiwan, as job postings use it.
   label against the posting.
 - The place table (`collector/places.py`) is data. A place it doesn't know
   makes a job `unclear` or can't count toward `can_work_from`, until someone
-  adds it.
+  adds it. Since 2026-12-07 it has every country and territory in ISO 3166-1,
+  plus Kosovo, because on the 2026-12-07 run 619 of the 663 `unclear` jobs
+  from Himalayas country queries were `unclear` only because their list of
+  countries named one the table didn't know, such as Andorra or Monaco.
+- A few country names are also common words, first names, or US states:
+  Georgia, Jordan, Chad, and Jersey. The labeller reads them only in lists
+  of places, never in a description, where `based in Georgia` may mean the
+  US state.
+- Countries under broad international sanctions, such as Russia and Iran,
+  are in no region: a posting that says `Europe` or `EMEA` rarely means
+  them. A job open there names them.
 - Rules miss restrictions worded in ways they don't know. The tests hold real
   phrasings. Each wrong label found in an email should become a new test.
 - The safety principle makes some jobs `unclear` that a person could read.

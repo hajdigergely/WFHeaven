@@ -106,6 +106,7 @@ Every job gets four location fields
 | `timezone_requirement` | The sentence that asks for certain working hours, or `null` |
 | `location_evidence` | Where the label comes from, with the exact sentence or source field in quotes |
 | `unclear_reason` | When the scope is `unclear`, the name of the rule that made it so, such as `negation` or `rule names no place`; otherwise `null` |
+| `unknown_source_places` | On a `restricted` job, how many names in the source's list of places WFHeaven doesn't know; otherwise `0`. See [Unknown names in a list of places](#unknown-names-in-a-list-of-places). |
 
 First, the source field gives a starting label:
 
@@ -120,8 +121,37 @@ First, the source field gives a starting label:
 Source fields follow the same place rules as the description. `Remote` and
 similar words are never places: `Remote, Japan` is `restricted` to Japan. A
 place the table doesn't know, such as `San Francisco, CA`, makes the job
-`unclear`, wherever it appears. A city followed by its country means the
-city: `Taipei, Taiwan` is `restricted` to Taipei.
+`unclear`, wherever it appears, with one exception for lists of places
+(see below). A city followed by its country means the city: `Taipei,
+Taiwan` is `restricted` to Taipei.
+
+### Unknown names in a list of places
+
+Himalayas' `locationRestrictions` is a structured list, one place per entry.
+A job open in "EMEA" often lists 60 or more countries. In such a list, a
+name WFHeaven doesn't know can only add a place where the job is open, never
+take one away. So:
+
+- The job is `restricted` to the entries WFHeaven knows.
+  `unknown_source_places` counts the others, and the evidence says, for
+  example, `WFHeaven doesn't know 1 of these places`.
+- The ranker treats the job as open only to a profile whose every country
+  the list names itself. A region in the list isn't enough. For every other
+  profile the job is `unclear`, because an unknown name might be another
+  way of writing their country.
+- The description still decides first. A restriction, a negation, or a
+  `work from anywhere` sentence works as for any other job.
+
+This applies only when every unknown entry looks like a place's name: short,
+capitalized, with no digits and no words such as `only`, `citizens`, or
+`permit`. An entry that mixes a known place with other words, such as
+`Germany (contractors)`, or a list with no known place, keeps the job
+`unclear`. Jobicy's and Remote OK's location fields are free text, so they
+never get this exception.
+
+The collector's log counts these jobs for each source, with numbers only:
+`[himalayas country query 1] restricted, with unknown names in the source's
+list: 12 jobs, 12 names`. The run summary shows the total.
 
 A timezone note in a source field is taken out first, in brackets or as its
 own comma-separated part: `Worldwide (US timezones)` and `Anywhere (UTC)` are
@@ -199,22 +229,37 @@ least 4 hours overlap with CET` or `UTC-5 to UTC+1`, becomes
 `timezone_requirement`. It never changes the scope.
 
 Known country and region names, with the countries each region covers, are in
-`collector/places.py`. Sub-regions follow the United Nations geoscheme, so
+`collector/places.py`. It has every country and territory in ISO 3166-1,
+plus Kosovo, with the other names postings use, such as `Korea, Republic of`,
+`Türkiye`, and `Côte d'Ivoire`. Accented names, such as `Réunion`, are read
+as one word. Sub-regions follow the United Nations geoscheme, so
 `Southeast Asia` covers Singapore and Vietnam but not Japan, and
 `Western Europe` covers Germany and France but not Hungary.
+
+- **Names that are also words.** Georgia, Jordan, Chad, Jersey, and
+  `Reunion` without its accent are read only in lists of places: a source's
+  location field and a profile. In a description, `based in Georgia` may
+  mean the US state, so it stays an unknown place.
+- **Sanctioned countries.** Belarus, Cuba, Iran, North Korea, Russia, and
+  Syria are known but in no region. A job open there names them.
+- **Regions.** Africa, North Africa, Sub-Saharan Africa, Oceania, the
+  Caribbean, Central America, and South America are regions of their own.
+  `South America` no longer counts as Latin America, so it doesn't cover
+  Mexico. North America means the United States, Canada, and Mexico.
 
 - **Cities.** Major cities are known, including Budapest, Tokyo, Osaka, and
   Taipei. A city is its own, narrower place: a job open only in Budapest
   doesn't count as open in Hungary.
-- **Greater China** means mainland China, Hong Kong, and Taiwan, as job
+- **Greater China** means mainland China, Hong Kong, Macao, and Taiwan, as job
   postings use it in business. It counts for Taiwan, never for Japan.
 - **Names inside longer names.** A compass word or `New` in front of a known
-  name makes a different place: `North Korea`, `New Mexico`, and
-  `Northeast Asia` are unknown, not South Korea, Mexico, or Asia.
+  name makes a different place: `New Mexico`, `Northeast Asia`, and
+  `West Africa` are unknown, not Mexico, Asia, or Africa. A whole name in the
+  table still counts: `North Korea` is North Korea, never South Korea.
 - **`America` on its own** isn't read as a place, because postings use it for
   the United States, for the Americas, and in company names.
 - **Middle East and MENA** don't include Kenya, Nigeria, or South Africa.
-  EMEA does.
+  EMEA and Africa do.
 
 To teach the labeller a new place, add it there and add a test.
 

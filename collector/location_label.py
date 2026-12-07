@@ -55,6 +55,9 @@ class Label:
     timezone: str | None
     evidence: str
     reason: str | None = None  # One of UNCLEAR_REASONS, only when the scope is `unclear`.
+    # Names in the source's list of places that WFHeaven doesn't know. Only
+    # on a `restricted` label taken from that list: see label_location().
+    unknown_source_places: int = 0
 
 
 # ---------------------------------------------------------------------------
@@ -449,6 +452,24 @@ class SourcePlaces:
     known: list[str]    # Canonical names of known places.
     unknown: list[str]  # Parts that name a place WFHeaven doesn't know, as written.
     worldwide: bool     # A part says nothing but "Worldwide" or "Anywhere".
+    # Parts that name a known place and something else, such as "Germany
+    # (contractors)". Never read as a list of places.
+    mixed: list[str] = field(default_factory=list)
+
+
+# Words that make a list entry a rule instead of a place's name:
+# "US citizens only", "EU work permit required".
+_NOT_A_NAME = re.compile(
+    r"(?i)\b(?:only|except\w*|exclud\w*|outside|citizens?\w*|residents?|resid\w*|authori[sz]\w*|"
+    r"visa|permit|required|eligible|must|preferred|timezones?|hours)\b")
+
+
+def _looks_like_a_name(entry: str) -> bool:
+    """True if a list entry could be a place's name, such as "Narnia" or
+    "Saint Helena, Ascension and Tristan da Cunha": short, capitalized, no
+    digits, and no word that makes it a rule."""
+    return (len(entry) <= 60 and entry[:1].isupper() and len(entry.split()) <= 8
+            and not re.search(r"[\d:;!?/]", entry) and not _NOT_A_NAME.search(entry))
 
 
 def read_source_places(raw_places: list[str]) -> SourcePlaces:
@@ -458,16 +479,20 @@ def read_source_places(raw_places: list[str]) -> SourcePlaces:
     result = SourcePlaces([], [], False)
     for raw in raw_places:
         rest = raw
-        for start, end, _ in reversed(place_spans(raw)):
+        spans = place_spans(raw, in_list=True)
+        for start, end, _ in reversed(spans):
             rest = rest[:start] + " " + rest[end:]
-        names = [name for _, _, name in place_spans(raw)]
+        names = [name for _, _, name in spans]
         for name in names:
             if name not in result.known:
                 result.known.append(name)
-        words = [w for w in re.findall(r"[A-Za-z][A-Za-z'’.-]*", rest)]
+        # Any letter, accented ones too: "Réunion" is one word, not "R" and "union".
+        words = [w for w in re.findall(r"[^\W\d_][\w'’.-]*", rest)]
         leftover = [w for w in words if w.lower().strip(".") not in FILLER_WORDS]
         if leftover:
             result.unknown.append(raw.strip())
+            if names:
+                result.mixed.append(raw.strip())
         elif not names and {w.lower() for w in words} & WORLDWIDE_WORDS:
             result.worldwide = True
     return result
@@ -483,7 +508,8 @@ def _quote(sentence: str) -> str:
 
 
 def label_location(source_scope: str, source_places: list[str], source_evidence: str,
-                   description: str, source_timezone: str | None = None, title: str = "") -> Label:
+                   description: str, source_timezone: str | None = None, title: str = "",
+                   source_is_list: bool = False) -> Label:
     """Combine the source's location label with every sentence of the description.
 
     The safety principle: when the rules can't read a location sentence with
@@ -493,13 +519,36 @@ def label_location(source_scope: str, source_places: list[str], source_evidence:
 
     Only `restricted` labels carry places. An `unclear` label never does, so
     no later code can treat unconfirmed places as true.
+
+    source_is_list says the source field is a structured list of places,
+    one place per entry, as Himalayas' locationRestrictions is. In such a
+    list, an entry WFHeaven doesn't know can only add a place where the job
+    is open, never take one away. So the job is `restricted` to the known
+    places, and the label counts the unknown names in
+    unknown_source_places. The ranker then treats the job as open only to
+    a profile whose every country the list names, and as unclear to
+    anyone else (ADR 0003).
     """
     timezone = find_timezone(description)
     timezone = shorten(timezone) if timezone else source_timezone
-    label = _decide(source_scope, source_places, source_evidence, read_description(description))
+    label = _decide(source_scope, source_places, source_evidence, read_description(description),
+                    source_is_list)
     scope, allowed, evidence, reason = _check_title(title, label)
+    unknown = 0
+    if scope == RESTRICTED and evidence == source_evidence:
+        # The places came from the source's list, not from the description.
+        unknown = len(read_source_places(source_places).unknown)
+        if unknown:
+            evidence = f"{source_evidence} (WFHeaven doesn't know {unknown} of these places)"
     return Label(scope, allowed if scope == RESTRICTED else [], timezone, evidence,
-                 reason if scope == UNCLEAR else None)
+                 reason if scope == UNCLEAR else None, unknown)
+
+
+def _only_extra_names(source: SourcePlaces) -> bool:
+    """True if the list's unknown entries are extra place names next to
+    known ones, never a known place with a qualifier or a sentence."""
+    return bool(source.known) and not source.mixed and all(
+        _looks_like_a_name(entry) for entry in source.unknown)
 
 
 # A decision: scope, allowed places, evidence, and the reason if it's unclear.
@@ -522,13 +571,13 @@ def _check_title(title: str, label: Decision) -> Decision:
 
 
 def _decide(source_scope: str, source_places: list[str], source_evidence: str,
-            reading: Reading) -> Decision:
+            reading: Reading, source_is_list: bool = False) -> Decision:
     source_text = " ".join(source_places)
     if is_uncertain(mask_other_places(source_text)) or EXCEPTION.search(source_text):
         return UNCLEAR, [], f"{source_evidence}: the rules can't read this safely", SOURCE_UNREADABLE
 
     source = read_source_places(source_places) if source_scope == RESTRICTED else SourcePlaces([], [], False)
-    if source.unknown:
+    if source.unknown and not (source_is_list and _only_extra_names(source)):
         return (UNCLEAR, [], f"{source_evidence}: WFHeaven doesn't know the place {_quote(source.unknown[0])}",
                 SOURCE_UNKNOWN_PLACE)
     if source_scope == RESTRICTED and not source.known:

@@ -138,6 +138,11 @@ The ranker compares the label with `can_work_from`:
   they cover are listed in `collector/places.py`. For example, `EMEA` covers
   Hungary, and `APAC` covers Japan and Taiwan. A city never covers its
   country: a job open only in Budapest doesn't pass for Hungary.
+- A `restricted` job whose source list also named places WFHeaven doesn't
+  know (`unknown_source_places` above `0`) passes only if the list names
+  every country in `can_work_from` itself. Otherwise it counts as
+  `unclear`, so it may appear in Worth checking. See
+  [Unknown names in a list of places](run-the-collector.md#unknown-names-in-a-list-of-places).
 - `unclear` jobs never pass. See [Worth checking](#worth-checking).
 
 With an empty `can_work_from`, only `worldwide` jobs pass.

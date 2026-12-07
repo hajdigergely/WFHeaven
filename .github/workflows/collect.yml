@@ -216,6 +216,8 @@ jobs:
               scopes[job["location_scope"]] = scopes.get(job["location_scope"], 0) + 1
           lines.append("Location labels: " + ", ".join(f"{scope} {count}" for scope, count in sorted(scopes.items())))
           lines.append(f"Tagged as AI-training gigs: {sum(1 for job in result['jobs'] if job.get('is_ai_training'))}")
+          lines.append("Restricted, with unknown names in the source's list: "
+                       f"{sum(1 for job in result['jobs'] if job.get('unknown_source_places'))}")
           # Which labeller rule made the kept jobs unclear: rule names and numbers only.
           reasons = {}
           for job in result["jobs"]:
