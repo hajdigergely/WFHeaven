@@ -7,6 +7,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The demo Worker's `wrangler.jsonc` sets `workers_dev` and
+  `preview_urls` to `false`, so a deploy can't open a `workers.dev` address
+  for it. The Daily trigger page and the knowledge base article
+  [The daily run didn't start](kb/daily-run-didnt-start.md) add the
+  `workers.dev` subdomain that a Cron Trigger needs, and error 10063.
 - The workflows use the current major versions of their GitHub actions,
   which run on Node.js 24: `actions/checkout` v7, `actions/setup-python`
   v7, `actions/setup-node` v7, `actions/upload-pages-artifact` v5,

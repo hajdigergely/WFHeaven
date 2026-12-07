@@ -22,6 +22,9 @@
     }
   ],
   "routes": [{ "pattern": "wfheaven.app", "custom_domain": true }],
+  // Only wfheaven.app: never a workers.dev or preview address, which would skip the custom domain.
+  "workers_dev": false,
+  "preview_urls": false,
   "vars": {
     // The one switch between the invite-only demo and a public site (ADR 0011).
     "INVITE_REQUIRED": "true",
