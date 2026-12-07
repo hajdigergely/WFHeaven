@@ -211,6 +211,8 @@ jobs:
               if count == "failed" or (count == 0 and not country):
                   problems.append(name)
           lines += ["", f"Jobs kept after filtering: {result['job_count']}"]
+          # A query that hit --himalayas-pages missed older jobs: raise the limit if this isn't 0.
+          lines.append(f"Himalayas queries cut off at the page limit: {len(result.get('cut_off', []))}")
           scopes = {}
           for job in result["jobs"]:
               scopes[job["location_scope"]] = scopes.get(job["location_scope"], 0) + 1

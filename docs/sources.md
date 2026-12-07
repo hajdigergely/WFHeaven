@@ -39,9 +39,9 @@ WFHeaven's location rule needs ([ADR 0003](decisions/0003-location-eligibility.m
 
 - Reads the search endpoint in one run a day, at 10:37 UTC
   ([ADR 0008](decisions/0008-himalayas-country-query.md)):
-    - worldwide jobs (`worldwide=true`), up to 10 pages
+    - worldwide jobs (`worldwide=true`), up to 25 pages
     - for each country query, jobs restricted to countries that include it
-      (`country=<name>`, `exclude_worldwide=true`), up to 10 pages. The
+      (`country=<name>`, `exclude_worldwide=true`), up to 25 pages. The
       daily run picks at least one country of every tester, up to 10
       queries, so a job open in all of a tester's countries is found
       ([ADR 0013](decisions/0013-email-links-and-the-tester-run.md#the-daily-run)).
@@ -51,7 +51,9 @@ WFHeaven's location rule needs ([ADR 0003](decisions/0003-location-eligibility.m
   when every tester's `ai_training` is `hide`. Himalayas' jobs have no field
   that marks these gigs, so WFHeaven tags them itself
   ([ADR 0009](decisions/0009-tag-ai-training-gigs.md)).
-- Waits 1 second between pages. That's at most 110 requests a day. Search
+- Waits 1 second between pages, and stops a query at the first page with
+  no job from the collection window. That's at most 275 requests a day,
+  well within the key's limits. Search
   results are cached by Himalayas for about an hour.
 - Sends a free API key, `HIMALAYAS_API_KEY`, in an `Authorization: Bearer`
   header. It allows 60 requests a minute and 10,000 a day. Without the key,

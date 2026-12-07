@@ -7,6 +7,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- Himalayas queries read up to 25 pages, 500 postings, instead of 10. On
+  2026-12-06 and 2026-12-07, four of six country queries stopped at the
+  old limit while their jobs were still recent. A query that still reaches
+  the limit is logged, the output file lists it in `cut_off`, and the run
+  summary counts it. That's at most 275 Himalayas requests a day.
 - In a list of places, such as Himalayas' `locationRestrictions`, a name
   WFHeaven doesn't know no longer makes the job `unclear`. The job is
   `restricted` to the known places, and it's open to a tester only if the

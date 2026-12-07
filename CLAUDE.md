@@ -193,8 +193,9 @@ tester. Plan: `docs/architecture/demo-plan.md`.
    wrong location label becomes a test in `tests/test_location_label.py`.
 3. Check the daily trigger (ADR 0015): the run starts shortly after 10:37
    UTC, and the guard stops the 15:37 UTC fallback.
-4. Fix the location labels that make most country-query jobs `unclear`,
-   from the run's counts, and read more Himalayas pages per country query.
+4. Check the run summary after the place-table fix (PR #50) and the
+   25-page limit: the `Unclear because` counts and `Himalayas queries cut
+   off at the page limit`, which should be `0`.
 5. Collect tester feedback, and tune the profile rules, the prompts, and the
    limits from it.
 

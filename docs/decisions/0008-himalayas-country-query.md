@@ -143,6 +143,13 @@ stops at the first page whose jobs are all older than the collection window.
   in the two-day window were cut off. The fix is to raise
   `--himalayas-pages`, which the API key allows; it's listed in the
   [roadmap](../roadmap.md#follow-ups).
+- **Changed on 2026-12-07:** the page limit is 25 pages, 500 postings, per
+  query. With the worldwide query and up to 10 country queries, that's at
+  most 275 requests a day, well within the key's 10,000, and a query stops
+  as soon as its jobs get too old. A query that still reaches the limit
+  while its jobs are recent is logged, and the run summary counts it in
+  `Himalayas queries cut off at the page limit`. If that's often above `0`,
+  raise the limit again.
 
 ## Open questions
 
