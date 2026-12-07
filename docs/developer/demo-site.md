@@ -286,6 +286,9 @@ Do these steps yourself, once:
 7. Deploy: `npx wrangler deploy`. It attaches `wfheaven.app` as a custom
     domain and creates its DNS record. The domain must have no other `A`,
     `AAAA`, or `CNAME` record at its root.
+    The Worker has no other address: `workers_dev` and `preview_urls` are
+    `false` in `wrangler.jsonc`, so the account's `workers.dev` subdomain
+    doesn't serve it.
 8. Create invite links with `--remote`, and test with a fictional CV on a
     computer and a phone.
 9. In the dashboard, check the Worker's CPU time for an upload. The free plan

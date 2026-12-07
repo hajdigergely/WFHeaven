@@ -91,8 +91,16 @@ chat, a file, or a command line.
 
 ### Deploy the Worker
 
-Run these commands from the repository root. The Worker uses the same
-Cloudflare account as the demo, so `wrangler login` may already be done.
+The Worker uses the same Cloudflare account as the demo, so
+`wrangler login` may already be done.
+
+First, check that the account has a `workers.dev` subdomain. Cloudflare
+refuses a Cron Trigger without one, even for a Worker that doesn't use it.
+In the Cloudflare dashboard, open **Workers & Pages** and find the
+account's **Subdomain**. If none is set, create one, such as
+`hajdigergely.workers.dev`. You do this once per account.
+
+Then run these commands from the repository root:
 
 ```bash
 cd trigger
@@ -105,9 +113,13 @@ npx wrangler secret put GITHUB_TOKEN
 At the `wrangler secret put` prompt, paste the token, and then press
 Enter. Then close the GitHub page.
 
-`wrangler deploy` prints the schedule, `37 10 * * *`. The Worker has no
-web address: `workers_dev` is `false` and it has no route, so nothing on
-the internet can call it.
+`wrangler deploy` prints the schedule, `37 10 * * *`. If it instead says
+`You need a workers.dev subdomain` (error 10063), the Worker was uploaded
+without its schedule: create the subdomain, as above, and deploy again.
+
+The Worker has no web address: `workers_dev` is `false` and it has no
+route, so the subdomain doesn't serve it, and nothing on the internet can
+call it. The demo's `wrangler.jsonc` sets `workers_dev` to `false` too.
 
 ### Check that it works
 

@@ -1,7 +1,7 @@
 # The daily run didn't start
 
 - **State:** Not validated
-- **Last updated:** 2026-12-06
+- **Last updated:** 2026-12-07
 
 ## Issue
 
@@ -47,7 +47,11 @@ collection** shows no run for today that started around 10:37 UTC.
       run. Check [GitHub's status page](https://www.githubstatus.com/) for
       problems with Actions.
     - No invocation at 10:37 UTC: run `npx wrangler deploy` in `trigger/`,
-      and check that it prints the schedule `37 10 * * *`.
+      and check that it prints the schedule `37 10 * * *`. If it says
+      `You need a workers.dev subdomain` (error 10063), Cloudflare uploaded
+      the Worker without its schedule. Create the subdomain, as in
+      [Deploy the Worker](../developer/daily-trigger.md#deploy-the-worker),
+      and deploy again.
 4. Start today's run. Either wait for the fallback schedule at 15:37 UTC,
    which GitHub may start hours late, or click **Run workflow**, keep
    **mode** set to `daily`, and click the green **Run workflow** button.
@@ -62,3 +66,7 @@ started by 14:38 UTC. Since
 [ADR 0015](../decisions/0015-trigger-the-daily-run.md), a Cloudflare Cron
 Trigger starts the run instead, through GitHub's API, so a missing run now
 usually means the Worker's call failed, most often because of the token.
+
+On 2026-12-07, the first day of the trigger, no run started: the Worker
+had been deployed without its schedule, because the Cloudflare account had
+no `workers.dev` subdomain (error 10063).
