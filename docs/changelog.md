@@ -7,6 +7,11 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The workflows use the current major versions of their GitHub actions,
+  which run on Node.js 24: `actions/checkout` v7, `actions/setup-python`
+  v7, `actions/setup-node` v7, `actions/upload-pages-artifact` v5,
+  `actions/deploy-pages` v5, and `markdownlint-cli2-action` v25. GitHub had
+  warned that Node.js 20 actions are deprecated.
 - ADR 0008 (the Himalayas country query) and ADR 0013 (email links and the
   per-tester run) are accepted, after the 2026-12-06 run reached 4 testers
   with no failed email and every country query returned postings. The

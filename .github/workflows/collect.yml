@@ -60,7 +60,7 @@ jobs:
     outputs:
       run: ${{ steps.check.outputs.run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Standard library only, so the runner's own Python is enough.
       - name: Check for an earlier daily run today
@@ -82,7 +82,7 @@ jobs:
       # Scheduled runs have no inputs, so they count as daily.
       TEST_EMAIL: ${{ inputs.mode == 'test email' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The guard again, because "Re-run failed jobs" re-runs this job
       # without the guard job. An earlier attempt of this run that started
@@ -93,7 +93,7 @@ jobs:
           MODE: ${{ inputs.mode || 'daily' }}
         run: python3 daily/once_a_day.py --mode "$MODE" --fail-if-collected
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
