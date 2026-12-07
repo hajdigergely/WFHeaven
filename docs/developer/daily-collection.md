@@ -73,6 +73,8 @@ If no run started, see
     - how many jobs were kept after filtering, and how many of them are
       labelled `worldwide`, `restricted`, and `unclear`, and how many are
       tagged as AI-training gigs
+    - why jobs are `unclear`: how many each labeller rule made unclear,
+      such as `rule names no place` or `location not stated`
     - how many testers there were, how many emails were sent, skipped
       because an earlier run already emailed that tester the same day, and
       failed, how many picks were sent in all, and how many emails were
@@ -83,7 +85,9 @@ If no run started, see
 
 The **Collect jobs** step's log also shows how each source's postings were
 labelled, for example
-`[himalayas] fetched 120 postings (worldwide 40, restricted 50, unclear 30)`.
+`[himalayas] fetched 120 postings (worldwide 40, restricted 50, unclear 30)`,
+followed by a line that counts the rules behind the `unclear` ones, for
+example `[himalayas] unclear because: location not stated 20, negation 10`.
 
 The summary shows counts only. Logs and summaries of a public repository are
 public, so they never contain job details, keys, email addresses, profiles,

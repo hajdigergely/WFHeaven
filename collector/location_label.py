@@ -16,7 +16,7 @@ Every label keeps the exact text it was based on as evidence.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from places import contained_in, find_places, narrowest, place_spans
 
@@ -26,6 +26,27 @@ UNCLEAR = "unclear"
 
 MAX_EVIDENCE = 300  # Characters kept from a sentence.
 
+# Why a job is `unclear`: short names for the log, which shows how many jobs
+# each rule made unclear. Numbers only, never the sentence.
+TITLE_NAMES_PLACE = "title names a place"
+SOURCE_UNREADABLE = "source field unreadable"
+SOURCE_UNKNOWN_PLACE = "unknown place in source field"
+NEGATION_RULE = "negation"
+EXCEPTION_RULE = "exception"
+PREFERENCE_RULE = "preference"
+VAGUE_RULE = "rule names no place"
+UNKNOWN_PLACE = "unknown place in description"
+DISAGREES = "description disagrees with itself"
+DIFFERENT_PLACES = "description names different places"
+WIDER_THAN_SOURCE = "description wider than source"
+SOURCE_VS_WORLDWIDE = "source restricted, description worldwide"
+NOT_STATED = "location not stated"
+UNCLEAR_REASONS = (
+    TITLE_NAMES_PLACE, SOURCE_UNREADABLE, SOURCE_UNKNOWN_PLACE, NEGATION_RULE, EXCEPTION_RULE,
+    PREFERENCE_RULE, VAGUE_RULE, UNKNOWN_PLACE, DISAGREES, DIFFERENT_PLACES, WIDER_THAN_SOURCE,
+    SOURCE_VS_WORLDWIDE, NOT_STATED,
+)
+
 
 @dataclass
 class Label:
@@ -33,6 +54,7 @@ class Label:
     allowed: list[str]
     timezone: str | None
     evidence: str
+    reason: str | None = None  # One of UNCLEAR_REASONS, only when the scope is `unclear`.
 
 
 # ---------------------------------------------------------------------------
@@ -127,30 +149,48 @@ _LOCATION_WORDS = re.compile(
     r"live|living|residents?|citizens?|countries|country|remote|work\s+from|anywhere|worldwide|globally)\b"
 )
 _PLACE_AFTER = re.compile(r"\b(?:in|from|of|within|across)\s+(?:the\s+)?[A-Z][A-Za-z'’-]+")
+# A sentence about benefits: "In certain countries medical, dental, and vision
+# insurance is provided." Its vague place words say where a perk applies.
+BENEFIT = re.compile(
+    r"(?i)\b(?:benefits?|insurance|medical|dental|vision|health\s*(?:care|plan|coverage)|healthcare|pension|"
+    r"retirement|401\s?\(?k\)?|perks?|stipends?|allowances?|coverage|paid\s+(?:time\s+off|leave)|PTO|"
+    r"parental\s+leave|wellness|life\s+insurance|equity)\b"
+)
+# Words that make a sentence about who may apply or where they live, even if
+# it also names a benefit: "Candidates in certain countries get insurance."
+# "employees" isn't one: "employees in certain countries get dental" is a perk.
+_WHO_MAY_APPLY = re.compile(
+    r"(?i)\b(?:hire|hires|hiring|hired|employ|employing|employment|recruit\w*|candidates?|applicants?|"
+    r"based|located|reside\w*|live|living|residents?|citizens?|work\s+from|eligible\s+to\s+work|"
+    r"apply|applications?|anywhere|worldwide|globally)\b"
+)
 
 
-def is_uncertain(masked: str) -> bool:
-    """True if the sentence talks about where you can work in a way the rules
+def is_uncertain(masked: str) -> str | None:
+    """Why the sentence talks about where you can work in a way the rules
     can't read safely: a negation, an exception, a preference, or a rule that
-    names no place. The safety principle: never guess that a job passes."""
+    names no place. None if it doesn't. The safety principle: never guess
+    that a job passes."""
     names_place = bool(place_spans(masked)) or bool(_PLACE_AFTER.search(masked))
     if NEGATION.search(masked) and names_place and not re.search(r"(?i)\b(?:sponsor\w*|visas?)\b", masked):
-        return True
+        return NEGATION_RULE
     if EXCEPTION.search(masked) and (names_place or WORLDWIDE_CLAIM.search(masked)) \
             and _LOCATION_WORDS.search(masked):
         exception = EXCEPTION.search(masked)
         after = masked[exception.end():]
         if place_spans(after) or re.match(r"\s*(?:the\s+)?[A-Z][A-Za-z'’-]+", after):
-            return True
+            return EXCEPTION_RULE
     if PREFERENCE.search(masked):
         for start, end, _ in place_spans(masked):
             before, after = masked[max(0, start - 30):start], masked[end:end + 12]
             if re.search(r"(?i)\b(?:in|within|from|based|located|living|residing)\s+(?:the\s+)?$", before) \
                     or re.match(r"[\s-]+based\b", after):
-                return True
+                return PREFERENCE_RULE
     if VAGUE.search(masked) and not place_spans(masked) and _LOCATION_WORDS.search(masked):
-        return True
-    return False
+        if BENEFIT.search(masked) and not _WHO_MAY_APPLY.search(masked):
+            return None  # Where a perk applies, not where you can work.
+        return VAGUE_RULE
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -283,14 +323,17 @@ class Reading:
     uncertain: list[str]
     restrictions: list[Restriction]
     worldwide: list[str]
+    uncertain_why: list[str] = field(default_factory=list)  # The rule for each uncertain sentence.
 
 
 def read_description(description: str) -> Reading:
     reading = Reading([], [], [])
     for sentence in sentences(description):
         masked = mask_other_places(sentence)
-        if is_uncertain(masked):
+        why = is_uncertain(masked)
+        if why:
             reading.uncertain.append(sentence)
+            reading.uncertain_why.append(why)
             continue
         restriction = restriction_in(sentence, masked)
         if restriction:
@@ -454,66 +497,75 @@ def label_location(source_scope: str, source_places: list[str], source_evidence:
     timezone = find_timezone(description)
     timezone = shorten(timezone) if timezone else source_timezone
     label = _decide(source_scope, source_places, source_evidence, read_description(description))
-    scope, allowed, evidence = _check_title(title, label)
-    return Label(scope, allowed if scope == RESTRICTED else [], timezone, evidence)
+    scope, allowed, evidence, reason = _check_title(title, label)
+    return Label(scope, allowed if scope == RESTRICTED else [], timezone, evidence,
+                 reason if scope == UNCLEAR else None)
 
 
-def _check_title(title: str, label: tuple[str, list[str], str]) -> tuple[str, list[str], str]:
+# A decision: scope, allowed places, evidence, and the reason if it's unclear.
+Decision = tuple[str, list[str], str, "str | None"]
+
+
+def _check_title(title: str, label: Decision) -> Decision:
     """A title such as "Project Manager - India" names where the job is. If the
     label says worldwide, or names places that don't include the title's, the
     posting disagrees with itself, so the job is unclear."""
-    scope, allowed, _ = label
+    scope, allowed, _, _ = label
     if scope == UNCLEAR:
         return label
     places = find_places(mask_other_places(title))
     if not places:
         return label
     if scope == WORLDWIDE or not all(contained_in(place, allowed) for place in places):
-        return UNCLEAR, [], f"The title names a place: {_quote(title)}"
+        return UNCLEAR, [], f"The title names a place: {_quote(title)}", TITLE_NAMES_PLACE
     return label
 
 
 def _decide(source_scope: str, source_places: list[str], source_evidence: str,
-            reading: Reading) -> tuple[str, list[str], str]:
+            reading: Reading) -> Decision:
     source_text = " ".join(source_places)
     if is_uncertain(mask_other_places(source_text)) or EXCEPTION.search(source_text):
-        return UNCLEAR, [], f"{source_evidence}: the rules can't read this safely"
+        return UNCLEAR, [], f"{source_evidence}: the rules can't read this safely", SOURCE_UNREADABLE
 
     source = read_source_places(source_places) if source_scope == RESTRICTED else SourcePlaces([], [], False)
     if source.unknown:
-        return UNCLEAR, [], f"{source_evidence}: WFHeaven doesn't know the place {_quote(source.unknown[0])}"
+        return (UNCLEAR, [], f"{source_evidence}: WFHeaven doesn't know the place {_quote(source.unknown[0])}",
+                SOURCE_UNKNOWN_PLACE)
     if source_scope == RESTRICTED and not source.known:
         # Nothing but filler, such as "Remote" or "Anywhere".
         source_scope = WORLDWIDE if source.worldwide else UNCLEAR
 
     if reading.uncertain:
-        return UNCLEAR, [], f"The description says: {_quote(reading.uncertain[0])}"
+        return UNCLEAR, [], f"The description says: {_quote(reading.uncertain[0])}", reading.uncertain_why[0]
 
     restrictions = reading.restrictions
     if any(not r.places for r in restrictions):
         unknown = next(r for r in restrictions if not r.places)
-        return UNCLEAR, [], f"The description names a place WFHeaven doesn't know: {_quote(unknown.sentence)}"
+        return (UNCLEAR, [], f"The description names a place WFHeaven doesn't know: {_quote(unknown.sentence)}",
+                UNKNOWN_PLACE)
     if restrictions and reading.worldwide:
         return (UNCLEAR, [], f"The description disagrees with itself: {_quote(restrictions[0].sentence)} "
-                             f"and {_quote(reading.worldwide[0])}")
+                             f"and {_quote(reading.worldwide[0])}", DISAGREES)
     if restrictions:
         first = restrictions[0]
         different = next((r for r in restrictions if sorted(r.places) != sorted(first.places)), None)
         if different:
             return (UNCLEAR, [], f"The description names different places: {_quote(first.sentence)} "
-                                 f"and {_quote(different.sentence)}")
+                                 f"and {_quote(different.sentence)}", DIFFERENT_PLACES)
         # The description may narrow the source's list, never widen it:
         # source "Germany" with "candidates based in Europe" is a conflict.
         if source_scope == RESTRICTED and not all(contained_in(p, source.known) for p in first.places):
-            return (UNCLEAR, [], f"{source_evidence}, but the description says: {_quote(first.sentence)}")
-        return RESTRICTED, narrowest(first.places), f"The description says: {_quote(first.sentence)}"
+            return (UNCLEAR, [], f"{source_evidence}, but the description says: {_quote(first.sentence)}",
+                    WIDER_THAN_SOURCE)
+        return RESTRICTED, narrowest(first.places), f"The description says: {_quote(first.sentence)}", None
 
     if source_scope == RESTRICTED:
         if reading.worldwide:
-            return UNCLEAR, [], f"{source_evidence}, but the description says: {_quote(reading.worldwide[0])}"
-        return RESTRICTED, narrowest(source.known), source_evidence
+            return (UNCLEAR, [], f"{source_evidence}, but the description says: {_quote(reading.worldwide[0])}",
+                    SOURCE_VS_WORLDWIDE)
+        return RESTRICTED, narrowest(source.known), source_evidence, None
     if source_scope == WORLDWIDE:
-        return WORLDWIDE, [], source_evidence
+        return WORLDWIDE, [], source_evidence, None
     if reading.worldwide:
-        return WORLDWIDE, [], f"The description says: {_quote(reading.worldwide[0])}"
-    return UNCLEAR, [], f"{source_evidence}, and the description doesn't say where you can work from"
+        return WORLDWIDE, [], f"The description says: {_quote(reading.worldwide[0])}", None
+    return UNCLEAR, [], f"{source_evidence}, and the description doesn't say where you can work from", NOT_STATED
