@@ -77,8 +77,10 @@ class PlacesTests(unittest.TestCase):
         self.assertEqual(places.find_places("Western European time"), ["Western Europe"])
 
     def test_compass_word_makes_an_unknown_place(self):
-        self.assertEqual(places.find_places("North Korea"), [])
+        self.assertEqual(places.find_places("Northern Mexico"), [])
         self.assertEqual(places.find_places("Northeast Asia"), [])
+        # A whole name in the table is still read: North Korea isn't South Korea.
+        self.assertEqual(places.find_places("North Korea"), ["North Korea"])
         self.assertEqual(places.find_places("Northern Ireland"), ["United Kingdom"])
 
     def test_republic_of_china_is_taiwan(self):
@@ -167,7 +169,7 @@ class PartialMatchTests(unittest.TestCase):
     """L2: a known name inside a longer, different name isn't that place."""
 
     def test_names_that_contain_a_known_name(self):
-        for text in ("North Korea", "New Mexico", "New South Wales", "Northeast Asia", "America",
+        for text in ("Northern Mexico", "New Mexico", "New South Wales", "Northeast Asia", "America",
                      "Bank of America"):
             with self.subTest(text=text):
                 self.assertEqual(places.find_places(text), [])
@@ -194,7 +196,7 @@ class SourceFieldTests(unittest.TestCase):
         return fetch_jobs.remoteok_to_job(remoteok_raw(location=location))
 
     def test_unknown_place_in_a_source_field_is_unclear(self):
-        for location in ("Ruritania", "San Francisco, CA", "New Mexico", "North Korea", "America"):
+        for location in ("Ruritania", "San Francisco, CA", "New Mexico", "West Africa", "America"):
             with self.subTest(location=location):
                 job = self.remoteok(location)
                 self.assertEqual((job.location_scope, job.allowed_locations), ("unclear", []))
@@ -725,6 +727,158 @@ class UnclearReasonTests(unittest.TestCase):
         self.assertEqual((job.location_scope, job.unclear_reason), ("unclear", ll.VAGUE_RULE))
         job = fetch_jobs.himalayas_to_job(himalayas_raw())
         self.assertIsNone(job.unclear_reason)
+
+
+
+# A Himalayas locationRestrictions list as a job open in "EMEA" spells it out,
+# with one name WFHeaven doesn't know: Transnistria isn't in ISO 3166.
+EMEA_LIST = [
+    "Albania", "Andorra", "Austria", "Belgium", "Bosnia and Herzegovina", "Bulgaria", "Croatia",
+    "Cyprus", "Czechia", "Denmark", "Estonia", "Faroe Islands", "Finland", "France", "Germany",
+    "Gibraltar", "Greece", "Guernsey", "Hungary", "Iceland", "Ireland", "Isle of Man", "Italy",
+    "Jersey", "Kosovo", "Latvia", "Liechtenstein", "Lithuania", "Luxembourg", "Malta", "Moldova",
+    "Monaco", "Montenegro", "Netherlands", "North Macedonia", "Norway", "Poland", "Portugal",
+    "Romania", "San Marino", "Serbia", "Slovakia", "Slovenia", "Spain", "Sweden", "Switzerland",
+    "Ukraine", "United Kingdom", "Vatican City", "Bahrain", "Egypt", "Israel", "Jordan", "Kuwait",
+    "Lebanon", "Oman", "Qatar", "Saudi Arabia", "Türkiye", "United Arab Emirates", "Ghana", "Kenya",
+    "Morocco", "Nigeria", "Réunion", "Côte d'Ivoire", "South Africa", "Transnistria",
+]
+
+
+class AllCountriesTests(unittest.TestCase):
+    """Every ISO 3166-1 country and territory is known, with its region."""
+
+    def test_every_iso_entry_is_in_the_table(self):
+        # ISO 3166-1's 249 entries, plus Kosovo, which has no ISO code yet.
+        self.assertEqual(len(places.COUNTRIES), 250)
+        self.assertEqual(set(places.SUBREGION), set(places.COUNTRIES))
+
+    def test_every_alias_reads_as_its_own_country(self):
+        for country, aliases in places.COUNTRIES.items():
+            for name in [country, *aliases]:
+                with self.subTest(name=name):
+                    self.assertEqual(places.canonical_country(name), country)
+
+    def test_names_that_used_to_make_jobs_unclear_are_known(self):
+        names = ["Andorra", "Monaco", "San Marino", "Isle of Man", "Jersey", "Gibraltar", "Puerto Rico",
+                 "Russia", "Belarus", "Myanmar", "Eswatini", "Côte d'Ivoire", "Réunion", "Curaçao",
+                 "Åland Islands", "São Tomé and Príncipe", "Korea, Republic of", "Türkiye",
+                 "Congo, The Democratic Republic of the", "Iran, Islamic Republic of", "Viet Nam",
+                 "Taiwan, Province of China", "Holy See (Vatican City State)", "Russian Federation"]
+        for name in names:
+            with self.subTest(name=name):
+                source = ll.read_source_places([name])
+                self.assertEqual(source.unknown, [])
+                self.assertEqual(len(source.known), 1)
+        self.assertEqual(ll.read_source_places(["Korea, Republic of"]).known, ["South Korea"])
+        self.assertEqual(ll.read_source_places(["Taiwan, Province of China"]).known, ["Taiwan"])
+        self.assertEqual(ll.read_source_places(["Congo, The Democratic Republic of the"]).known,
+                         ["Democratic Republic of the Congo"])
+
+    def test_accented_names_are_one_word(self):
+        # Before, "Réunion" was read as the words "R" and "union".
+        self.assertEqual(places.find_places("Open in Réunion and Curaçao"), ["Réunion", "Curaçao"])
+        self.assertEqual(ll.read_source_places(["Reunion"]).known, ["Réunion"])
+        unknown = ll.read_source_places(["Île Imaginaire"])
+        self.assertEqual((unknown.known, unknown.unknown), ([], ["Île Imaginaire"]))
+
+    def test_names_that_are_also_words_are_read_only_in_lists(self):
+        for name in ("Georgia", "Jordan", "Chad", "Jersey"):
+            with self.subTest(name=name):
+                self.assertEqual(places.find_places(f"You must be based in {name}."), [])
+                self.assertEqual(ll.read_source_places([name]).known, [name])
+        # So the US state stays an unknown place in a description.
+        self.assertEqual(label("You must reside in Georgia.").scope, ll.UNCLEAR)
+        self.assertEqual(places.find_places("New Jersey"), [])
+        self.assertEqual(places.find_places("a company reunion"), [])
+
+    def test_regions_cover_their_new_countries(self):
+        self.assertTrue(places.covers(["EMEA"], "Ghana"))
+        self.assertTrue(places.covers(["Europe"], "Andorra"))
+        self.assertTrue(places.covers(["Africa"], "Egypt"))
+        self.assertFalse(places.covers(["Sub-Saharan Africa"], "Egypt"))
+        self.assertTrue(places.covers(["Sub-Saharan Africa"], "Kenya"))
+        self.assertTrue(places.covers(["Oceania"], "Fiji"))
+        self.assertTrue(places.covers(["APAC"], "Fiji"))
+        self.assertTrue(places.covers(["Latin America"], "Mexico"))
+        self.assertFalse(places.covers(["South America"], "Mexico"))
+        self.assertTrue(places.covers(["Central America"], "Panama"))
+        self.assertTrue(places.covers(["Greater China"], "Macao"))
+
+    def test_sanctioned_countries_are_in_no_region(self):
+        for country in places.SANCTIONED:
+            for region, (_, countries) in places.REGIONS.items():
+                with self.subTest(country=country, region=region):
+                    self.assertNotIn(country, countries)
+
+
+class UnknownNamesInAListTests(unittest.TestCase):
+    """A name WFHeaven doesn't know in a list of places can only add a place
+    where the job is open. It doesn't hide the places the list does name."""
+
+    def himalayas(self, places_list, description="<p>Write our help center.</p>"):
+        return fetch_jobs.himalayas_to_job(himalayas_raw(locationRestrictions=places_list,
+                                                         description=description))
+
+    def assess(self, job, countries):
+        return rank_jobs.assess(fetch_jobs.asdict(job),
+                                make_profile(can_work_from=countries))
+
+    def test_an_emea_list_with_one_unknown_name_is_restricted(self):
+        job = self.himalayas(EMEA_LIST)
+        self.assertEqual(job.location_scope, ll.RESTRICTED)
+        self.assertEqual(len(job.allowed_locations), len(EMEA_LIST) - 1)
+        self.assertIn("Jordan", job.allowed_locations)
+        self.assertIn("Réunion", job.allowed_locations)
+        self.assertEqual(job.unknown_source_places, 1)
+        self.assertIsNone(job.unclear_reason)
+        self.assertIn("doesn't know 1 of these places", job.location_evidence)
+
+    def test_open_to_a_tester_whose_countries_the_list_names(self):
+        job = self.himalayas(EMEA_LIST)
+        for countries in (["Hungary"], ["Hungary", "Ghana"], ["Turkey", "Jersey"]):
+            with self.subTest(countries=countries):
+                self.assertIsNone(self.assess(job, countries).excluded)
+
+    def test_unclear_to_any_other_tester(self):
+        job = self.himalayas(EMEA_LIST)
+        for countries in (["Japan"], ["Hungary", "Japan"]):
+            with self.subTest(countries=countries):
+                self.assertEqual(self.assess(job, countries).excluded, rank_jobs.LOCATION_UNCLEAR)
+
+    def test_a_region_in_the_list_isnt_enough(self):
+        # The list must name the tester's country itself.
+        job = self.himalayas(["Europe", "Transnistria"])
+        self.assertEqual((job.location_scope, job.unknown_source_places), (ll.RESTRICTED, 1))
+        self.assertEqual(self.assess(job, ["Hungary"]).excluded, rank_jobs.LOCATION_UNCLEAR)
+
+    def test_a_list_without_unknown_names_works_as_before(self):
+        job = self.himalayas(["Europe", "Japan"])
+        self.assertEqual(job.unknown_source_places, 0)
+        self.assertIsNone(self.assess(job, ["Hungary", "Japan"]).excluded)
+        self.assertEqual(self.assess(job, ["Taiwan"]).excluded, rank_jobs.LOCATION_NOT_OPEN)
+
+    def test_still_unclear_when_the_list_is_not_just_names(self):
+        for places_list in (["Transnistria"], ["Germany (contractors)", "France"],
+                            ["Germany", "Residents only"], ["Germany", "Zone 3"]):
+            with self.subTest(places_list=places_list):
+                job = self.himalayas(places_list)
+                self.assertEqual((job.location_scope, job.unclear_reason), (ll.UNCLEAR, ll.SOURCE_UNKNOWN_PLACE))
+                self.assertEqual(job.unknown_source_places, 0)
+
+    def test_free_text_location_fields_stay_unclear(self):
+        # Remote OK's location is free text, not a list of places.
+        job = fetch_jobs.remoteok_to_job(remoteok_raw(location="Germany, Transnistria"))
+        self.assertEqual((job.location_scope, job.unclear_reason), (ll.UNCLEAR, ll.SOURCE_UNKNOWN_PLACE))
+
+    def test_the_description_still_decides_first(self):
+        job = self.himalayas(EMEA_LIST, "<p>You must reside in Germany.</p>")
+        self.assertEqual((job.location_scope, job.allowed_locations, job.unknown_source_places),
+                         (ll.RESTRICTED, ["Germany"], 0))
+        job = self.himalayas(EMEA_LIST, "<p>Work from anywhere in the world.</p>")
+        self.assertEqual((job.location_scope, job.unclear_reason), (ll.UNCLEAR, ll.SOURCE_VS_WORLDWIDE))
+        job = self.himalayas(EMEA_LIST, "<p>We cannot hire in Germany.</p>")
+        self.assertEqual((job.location_scope, job.unclear_reason), (ll.UNCLEAR, ll.NEGATION_RULE))
 
 
 if __name__ == "__main__":

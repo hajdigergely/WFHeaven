@@ -54,7 +54,9 @@ able to work those hours from where you are. The email shows it as a
 Sometimes WFHeaven can't tell where a job can be done from. The posting may:
 
 - give no location
-- name a place WFHeaven doesn't know, such as a city
+- name a place WFHeaven doesn't know, such as a city. One exception: when
+  the job board lists the countries a job is open to, and the list names
+  your countries, an unknown name elsewhere in the list doesn't matter
 - contradict itself, for example `work from anywhere` in one sentence and
   `must live in the US` in another, or a title such as
   `Project Manager - India` on a job the board lists as worldwide

@@ -75,6 +75,10 @@ class Job:
     is_ai_training: bool = False  # An AI-training gig (ADR 0009).  # The sentence that asks for certain hours.
     location_evidence: str = ""  # The text the location label is based on.
     unclear_reason: str | None = None  # Which rule made the job `unclear` (UNCLEAR_REASONS).
+    # Names in the source's list of places that WFHeaven doesn't know, on a
+    # `restricted` job. The ranker treats the job as open only to profiles
+    # whose every country the list names (ADR 0003).
+    unknown_source_places: int = 0
 
 
 # ---------------------------------------------------------------------------
@@ -131,17 +135,20 @@ def to_iso(value: int | float | str | None) -> str | None:
     return moment.astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
-def apply_label(job: Job, source_evidence: str, source_timezone: str | None = None) -> Job:
+def apply_label(job: Job, source_evidence: str, source_timezone: str | None = None,
+                source_is_list: bool = False) -> Job:
     """Refine the source's location label with the description (ADR 0003),
-    and tag AI-training gigs (ADR 0009)."""
+    and tag AI-training gigs (ADR 0009). source_is_list: the source's
+    location field is a structured list of places, one per entry."""
     job.is_ai_training = is_ai_training(job.company, job.title)
     label = label_location(job.location_scope, job.allowed_locations, source_evidence,
-                           job.description, source_timezone, job.title)
+                           job.description, source_timezone, job.title, source_is_list)
     job.location_scope = label.scope
     job.allowed_locations = label.allowed
     job.timezone_requirement = label.timezone
     job.location_evidence = label.evidence
     job.unclear_reason = label.reason
+    job.unknown_source_places = label.unknown_source_places
     return job
 
 
@@ -184,7 +191,8 @@ def himalayas_to_job(raw: dict) -> Job:
     )
     evidence = (f"Himalayas location restrictions: {', '.join(allowed)}" if allowed
                 else "Himalayas lists no location restrictions")
-    return apply_label(job, evidence)
+    # locationRestrictions is a list of places from Himalayas' own country picker.
+    return apply_label(job, evidence, source_is_list=True)
 
 
 def fetch_himalayas(since: datetime, max_pages: int, country: str | None = None,
@@ -394,6 +402,11 @@ def main(argv: list[str] | None = None) -> int:
         reasons = Counter(job.unclear_reason for job in jobs if job.location_scope == UNCLEAR)
         if reasons:
             print(f"[{label}] unclear because: " + ", ".join(f"{why} {n}" for why, n in reasons.most_common()))
+        # Jobs labelled from the known places of a list that also names unknown ones.
+        listed = [job for job in jobs if job.unknown_source_places]
+        if listed:
+            print(f"[{label}] restricted, with unknown names in the source's list: {len(listed)} jobs, "
+                  f"{sum(job.unknown_source_places for job in listed)} names")
         source_counts[name] = len(jobs)
         fetched.extend(jobs)
 

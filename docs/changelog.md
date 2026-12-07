@@ -7,6 +7,15 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- In a list of places, such as Himalayas' `locationRestrictions`, a name
+  WFHeaven doesn't know no longer makes the job `unclear`. The job is
+  `restricted` to the known places, and it's open to a tester only if the
+  list names each of their countries. For anyone else it stays `unclear`.
+  The log and the run summary count these jobs. ADR 0003 is revised.
+- New regions: Africa, North Africa, Sub-Saharan Africa, Oceania, the
+  Caribbean, Central America, and South America. `South America` and
+  `Central America` used to count as all of Latin America. Sanctioned
+  countries, such as Russia and Iran, are in no region.
 - The demo Worker's `wrangler.jsonc` sets `workers_dev` and
   `preview_urls` to `false`, so a deploy can't open a `workers.dev` address
   for it. The Daily trigger page and the knowledge base article
@@ -199,6 +208,13 @@ All notable changes are listed here, newest first. The format follows
 
 ### Fixed
 
+- Most Himalayas country-query jobs were `unclear` because their list of
+  countries named one the place table didn't know: 619 of 663 on the
+  2026-12-07 run. `collector/places.py` now has every country and territory
+  in ISO 3166-1, plus Kosovo, each with its United Nations sub-region and
+  the other names postings use, such as `Korea, Republic of` and `Türkiye`.
+  Accented names such as `Réunion` are no longer split into broken words.
+  The sign-up page offers the same, longer country list.
 - Benefit text no longer makes a job `unclear`. A sentence such as `In
   certain countries medical, dental and vision is fully covered` was read as
   a location rule that names no place. Now a benefit sentence counts only

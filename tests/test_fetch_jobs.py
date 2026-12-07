@@ -431,6 +431,24 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual([job.unclear_reason for job in jobs],
                          ["rule names no place", "rule names no place", "negation", None])
 
+    def test_the_log_counts_unknown_names_in_a_list_of_places(self):
+        lists = [["Germany", "Transnistria"], ["Germany", "Transnistria", "Narnia"], ["Germany"]]
+        jobs = [fetch_jobs.himalayas_to_job(himalayas_raw(guid=f"g{n}", title=f"Writer {n}",
+                                                          locationRestrictions=places))
+                for n, places in enumerate(lists)]
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, redirect_stdout(out), \
+                mock.patch.object(fetch_jobs, "fetch_himalayas", return_value=jobs), \
+                mock.patch.object(fetch_jobs, "fetch_jobicy", return_value=[]), \
+                mock.patch.object(fetch_jobs, "fetch_remoteok", return_value=[]):
+            fetch_jobs.main(["--out", folder, "--include-restricted"])
+        self.assertIn("[himalayas] restricted, with unknown names in the source's list: 2 jobs, 3 names",
+                      out.getvalue())
+        # Numbers only: no place from a posting.
+        self.assertNotIn("Transnistria", out.getvalue())
+        workflow = (ROOT / ".github" / "workflows" / "collect.yml").read_text()
+        self.assertIn("job.get('unknown_source_places')", workflow)
+
     def test_the_run_summary_counts_unclear_jobs_by_rule(self):
         workflow = (ROOT / ".github" / "workflows" / "collect.yml").read_text()
         self.assertIn("| Unclear because | Jobs |", workflow)

@@ -308,6 +308,11 @@ def location_check(job: dict, profile: Profile) -> tuple[str | None, str]:
     A job passes if it's worldwide, or if its allowed places cover every
     country in can_work_from, directly or through a region. With an empty
     can_work_from, only worldwide jobs pass.
+
+    If the source's list of places also named places WFHeaven doesn't know
+    (unknown_source_places), a job passes only if the list names every
+    country in can_work_from itself. For any other profile it's unclear,
+    because an unknown name might be another way of writing their country.
     """
     scope = job.get("location_scope")
     allowed = job.get("allowed_locations") or []
@@ -315,6 +320,10 @@ def location_check(job: dict, profile: Profile) -> tuple[str | None, str]:
         return None, "worldwide"
     if scope == "restricted":
         described = f"open to {', '.join(allowed)}"
+        if job.get("unknown_source_places") and profile.can_work_from:
+            if all(country in allowed for country in profile.can_work_from):
+                return None, described
+            return LOCATION_UNCLEAR, "unclear"
         if profile.can_work_from and all(covers(allowed, c) for c in profile.can_work_from):
             return None, described
         return LOCATION_NOT_OPEN, described
