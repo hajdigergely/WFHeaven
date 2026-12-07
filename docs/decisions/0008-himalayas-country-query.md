@@ -1,6 +1,6 @@
 # 0008 Read restricted Himalayas jobs with one country query
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context
@@ -137,6 +137,12 @@ stops at the first page whose jobs are all older than the collection window.
 - If the shared allowance becomes a problem (`429` answers), a free API key
   allows 10,000 requests a day. Phase 2 uses one, `HIMALAYAS_API_KEY`, sent
   as an `Authorization` header.
+- **Confirmed on 2026-12-06**, in the first daily run for several testers:
+  all six country queries returned postings (60 to 200 each) and none
+  failed. Four of them returned 200, the 10-page limit, so their oldest jobs
+  in the two-day window were cut off. The fix is to raise
+  `--himalayas-pages`, which the API key allows; it's listed in the
+  [roadmap](../roadmap.md#follow-ups).
 
 ## Open questions
 

@@ -7,6 +7,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- ADR 0008 (the Himalayas country query) and ADR 0013 (email links and the
+  per-tester run) are accepted, after the 2026-12-06 run reached 4 testers
+  with no failed email and every country query returned postings. The
+  roadmap adds reading more pages per country query.
 - The roadmap has the trigger token's expiry date, 2027-12-06.
 - The once-a-day guard is stricter: any run that started **Collect jobs**
   that day blocks every other daily run, even if it failed later, and

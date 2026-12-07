@@ -1,6 +1,6 @@
 # 0013 Secure the email links, and run the daily email per tester
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 
 ## Context
@@ -99,3 +99,6 @@ raised questions the plan didn't answer:
   run the collector on your computer.
 - [ADR 0006](0006-remember-picks-in-actions-cache.md) is superseded: the
   memory moves to D1, as keyed hashes per tester.
+- **Confirmed on 2026-12-06:** the daily run read 4 testers from D1, chose 6
+  country queries, and sent 4 emails, with none failed, none skipped, and
+  every tester's picks remembered.

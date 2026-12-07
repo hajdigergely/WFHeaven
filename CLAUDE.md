@@ -187,10 +187,10 @@ tester. Plan: `docs/architecture/demo-plan.md`.
 1. Send the first invite links (`npm run invite -- --remote`).
 2. Check the near-miss location fix (PR #32) in the next daily emails. Every
    wrong location label becomes a test in `tests/test_location_label.py`.
-3. Accept ADR 0013 after a daily run reaches two or more testers without a
-   failed email.
-4. Accept ADR 0008 after a daily run's summary shows the Himalayas country
-   query row with postings.
+3. Check the daily trigger (ADR 0015): the run starts shortly after 10:37
+   UTC, and the guard stops the 15:37 UTC fallback.
+4. Fix the location labels that make most country-query jobs `unclear`,
+   from the run's counts, and read more Himalayas pages per country query.
 5. Collect tester feedback, and tune the profile rules, the prompts, and the
    limits from it.
 
