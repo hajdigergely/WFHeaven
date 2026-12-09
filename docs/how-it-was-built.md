@@ -245,17 +245,19 @@ The screens follow mock-ups the maintainer designed and approved first. The
 Worker's tests fake every outside service, and a chat message uses 2 to 5 ms
 of CPU time on Cloudflare's free plan.
 
-The screens below come from the local preview, with a fictional CV and
-Claude replaced by a fixed sample answer. That's why the draft and the chat
-say Claude wasn't called.
+The landing, feedback, and sign-up screens are from the live demo, with a
+fictional CV:
 
-![The demo's landing page: the headline 'Remote jobs you can actually take, from where you'll actually be', three promises about location evidence and data deletion, and the first step, a card to upload a CV with a consent checkbox and a bot check.](assets/screenshots/landing.png)
+![The demo's landing page: the headline 'Remote jobs you can actually take, from where you'll actually be', three promises about location evidence and data deletion, and the first step, a card to upload a CV with a consent checkbox and a passed bot check.](assets/screenshots/landing.png)
 
-![The feedback page for a fictional CV: a character sheet with five target roles and their weights, skills, and languages, a 'What stood out' list of remarks, and the 'Tune your profile' chat. The message 'Add Notion to my skills' added Notion to the sheet, shown by a green 'Sheet updated: Notion added, strength 3' note with Undo.](assets/screenshots/feedback.png)
+![The feedback page for a fictional CV: a character sheet for a content operations coordinator, junior with about 3 years, with eleven target roles weighted by how strongly they count, next to 'What stood out', seven remarks on what the CV shows and what it leaves out.](assets/screenshots/feedback.png)
 
-![The feedback chat at phone width: Claude's question, the answer 'Add Notion to my skills', the 'Sheet updated' note with Undo, and the next question with Yes, No, and Skip quick replies.](assets/screenshots/feedback-phone.png){ width="320" }
+![The sign-up page: 'Where should your picks fit?', with a field to add the countries you'll work from, and the AI-training gigs choice set to 'Show them separately', with 'Mix them in' and 'Hide them' as the other options.](assets/screenshots/signup.png)
 
-![The sign-up page: Portugal and Spain chosen as countries to work from, the AI-training gigs choice set to 'Show them separately', a fictional example.com email address, a minimum salary of 40,000, and the consent checkbox ticked.](assets/screenshots/signup.png)
+The chat at phone width, the inbox page, and the email are from the local
+preview, with fictional data:
+
+![The 'Tune your profile' chat at phone width: Claude's question about target roles, the answer 'Add Notion to my skills', Claude's reply, a green 'Sheet updated: Notion added, strength 3' note with Undo, and the next question with Yes, No, and Skip quick replies.](assets/screenshots/feedback-phone.png){ width="320" }
 
 ![The inbox page after sign-up: 'One last click, in your inbox', saying a confirmation link went to a fictional example.com address, with help for a missing email and a link to send it again.](assets/screenshots/inbox.png)
 
@@ -287,7 +289,6 @@ As of December 9, 2026, six days after the first commit:
 | Knowledge base articles | 4, one of them archived |
 | Testers | 5 |
 | Days of automatic daily emails | 2 in a row, December 8 and 9, since the daily trigger was deployed. Before that, most daily runs were started by hand. |
-| Claude API spend so far | USD TODO |
 
 ## What I learned
 

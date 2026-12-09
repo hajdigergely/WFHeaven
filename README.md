@@ -4,9 +4,9 @@ WFHeaven emails a short daily list of remote jobs that match a person's
 profile and the countries they can actually work from. Many "work from
 anywhere" jobs turn out to be limited to one country or region; WFHeaven
 reads each posting, decides where it can really be done from, and explains
-every pick. It's a docs-as-code portfolio project: built in three days
-through 36 reviewed pull requests, with 381 tests and a decision record for
-every significant choice.
+every pick. It's a docs-as-code portfolio project, started on December 3,
+2026: by December 9, it had 53 reviewed pull requests, 457 tests, and 15
+decision records, one for every significant choice.
 
 **[How WFHeaven was built](https://hajdigergely.github.io/WFHeaven/how-it-was-built/)** ·
 [Decision records](https://hajdigergely.github.io/WFHeaven/decisions/) ·
@@ -40,17 +40,18 @@ Opening the demo to everyone is planned: see the
 
 ## What it looks like
 
-Screenshots of the demo's local preview, with a fictional CV, and with Claude
-replaced by a fixed sample answer, so no real person or data appears.
+The live demo, with a fictional CV:
 
 <img src="docs/assets/screenshots/landing.png" width="640"
-     alt="The demo's landing page: the headline 'Remote jobs you can actually take, from where you'll actually be' and the first step, a card to upload a CV with a consent checkbox and a bot check.">
+     alt="The demo's landing page: the headline 'Remote jobs you can actually take, from where you'll actually be' and the first step, a card to upload a CV with a consent checkbox and a passed bot check.">
 
 <img src="docs/assets/screenshots/feedback.png" width="640"
-     alt="The feedback page: a character sheet with target roles and their weights, skills, and languages, a 'What stood out' list, and the 'Tune your profile' chat, where the message 'Add Notion to my skills' produced a 'Sheet updated: Notion added' note with Undo.">
+     alt="The feedback page: a character sheet for a content operations coordinator, junior with about 3 years, with target roles weighted by how strongly they count, next to 'What stood out', a list of what the CV shows and what it leaves out.">
+
+The follow-up chat at phone width, in the local preview with fictional data:
 
 <img src="docs/assets/screenshots/feedback-phone.png" width="260"
-     alt="The same chat at phone width: Claude's question, the user's answer, the 'Sheet updated' note, and the next question with quick replies.">
+     alt="The 'Tune your profile' chat at phone width: Claude's question about target roles, the answer 'Add Notion to my skills', Claude's reply, a green 'Sheet updated: Notion added, strength 3' note with Undo, and the next question with Yes, No, and Skip quick replies.">
 
 ## A sample daily email
 
