@@ -398,8 +398,36 @@ The demo can become a public site by changing one setting,
 - Confirmation emails are limited per visitor instead of per code, with
   the same `SIGNUP_EMAILS_PER_CODE` number.
 
-Before switching, follow Milestone 3 in the [roadmap](../roadmap.md): the
-privacy notice and every source's terms need a review for a public service.
+Before switching, follow **Go public** in
+[What I'd build next](../roadmap.md#what-id-build-next): the privacy notice
+and every source's terms need a review for a public service.
+
+## Switch the demo off
+
+The demo is planned to stay live until 2027-11-29. To switch it off then,
+or earlier, stop the daily run first, so nobody gets another email, and then
+delete the testers' data. The docs site and the repository stay live: they
+don't depend on the demo.
+
+1. Optional: tell the testers that the daily emails end, and when.
+2. Stop the daily trigger. In `trigger/`, run `npx wrangler delete`. It
+    removes the `wfheaven-trigger` Worker and its Cron Trigger.
+3. Stop GitHub's fallback schedule, which would otherwise start the run at
+    15:37 UTC: `gh workflow disable collect.yml`. **Run workflow** stops
+    working too.
+4. Delete the demo and its data. In `demo/`, run `npx wrangler delete` to
+    remove the Worker, and then `npx wrangler d1 delete wfheaven-demo` to
+    delete the database. That deletes every tester, their profile and
+    email address, the keyed hashes of the jobs sent to them, the invite
+    codes, and the chat counters. Nothing in the repository or on
+    Cloudflare holds testers' data after that. Resend keeps its own log of
+    the emails it sent: check it in the Resend dashboard.
+5. Revoke the keys you no longer need: the Anthropic API key in the Claude
+    Console, both Resend keys, the Cloudflare API token, the Himalayas API
+    key, and the trigger's GitHub token. Then delete the repository's
+    secrets with `gh secret delete NAME`.
+6. Update the status notes in the README, the [home page](../index.md),
+    and the [roadmap](../roadmap.md) to say the demo is off.
 
 ## Run the tests
 

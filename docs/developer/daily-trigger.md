@@ -87,7 +87,7 @@ chat, a file, or a command line.
     - **Token name:** `wfheaven-trigger`
     - **Resource owner:** your account
     - **Expiration:** 1 year, or a custom date. Write the date down: it
-      goes in the [roadmap](../roadmap.md#follow-ups).
+      goes in the [roadmap](../roadmap.md#keep-the-demo-running).
     - **Repository access:** **Only select repositories**, and then
       `hajdigergely/WFHeaven`
     - **Permissions** > **Repository permissions** > **Actions:**
@@ -156,7 +156,7 @@ starts the day's run instead, late.
    tokens** > `wfheaven-trigger`, and click **Regenerate token**.
 2. In `trigger/`, run `npx wrangler secret put GITHUB_TOKEN` and paste the
    new token at the prompt.
-3. Update the expiry date in the [roadmap](../roadmap.md#follow-ups).
+3. Update the expiry date in the [roadmap](../roadmap.md#keep-the-demo-running).
 
 ## Change the time
 

@@ -283,12 +283,12 @@ As of December 9, 2026, six days after the first commit:
 
 | What | Number |
 | --- | --- |
-| Pull requests merged | 53 |
+| Pull requests merged | 55, including the one that froze the project |
 | Tests | 457: 348 in Python, and 109 for the two Workers (98 for the demo, 11 for the daily trigger) |
 | Architecture decision records | 15 |
 | Knowledge base articles | 4, one of them archived |
 | Testers | 5 |
-| Days of automatic daily emails | 2 in a row, December 8 and 9, since the daily trigger was deployed. Before that, most daily runs were started by hand. |
+| Days of automatic daily emails | 2 in a row by the freeze, December 8 and 9, since the daily trigger was deployed. Before that, most daily runs were started by hand. They go on every day until 2027-11-29. |
 
 ## What I learned
 

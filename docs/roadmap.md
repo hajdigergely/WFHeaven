@@ -3,6 +3,12 @@
 WFHeaven is a side project with a budget of 30 to 60 minutes a day. Each
 milestone ends with something that works and documentation that describes it.
 
+!!! note "Status"
+    Frozen as a portfolio project on 2026-12-09. The invite-only demo stays
+    live until 2027-11-29, and testers keep getting daily emails until then.
+    [What I'd build next](#what-id-build-next) lists the work that's
+    deliberately left for later.
+
 ## Milestone 1: docs foundation and single-user version
 
 Target: before mid-January 2027.
@@ -67,11 +73,7 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       and approved first, kept privately in `private/design/`.
 - [x] Deploy Phase 1 to `wfheaven.app`: live since 2026-12-05
       ([Deploy](developer/demo-site.md#deploy))
-- [ ] Send the first invite links
-- [ ] Edit your profile after sign-up: the **Edit profile** button, and a
-      **My profile** page. Today a tester unsubscribes and starts again with
-      their CV, and the button says **Coming soon**. The screens are
-      designed as mock-ups first
+- [x] Send the first invite links: 5 testers by 2026-12-09
 - [x] Phase 2: email sign-up with double opt-in, an unsubscribe link in
       every email, and daily picks ranked per tester: collect once, rank per
       tester ([ADR 0013](decisions/0013-email-links-and-the-tester-run.md))
@@ -103,23 +105,6 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       tester), and use a Himalayas API key
       ([ADR 0008](decisions/0008-himalayas-country-query.md),
       [ADR 0013](decisions/0013-email-links-and-the-tester-run.md)) (Phase 2)
-- [ ] Docs: user guide, generated API reference, privacy page finished
-
-## Milestone 3: going public (optional)
-
-- [ ] Turn off the invite check: set `INVITE_REQUIRED` to `false` and the
-      `IP_HASH_KEY` secret. The switch and the per-visitor limit that replaces
-      the per-code limit are built in Phase 1
-      ([Going public](developer/demo-site.md#going-public))
-- [ ] Add a per-email limit. Phase 2 limits confirmation emails per invite
-      code (`SIGNUP_EMAILS_PER_CODE`) and per visitor
-- [ ] Raise the limits that cap costs: `CVS_PER_DAY` and the Anthropic
-      workspace's USD 5 monthly spend limit
-- [ ] Recheck every job source's terms for a public service: Himalayas,
-      Jobicy, and Remote OK, whose general terms were last checked on
-      2026-12-05 ([Job sources](sources.md))
-- [ ] A public privacy notice that covers everyone, not only invited testers
-      ([ADR 0012](decisions/0012-demo-privacy.md))
 
 ## Portfolio
 
@@ -154,9 +139,54 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       postings, so their oldest jobs were cut off. The limit is now 25
       pages, and the run summary counts queries that still reach it
       ([ADR 0008](decisions/0008-himalayas-country-query.md))
-- [ ] Renew the trigger's GitHub token, `wfheaven-trigger`, before it
-      expires on 2027-12-06. Renew it by 2027-11-29, a week early
-      ([Renew the token](developer/daily-trigger.md#renew-the-token))
+
+## Keep the demo running
+
+The demo stays live until 2027-11-29. Two kinds of key expire before then.
+
+- [ ] Renew the keys, or switch the demo off instead:
+    - **Early March 2027:** the keys created with a 90-day expiry, such as
+      the demo's Anthropic API key. Create a new key and set it with
+      `npx wrangler secret put ANTHROPIC_API_KEY` in `demo/`
+      ([Deploy](developer/demo-site.md#deploy)). Without it, uploads and
+      the chat stop, and the daily emails go on.
+    - **2027-11-29:** the trigger's GitHub token, `wfheaven-trigger`, which
+      expires on 2027-12-06. That's the demo's last day, so renew it only
+      if the demo stays live longer
+      ([Renew the token](developer/daily-trigger.md#renew-the-token)).
+    - **To switch the demo off instead**, on 2027-11-29 or earlier: stop
+      the trigger and the workflow, delete the testers' data, and keep the
+      docs live ([Switch the demo off](developer/demo-site.md#switch-the-demo-off)).
+
+## What I'd build next
+
+The project is frozen with these left out on purpose. Each one is a next
+step, not a missing piece: the demo works without them.
+
+- **Edit a profile after sign-up:** the **Edit profile** button, and a
+  **My profile** page. Today a tester unsubscribes and starts again with
+  their CV, and the button says **Coming soon**. The screens would be
+  designed as mock-ups first.
+- **Go public**, without invite links:
+    - Turn off the invite check: set `INVITE_REQUIRED` to `false` and the
+      `IP_HASH_KEY` secret. The switch and the per-visitor limit that
+      replaces the per-code limit are already built
+      ([Going public](developer/demo-site.md#going-public)).
+    - Add a per-email limit. Today confirmation emails are limited per
+      invite code (`SIGNUP_EMAILS_PER_CODE`) and per visitor.
+    - Raise the limits that cap costs: `CVS_PER_DAY` and the Anthropic
+      workspace's USD 5 monthly spend limit.
+    - Recheck every job source's terms for a public service: Himalayas,
+      Jobicy, and Remote OK, whose general terms were last checked on
+      2026-12-05 ([Job sources](sources.md)).
+    - A public privacy notice that covers everyone, not only invited
+      testers ([ADR 0012](decisions/0012-demo-privacy.md)).
+- **Tighten DMARC to `p=quarantine`.** The `wfheaven.app` record starts
+  with `p=none`, which only reports. Once the reports show that every
+  email passes, `p=quarantine` tells inboxes to treat mail that fails as
+  spam ([Demo site plan](architecture/demo-plan.md)).
+- **More docs:** a user guide, a generated API reference, and a finished
+  privacy page.
 
 ## Not planned
 
