@@ -30,7 +30,9 @@ Worker, so the GitHub token is never in a Worker that faces the public.
    goes on.
 5. At 15:37 UTC, GitHub's schedule starts the workflow again, often late.
    On a day the Cron Trigger worked, the guard stops it. On a day it
-   didn't, this run is the daily run.
+   didn't, this run is the daily run. If GitHub starts it so late that
+   it's already the next day, before 15:37 UTC, the guard stops it too,
+   so it can't take the next day's run from the Cron Trigger.
 
 If GitHub answers with a server error (`5xx`), or the request fails, the
 Worker waits 30 seconds and tries once more. Any other answer, such as
@@ -60,6 +62,11 @@ The source rules matter more than one day's email, so the guard is strict:
   failed at **Read testers**, or one the guard stopped.
 - **If GitHub's API can't be read**, the guard fails and nothing runs. The
   15:37 UTC schedule tries again.
+- **A fallback run that starts before 15:37 UTC is late**, left over from
+  the day before, so it stops before reading GitHub's API or any job
+  source. Its summary says `This fallback run started late`. Only runs
+  started by `schedule` are checked: the Cron Trigger's and **Run
+  workflow** runs start through `workflow_dispatch`.
 
 The guard finds the step by its name, `Collect jobs`. If you rename the
 step, change `COLLECT_STEP` in `daily/once_a_day.py` too; a test checks
@@ -157,7 +164,9 @@ The time is in two places: the Cron Trigger in `trigger/wrangler.jsonc`
 and the fallback schedule in `.github/workflows/collect.yml`. Keep the
 fallback a few hours after the Cron Trigger, and keep both away from
 minute 00, which Jobicy's terms rule out ([Job sources](../sources.md)).
-Then run `npx wrangler deploy` in `trigger/`, and update every page that
+If you change the time of the fallback, change `FALLBACK_TIME` in
+`daily/once_a_day.py` too; a test checks that they match. Then run
+`npx wrangler deploy` in `trigger/`, and update every page that
 mentions the time.
 
 ## Tests

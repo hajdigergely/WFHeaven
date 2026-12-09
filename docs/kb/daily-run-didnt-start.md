@@ -1,7 +1,7 @@
 # The daily run didn't start
 
 - **State:** Not validated
-- **Last updated:** 2026-12-07
+- **Last updated:** 2026-12-09
 
 ## Issue
 
@@ -23,6 +23,10 @@ collection** shows no run for today that started around 10:37 UTC.
    Check today's runs:
     - If a run named **Daily collection** is queued or in progress, wait
       for it to finish.
+    - A run started by `schedule` before 15:37 UTC, whose summary says
+      `This fallback run started late`, is yesterday's fallback, which
+      GitHub started after midnight UTC. It stopped before reading any job
+      source, as it should. It isn't today's run, so go on.
     - If one succeeded today, the run did start. For a missing email, see
       [When sending fails](../developer/daily-email.md#when-sending-fails).
     - If one failed, open it. If its **Collect jobs** step ran, the job
@@ -70,3 +74,13 @@ usually means the Worker's call failed, most often because of the token.
 On 2026-12-07, the first day of the trigger, no run started: the Worker
 had been deployed without its schedule, because the Cloudflare account had
 no `workers.dev` subdomain (error 10063).
+
+On 2026-12-08 and 2026-12-09, the opposite happened: GitHub started the
+previous day's 15:37 UTC fallback after midnight UTC, at 04:36 and 01:27.
+The guard counts runs by UTC day, so each late run collected and emailed
+as the new day's run, and the guard then stopped the trigger's on-time run
+at 10:37 UTC. Testers got their email early in the morning. Since
+2026-12-09, a fallback run that starts before 15:37 UTC stops before it
+reads any job source, so the trigger's run is today's run again. If GitHub
+starts the fallback after midnight on a day the trigger failed, that day
+has no run: click **Run workflow**, as in step 4.

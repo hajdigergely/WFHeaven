@@ -96,6 +96,16 @@ GitHub's schedule.
 - A new token to renew. Its expiry date goes in the roadmap, and an expired
   token shows as a failed dispatch in the Worker's logs, with GitHub's
   schedule still starting a late run.
+- GitHub can start the fallback so late that it runs after midnight UTC.
+  On 2026-12-08 and 2026-12-09, the previous day's fallback started at
+  04:36 and 01:27 UTC, collected as the new day's run, and the guard then
+  stopped the trigger's run. So a fallback run, started by `schedule`,
+  that starts before 15:37 UTC is left over from the day before, and the
+  guard stops it before it reads GitHub's API or any job source. Runs
+  started through `workflow_dispatch`, by the trigger or by hand, are
+  never stopped for their time. If a day's trigger fails and its fallback
+  starts after midnight, that day has no run unless someone starts one.
+  (Changed on 2026-12-09.)
 - To measure after the change: the start time of the next seven runs. If
   GitHub's dispatch is also slow, revisit this decision.
 - Built in `trigger/` and `daily/once_a_day.py`
