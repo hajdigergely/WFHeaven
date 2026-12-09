@@ -404,8 +404,12 @@ and every source's terms need a review for a public service.
 
 ## Switch the demo off
 
-The demo is planned to stay live until 2027-11-29. To switch it off then,
-or earlier, stop the daily run first, so nobody gets another email, and then
+The demo ends on 2027-03-31. Switch it off that day: the
+[privacy notice](../privacy.md) promises that every tester's data is deleted
+when the demo ends, at the latest 6 months after it opened on 2026-12-05.
+Nothing deletes confirmed testers automatically: only unconfirmed sign-ups
+(after 7 days) and the hashes of sent jobs (after 60 days) expire on their
+own. Stop the daily run first, so nobody gets another email, and then
 delete the testers' data. The docs site and the repository stay live: they
 don't depend on the demo.
 
@@ -417,7 +421,8 @@ don't depend on the demo.
     working too.
 4. Delete the demo and its data. In `demo/`, run `npx wrangler delete` to
     remove the Worker, and then `npx wrangler d1 delete wfheaven-demo` to
-    delete the database. That deletes every tester, their profile and
+    delete the database. This step is the one the privacy notice requires.
+    It deletes every tester, their profile and
     email address, the keyed hashes of the jobs sent to them, the invite
     codes, and the chat counters. Nothing in the repository or on
     Cloudflare holds testers' data after that. Resend keeps its own log of

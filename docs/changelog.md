@@ -11,15 +11,16 @@ each job can really be done from, with an invite-only demo at
 `wfheaven.app` where testers upload a CV, tune a profile with Claude, and
 sign up. Built from 2026-12-03 to 2026-12-09 in 55 reviewed pull requests,
 with 457 tests and 15 decision records. The demo stays live until
-2027-11-29.
+2027-03-31.
 
 ### Changed
 
 - WFHeaven is frozen as a portfolio project. The README, the home page,
   and the roadmap say so. The open items in the roadmap are now
   [What I'd build next](roadmap.md#what-id-build-next), and
-  [Keep the demo running](roadmap.md#keep-the-demo-running) lists the key
-  renewals until 2027-11-29. The Demo site page says how to
+  [Keep the demo running](roadmap.md#keep-the-demo-running) lists the keys
+  that expire before 2027-03-31, and the switch-off on that day. The Demo
+  site page says how to
   [switch the demo off](developer/demo-site.md#switch-the-demo-off).
 - A fallback run, started by GitHub's 15:37 UTC schedule, that starts
   before 15:37 UTC is left over from the day before, so the guard stops it

@@ -5,7 +5,7 @@ where you can actually work from.
 
 !!! note "Status: frozen as a portfolio project"
     Frozen as a portfolio project on 2026-12-09. The invite-only demo stays
-    live until 2027-11-29, and testers keep getting daily emails until then.
+    live until 2027-03-31, and testers keep getting daily emails until then.
 
     Every day, WFHeaven collects jobs from three job feeds, labels where each
     job can be done from, ranks the jobs for each tester, emails each one

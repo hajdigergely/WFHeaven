@@ -288,7 +288,7 @@ As of December 9, 2026, six days after the first commit:
 | Architecture decision records | 15 |
 | Knowledge base articles | 4, one of them archived |
 | Testers | 5 |
-| Days of automatic daily emails | 2 in a row by the freeze, December 8 and 9, since the daily trigger was deployed. Before that, most daily runs were started by hand. They go on every day until 2027-11-29. |
+| Days of automatic daily emails | 2 in a row by the freeze, December 8 and 9, since the daily trigger was deployed. Before that, most daily runs were started by hand. They continue every day until 2027-03-31. |
 
 ## What I learned
 

@@ -5,7 +5,7 @@ milestone ends with something that works and documentation that describes it.
 
 !!! note "Status"
     Frozen as a portfolio project on 2026-12-09. The invite-only demo stays
-    live until 2027-11-29, and testers keep getting daily emails until then.
+    live until 2027-03-31, and testers keep getting daily emails until then.
     [What I'd build next](#what-id-build-next) lists the work that's
     deliberately left for later.
 
@@ -142,21 +142,40 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
 
 ## Keep the demo running
 
-The demo stays live until 2027-11-29. Two kinds of key expire before then.
+The demo stays live until 2027-03-31. The [privacy notice](privacy.md)
+promises that every tester's data is deleted when the demo ends, at the
+latest 6 months after it opened on 2026-12-05: by 2027-06-05. Only
+unconfirmed sign-ups (after 7 days) and the hashes of sent jobs (after 60
+days) are deleted automatically. Confirmed testers stay until someone
+deletes them, so switching the demo off is a required step, not an option.
 
-- [ ] Renew the keys, or switch the demo off instead:
-    - **Early March 2027:** the keys created with a 90-day expiry, such as
-      the demo's Anthropic API key. Create a new key and set it with
+These keys expire, or may expire, before the demo ends:
+
+| Key | Where it's set | Expires | What breaks if it lapses |
+| --- | --- | --- | --- |
+| Anthropic API key, `ANTHROPIC_API_KEY` | Secret of the demo Worker | About 90 days after it was created: early March 2027 | CV upload and the chat fail, so no one new can make a profile. Sign-up with a draft already made, and the daily emails, go on. |
+| Cloudflare API token `wfheaven-github-d1`, `CLOUDFLARE_API_TOKEN` | Repository secret | About 90 days after it was created: early March 2027 | The daily run can't read the testers from D1. It stops at **Read testers**, before any source is read, and no one gets an email. The site keeps working. |
+| Himalayas API key, `HIMALAYAS_API_KEY` | Repository secret | Possibly. Check the key in your Himalayas developer account. | If Himalayas rejects it, its queries fail. The emails still go out, with Jobicy and Remote OK jobs only, so jobs limited to testers' countries mostly disappear. The run is marked as failed, so GitHub emails you. |
+| GitHub token `wfheaven-trigger`, the Worker's `GITHUB_TOKEN` | Secret of the trigger Worker | 2027-12-06, after the demo ends | Nothing before 2027-03-31. Don't renew it. |
+
+The Turnstile secret key, the Resend keys, `UNSUBSCRIBE_KEY`, and
+`WFHEAVEN_HASH_KEY` have no expiry date.
+
+- [ ] **Early March 2027, before the first key lapses:** renew the
+      Anthropic key and the Cloudflare token, and the Himalayas key if it
+      expires. Give each new key an expiry after 2027-03-31.
+    - Anthropic: create a key in the Claude Console, in the
+      `wfheaven-demo` workspace, and set it with
       `npx wrangler secret put ANTHROPIC_API_KEY` in `demo/`
-      ([Deploy](developer/demo-site.md#deploy)). Without it, uploads and
-      the chat stop, and the daily emails go on.
-    - **2027-11-29:** the trigger's GitHub token, `wfheaven-trigger`, which
-      expires on 2027-12-06. That's the demo's last day, so renew it only
-      if the demo stays live longer
-      ([Renew the token](developer/daily-trigger.md#renew-the-token)).
-    - **To switch the demo off instead**, on 2027-11-29 or earlier: stop
-      the trigger and the workflow, delete the testers' data, and keep the
-      docs live ([Switch the demo off](developer/demo-site.md#switch-the-demo-off)).
+      ([Deploy](developer/demo-site.md#deploy)).
+    - Cloudflare: create a token with **D1 Edit** for your account, and set
+      it with `gh secret set CLOUDFLARE_API_TOKEN`
+      ([Deploy Phase 2](developer/demo-site.md#deploy-phase-2)).
+    - Himalayas: create a key and set it with
+      `gh secret set HIMALAYAS_API_KEY`.
+- [ ] **2027-03-31:** switch the demo off and delete every tester's data
+      ([Switch the demo off](developer/demo-site.md#switch-the-demo-off)).
+      The docs site and the repository stay live.
 
 ## What I'd build next
 

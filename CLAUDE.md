@@ -185,10 +185,12 @@ Read `docs/sources.md` before touching the collector. In short:
 ## Next steps
 
 WFHeaven was frozen as a portfolio project on 2026-12-09 (v1.0). The
-invite-only demo stays live until 2027-11-29. New features are listed in the
+invite-only demo stays live until 2027-03-31. New features are listed in the
 roadmap's "What I'd build next", not planned. Keep the demo running: the
-key renewals are in the roadmap's "Keep the demo running", and
-`docs/developer/demo-site.md` says how to switch it off.
+keys that expire before then are in the roadmap's "Keep the demo
+running". On 2027-03-31 the demo must be switched off and every tester's
+data deleted, as the privacy notice promises (nothing deletes confirmed
+testers automatically): `docs/developer/demo-site.md`, "Switch the demo off".
 
 Milestone 1 is built: ranking (ADR 0005), memory (now in D1, ADR 0012),
 email (ADR 0007), and location labels (ADR 0003). Milestone 2's invite-only

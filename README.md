@@ -12,7 +12,7 @@ and 15 decision records, one for every significant choice.
 [Decision records](https://hajdigergely.github.io/WFHeaven/decisions/) ·
 [Docs site](https://hajdigergely.github.io/WFHeaven/)
 
-> **Status:** Frozen as a portfolio project on 2026-12-09. The invite-only demo stays live until 2027-11-29, and testers keep getting daily emails until then.
+> **Status:** Frozen as a portfolio project on 2026-12-09. The invite-only demo stays live until 2027-03-31, and testers keep getting daily emails until then.
 
 ## What runs today
 
