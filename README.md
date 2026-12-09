@@ -38,6 +38,20 @@ their email address.
 Opening the demo to everyone is planned: see the
 [roadmap](docs/roadmap.md).
 
+## What it looks like
+
+Screenshots of the demo's local preview, with a fictional CV, and with Claude
+replaced by a fixed sample answer, so no real person or data appears.
+
+<img src="docs/assets/screenshots/landing.png" width="640"
+     alt="The demo's landing page: the headline 'Remote jobs you can actually take, from where you'll actually be' and the first step, a card to upload a CV with a consent checkbox and a bot check.">
+
+<img src="docs/assets/screenshots/feedback.png" width="640"
+     alt="The feedback page: a character sheet with target roles and their weights, skills, and languages, a 'What stood out' list, and the 'Tune your profile' chat, where the message 'Add Notion to my skills' produced a 'Sheet updated: Notion added' note with Undo.">
+
+<img src="docs/assets/screenshots/feedback-phone.png" width="260"
+     alt="The same chat at phone width: Claude's question, the user's answer, the 'Sheet updated' note, and the next question with quick replies.">
+
 ## A sample daily email
 
 Built by the email's test mode from the fictional jobs in

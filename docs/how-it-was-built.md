@@ -245,6 +245,22 @@ The screens follow mock-ups the maintainer designed and approved first. The
 Worker's tests fake every outside service, and a chat message uses 2 to 5 ms
 of CPU time on Cloudflare's free plan.
 
+The screens below come from the local preview, with a fictional CV and
+Claude replaced by a fixed sample answer. That's why the draft and the chat
+say Claude wasn't called.
+
+![The demo's landing page: the headline 'Remote jobs you can actually take, from where you'll actually be', three promises about location evidence and data deletion, and the first step, a card to upload a CV with a consent checkbox and a bot check.](assets/screenshots/landing.png)
+
+![The feedback page for a fictional CV: a character sheet with five target roles and their weights, skills, and languages, a 'What stood out' list of remarks, and the 'Tune your profile' chat. The message 'Add Notion to my skills' added Notion to the sheet, shown by a green 'Sheet updated: Notion added, strength 3' note with Undo.](assets/screenshots/feedback.png)
+
+![The feedback chat at phone width: Claude's question, the answer 'Add Notion to my skills', the 'Sheet updated' note with Undo, and the next question with Yes, No, and Skip quick replies.](assets/screenshots/feedback-phone.png){ width="320" }
+
+![The sign-up page: Portugal and Spain chosen as countries to work from, the AI-training gigs choice set to 'Show them separately', a fictional example.com email address, a minimum salary of 40,000, and the consent checkbox ticked.](assets/screenshots/signup.png)
+
+![The inbox page after sign-up: 'One last click, in your inbox', saying a confirmation link went to a fictional example.com address, with help for a missing email and a link to send it again.](assets/screenshots/inbox.png)
+
+![A daily email built from the fictional sample jobs: three picks, each with why it fits, its salary, location, and apply link, one with a timezone warning, followed by sections for a job worth checking, an AI-training gig, and a near miss.](assets/screenshots/daily-email.png){ width="560" }
+
 **Architecture.** Cloudflare for hosting and an EU database
 ([ADR 0011](decisions/0011-host-the-demo-on-cloudflare.md)), and the least
 personal data that works: no CV, no transcript, and no IP address stored,
@@ -258,6 +274,20 @@ before Claude is called, under a USD 5 monthly spend limit.
 
 **KCS link:** capture knowledge in the person's own words, at the moment of
 need: the chat turns the tester's answers straight into their profile.
+
+## Results
+
+As of December 9, 2026, six days after the first commit:
+
+| What | Number |
+| --- | --- |
+| Pull requests merged | 53 |
+| Tests | 457: 348 in Python, and 109 for the two Workers (98 for the demo, 11 for the daily trigger) |
+| Architecture decision records | 15 |
+| Knowledge base articles | 4, one of them archived |
+| Testers | 5 |
+| Days of automatic daily emails | 2 in a row, December 8 and 9, since the daily trigger was deployed. Before that, most daily runs were started by hand. |
+| Claude API spend so far | USD TODO |
 
 ## What I learned
 

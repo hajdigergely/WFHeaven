@@ -132,6 +132,10 @@ All notable changes are listed here, newest first. The format follows
 
 ### Added
 
+- Screenshots of the demo, from the local preview with a fictional CV, in
+  the README and in [How WFHeaven was built](how-it-was-built.md), which
+  also gets a Results section. [Contributing](contributing.md) says how to
+  update them.
 - The daily run shows why jobs are labelled `unclear`: the collector's log
   counts, for each source, which labeller rule made its postings unclear,
   and the run summary adds a table for the jobs kept. Rule names and
