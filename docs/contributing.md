@@ -43,6 +43,33 @@ python mailer/send_email.py /tmp/wfh/picks.json --test --preview /tmp/wfh
 as `docs/assets/sample-email.html`, and take a 700-pixel-wide screenshot of
 it, for example with headless Chrome, as `docs/assets/sample-email.png`.
 
+## Update the screenshots
+
+The README and [How WFHeaven was built](how-it-was-built.md) show
+screenshots from `docs/assets/screenshots/`. After a change to a screen:
+
+1. `landing.png`, `feedback.png`, and `signup.png` are from the live demo,
+   with a fictional CV. Crop them to the page's content, and resize them
+   to 1280 pixels wide.
+2. `feedback-phone.png` and `inbox.png` are from the
+   [local preview](developer/demo-site.md#preview-the-site-locally), which
+   uses a fictional draft instead of Claude and prints confirmation links
+   instead of sending email. Upload `samples/cv-sample.txt` and send the
+   chat message `Add Notion to my skills`, which shows a `Sheet updated`
+   note. Capture the chat at 390 pixels wide, at twice the pixel density,
+   and the inbox page at 1280 pixels wide, with an `example.com` address.
+   The preview's chat reply says Claude wasn't called: for the screenshot,
+   replace it with a realistic reply in a copy of the demo, never in the
+   repository.
+3. Build the sample email as in [Update the sample email](#update-the-sample-email),
+   and capture it at 700 pixels wide as `daily-email.png`.
+4. Compress each PNG to at most 256 colors, and give every image alt text
+   that says what the screen shows. Captions say which screens are from
+   the local preview.
+
+Never show a real name, email address, or invite code: the invite link's
+code is only in the address bar, so capture the page without it.
+
 ## Automatic checks
 
 Every pull request runs these checks. A failing check blocks the merge.
