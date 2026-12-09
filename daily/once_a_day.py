@@ -18,8 +18,15 @@ sources again.
 If GitHub's API can't be read, the guard fails and the run stops, and
 GitHub's fallback schedule tries again later that day.
 
+A fallback run (GitHub's `schedule` event) that starts before 15:37 UTC is
+left over from the day before: GitHub sometimes starts it many hours late,
+after midnight UTC. On 2026-12-08 and 2026-12-09, such a run collected as
+the new day's run, and the guard then stopped the trigger's on-time run.
+So a late fallback run stops at once, before GitHub's API or any source is
+read. Runs started by the trigger, or by Run workflow, are never affected.
+
 It needs GITHUB_TOKEN with `actions: read`, GITHUB_REPOSITORY, GITHUB_RUN_ID,
-and GITHUB_RUN_ATTEMPT, which GitHub Actions sets. It writes `run=true` or
+GITHUB_RUN_ATTEMPT, and GITHUB_EVENT_NAME, which GitHub Actions sets. It writes `run=true` or
 `run=false` to GITHUB_OUTPUT. With --fail-if-collected it exits with 1
 instead of writing `run=false`, for the collect job's own check. Standard
 library only. The log shows run IDs and times, never the token.
@@ -42,6 +49,8 @@ COLLECT_JOB = "collect"
 COLLECT_STEP = "Collect jobs"
 USER_AGENT = "WFHeaven/0.2 (+https://github.com/hajdigergely/WFHeaven)"
 TIMEOUT_SECONDS = 30
+# The fallback schedule's time in collect.yml ("37 15 * * *"): change both together.
+FALLBACK_TIME = "15:37"
 
 
 class GuardError(RuntimeError):
@@ -133,6 +142,13 @@ def earlier_collection(github: GitHub, today: str, own_run_id: int | None, own_a
     return None
 
 
+def late_fallback(event: str, now: datetime) -> bool:
+    """True for a fallback run that starts before today's fallback time, so
+    it's left over from the day before. Only GitHub's `schedule` event is a
+    fallback run: the trigger's `workflow_dispatch` runs are never late."""
+    return event == "schedule" and now.strftime("%H:%M") < FALLBACK_TIME
+
+
 def write_output(name: str, value: str) -> None:
     path = os.environ.get("GITHUB_OUTPUT")
     if path:
@@ -160,7 +176,19 @@ def main(argv: list[str] | None = None, now: datetime | None = None, opener=urll
         write_output("run", "true")
         return 0
 
-    today = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%d")
+    now = now or datetime.now(timezone.utc)
+    if late_fallback(os.environ.get("GITHUB_EVENT_NAME", ""), now):
+        print(f"This fallback run started at {now:%H:%M} UTC, before {FALLBACK_TIME} UTC, so it's left "
+              "over from the day before. Stopping before any job source is read.")
+        write_summary("## Daily collection\n\nThis fallback run started late, after midnight UTC, "
+                      f"at {now:%H:%M} UTC, so it stopped before reading any job source. "
+                      "Today's run is the trigger's at 10:37 UTC.")
+        if args.fail_if_collected:
+            return 1
+        write_output("run", "false")
+        return 0
+
+    today = now.strftime("%Y-%m-%d")
     own_run_id = int(os.environ["GITHUB_RUN_ID"]) if os.environ.get("GITHUB_RUN_ID") else None
     own_attempt = int(os.environ.get("GITHUB_RUN_ATTEMPT") or 1)
     github = GitHub(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], opener)

@@ -216,6 +216,77 @@ class MainTest(unittest.TestCase):
         self.assertNotIn(TOKEN, self.summary.read_text())
 
 
+class LateFallbackTest(unittest.TestCase):
+    """A fallback run that starts before 15:37 UTC is left over from the day before."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.output = Path(folder.name) / "output"
+        self.summary = Path(folder.name) / "summary"
+        patcher = mock.patch.dict(os.environ, {
+            "GITHUB_TOKEN": TOKEN,
+            "GITHUB_REPOSITORY": "hajdigergely/WFHeaven",
+            "GITHUB_RUN_ID": str(OWN_RUN),
+            "GITHUB_RUN_ATTEMPT": "1",
+            "GITHUB_OUTPUT": str(self.output),
+            "GITHUB_STEP_SUMMARY": str(self.summary),
+        })
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def main(self, event, now, argv=()):
+        os.environ["GITHUB_EVENT_NAME"] = event
+        # Nobody collected today, so only the time can stop the run.
+        opener, requests = github({OWN_RUN: [GUARD_JOB]})
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(out):
+            code = once_a_day.main(list(argv), now=now, opener=opener)
+        return code, out.getvalue(), requests
+
+    def test_a_late_fallback_at_0127_stops_before_anything_is_read(self):
+        # 2026-12-09: the fallback for 2026-12-08 started at 01:27 UTC.
+        code, log, requests = self.main("schedule", datetime(2026, 12, 9, 1, 27, tzinfo=timezone.utc))
+        self.assertEqual(code, 0)  # Not a failure: nothing is wrong.
+        self.assertEqual(self.output.read_text(), "run=false\n")
+        self.assertEqual(requests, [])  # Not even GitHub's API.
+        self.assertIn("left over from the day before", log)
+        self.assertIn("01:27 UTC", self.summary.read_text())
+
+    def test_a_late_fallback_fails_the_collect_jobs_own_check(self):
+        code, _, _ = self.main("schedule", datetime(2026, 12, 9, 1, 27, tzinfo=timezone.utc),
+                               ["--fail-if-collected"])
+        self.assertEqual(code, 1)
+        self.assertFalse(self.output.exists())
+
+    def test_an_on_time_fallback_at_1540_runs_on_a_day_the_trigger_missed(self):
+        code, log, requests = self.main("schedule", datetime(2026, 12, 9, 15, 40, tzinfo=timezone.utc))
+        self.assertEqual(code, 0)
+        self.assertEqual(self.output.read_text(), "run=true\n")
+        self.assertEqual(len(requests), 1)  # It still asks GitHub for today's runs.
+        self.assertIn("Going on", log)
+
+    def test_a_fallback_right_at_1537_runs(self):
+        self.main("schedule", datetime(2026, 12, 9, 15, 37, tzinfo=timezone.utc))
+        self.assertEqual(self.output.read_text(), "run=true\n")
+
+    def test_the_trigger_at_1037_runs(self):
+        code, log, _ = self.main("workflow_dispatch", datetime(2026, 12, 9, 10, 37, tzinfo=timezone.utc))
+        self.assertEqual(code, 0)
+        self.assertEqual(self.output.read_text(), "run=true\n")
+        self.assertIn("Going on", log)
+
+    def test_a_dispatch_run_is_never_late(self):
+        self.main("workflow_dispatch", datetime(2026, 12, 9, 1, 27, tzinfo=timezone.utc))
+        self.assertEqual(self.output.read_text(), "run=true\n")
+
+    def test_a_test_email_is_never_checked_for_lateness(self):
+        # Test emails read no source, so they're never checked.
+        self.main("schedule", datetime(2026, 12, 9, 1, 27, tzinfo=timezone.utc),
+                  ["--mode", "test email"])
+        self.assertEqual(self.output.read_text(), "run=true\n")
+
+
 class WorkflowTest(unittest.TestCase):
     """collect.yml wires the guard in front of every job source."""
 
@@ -254,6 +325,11 @@ class WorkflowTest(unittest.TestCase):
         trigger = (ROOT / "trigger" / "wrangler.jsonc").read_text()
         self.assertIn('"crons": ["37 10 * * *"]', trigger)
         self.assertGreater(int(hour), 10)
+
+    def test_the_guard_knows_the_fallback_time(self):
+        [schedule] = self.workflow[True]["schedule"]
+        minute, hour = schedule["cron"].split()[:2]
+        self.assertEqual(f"{int(hour):02d}:{int(minute):02d}", once_a_day.FALLBACK_TIME)
 
 
 if __name__ == "__main__":

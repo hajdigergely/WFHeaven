@@ -141,12 +141,14 @@ Milestone 2 starts with an invite-only demo for 5 to 10 testers at
       ([Set it up](developer/daily-trigger.md#set-it-up)). Deployed on
       2026-12-07. On 2026-12-08, the trigger started the run at 10:37 UTC,
       on time
-- [ ] Stop a late fallback run from taking the next day's run. GitHub's
+- [x] Stop a late fallback run from taking the next day's run. GitHub's
       15:37 UTC schedule started 13 hours late on 2026-12-07 and 10 hours
       late on 2026-12-08, after midnight UTC. The guard counts runs by UTC
       day, so each late run collected and emailed as the next day's run,
       and on 2026-12-08 the guard stopped the trigger's on-time run. Every
-      tester still got one email a day, but at the wrong time
+      tester still got one email a day, but at the wrong time. Now a
+      fallback run that starts before 15:37 UTC stops
+      ([ADR 0015](decisions/0015-trigger-the-daily-run.md))
 - [x] Read more Himalayas pages per country query. On 2026-12-06 and
       2026-12-07, four of six country queries hit the 10-page limit of 200
       postings, so their oldest jobs were cut off. The limit is now 25

@@ -107,7 +107,10 @@ Read `docs/sources.md` before touching the collector. In short:
   is read if any run today (UTC), or an earlier attempt of this one,
   already started the `Collect jobs` step, even if it failed later. It
   finds the step by name: rename both together. Fails, and stops the run,
-  if GitHub's API can't be read. Tests in
+  if GitHub's API can't be read. A `schedule` (fallback) run that starts
+  before `FALLBACK_TIME`, 15:37 UTC, is left over from the day before and
+  stops at once; `workflow_dispatch` runs never do. Change the time in
+  both places together. Tests in
   `tests/test_once_a_day.py` fake GitHub.
 - `trigger/`: the `wfheaven-trigger` Worker (ADR 0015), separate from the
   demo. A Cron Trigger at 10:37 UTC calls GitHub's dispatch API for
@@ -191,10 +194,9 @@ tester. Plan: `docs/architecture/demo-plan.md`.
 1. Send the first invite links (`npm run invite -- --remote`).
 2. Check the near-miss location fix (PR #32) in the next daily emails. Every
    wrong location label becomes a test in `tests/test_location_label.py`.
-3. Stop a late fallback run from taking the next day's run (roadmap
-   follow-up): GitHub's 15:37 UTC schedule started after midnight UTC on
-   2026-12-07 and 2026-12-08, so the guard let it collect as the next
-   day's run and stopped the trigger's on-time run.
+3. Check the daily trigger after the late-fallback fix: each day's run
+   starts from `workflow_dispatch` shortly after 10:37 UTC, and a
+   `schedule` run that GitHub starts after midnight UTC stops.
 4. Check the run summary after the place-table fix (PR #50) and the
    25-page limit: the `Unclear because` counts and `Himalayas queries cut
    off at the page limit`, which should be `0`.

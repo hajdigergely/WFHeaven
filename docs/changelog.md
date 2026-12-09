@@ -7,6 +7,12 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- A fallback run, started by GitHub's 15:37 UTC schedule, that starts
+  before 15:37 UTC is left over from the day before, so the guard stops it
+  before it reads any job source. On 2026-12-08 and 2026-12-09, GitHub
+  started the fallback after midnight UTC, and it took the new day's run
+  from the trigger. ADR 0015 and the knowledge base article
+  [The daily run didn't start](kb/daily-run-didnt-start.md) are updated.
 - The daily trigger is deployed. Since 2026-12-08, it starts the daily
   run at 10:37 UTC.
 - Himalayas queries read up to 25 pages, 500 postings, instead of 10. On
