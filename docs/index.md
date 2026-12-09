@@ -3,14 +3,17 @@
 WFHeaven sends you a short daily list of remote jobs that match your CV and
 where you can actually work from.
 
-!!! note "Status: invite-only demo running"
+!!! note "Status: frozen as a portfolio project"
+    Frozen as a portfolio project on 2026-12-09. The invite-only demo stays
+    live until 2027-03-31, and testers keep getting daily emails until then.
+
     Every day, WFHeaven collects jobs from three job feeds, labels where each
     job can be done from, ranks the jobs for each tester, emails each one
     their top 10, and remembers the picks so none repeats. Testers join
     through the invite-only demo at `wfheaven.app`: they upload a CV, get
     Claude's feedback and a draft profile, tune it in a short chat, and sign
-    up for the daily email. Opening it to everyone is the next milestone. The
-    [roadmap](roadmap.md) shows what's built and what comes next, and
+    up for the daily email. The [roadmap](roadmap.md) shows what's built
+    and what I'd build next, and
     [How WFHeaven was built](how-it-was-built.md) tells the story in 15
     steps.
 
@@ -26,7 +29,7 @@ where you can actually work from.
 | Sign-up with a confirmation email, and an unsubscribe link in every email | Works today |
 | Daily picks ranked for each tester, with the reasons for each pick | Works today |
 | No job sent twice | Works today |
-| Open to everyone, without an invite | Planned (Milestone 3) |
+| Open to everyone, without an invite | Not built: see [What I'd build next](roadmap.md#what-id-build-next) |
 
 ## Who it's for
 

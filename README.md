@@ -5,12 +5,14 @@ profile and the countries they can actually work from. Many "work from
 anywhere" jobs turn out to be limited to one country or region; WFHeaven
 reads each posting, decides where it can really be done from, and explains
 every pick. It's a docs-as-code portfolio project, started on December 3,
-2026: by December 9, it had 53 reviewed pull requests, 457 tests, and 15
-decision records, one for every significant choice.
+2026, and frozen on December 9 with 55 reviewed pull requests, 457 tests,
+and 15 decision records, one for every significant choice.
 
 **[How WFHeaven was built](https://hajdigergely.github.io/WFHeaven/how-it-was-built/)** ·
 [Decision records](https://hajdigergely.github.io/WFHeaven/decisions/) ·
 [Docs site](https://hajdigergely.github.io/WFHeaven/)
+
+> **Status:** Frozen as a portfolio project on 2026-12-09. The invite-only demo stays live until 2027-03-31, and testers keep getting daily emails until then.
 
 ## What runs today
 

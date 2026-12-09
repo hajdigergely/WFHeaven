@@ -119,7 +119,7 @@ rules on commercial use, storing data, or collecting email addresses.
 WFHeaven shows only factual fields: the title, the company, the salary, and
 its own location label, with a `Remote OK` text credit and a followed link
 to the job's page. It never copies job descriptions or the logo. Check the terms again before
-Milestone 3.
+going public.
 
 **How WFHeaven uses it:**
 

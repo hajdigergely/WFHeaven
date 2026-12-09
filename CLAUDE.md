@@ -184,6 +184,14 @@ Read `docs/sources.md` before touching the collector. In short:
 
 ## Next steps
 
+WFHeaven was frozen as a portfolio project on 2026-12-09 (v1.0). The
+invite-only demo stays live until 2027-03-31. New features are listed in the
+roadmap's "What I'd build next", not planned. Keep the demo running: the
+keys that expire before then are in the roadmap's "Keep the demo
+running". On 2027-03-31 the demo must be switched off and every tester's
+data deleted, as the privacy notice promises (nothing deletes confirmed
+testers automatically): `docs/developer/demo-site.md`, "Switch the demo off".
+
 Milestone 1 is built: ranking (ADR 0005), memory (now in D1, ADR 0012),
 email (ADR 0007), and location labels (ADR 0003). Milestone 2's invite-only
 demo at `wfheaven.app` is built and live: Phase 1 (CV upload and draft),
@@ -191,7 +199,7 @@ Phase 2 (sign-up and the per-tester daily run), and Phase 3 (the follow-up
 chat, ADR 0014), all deployed on 2026-12-05. The maintainer is the first
 tester. Plan: `docs/architecture/demo-plan.md`.
 
-1. Send the first invite links (`npm run invite -- --remote`).
+1. More invite links, if wanted: `npm run invite -- --remote`.
 2. Check the near-miss location fix (PR #32) in the next daily emails. Every
    wrong location label becomes a test in `tests/test_location_label.py`.
 3. Check the daily trigger after the late-fallback fix: each day's run
