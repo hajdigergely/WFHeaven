@@ -191,8 +191,10 @@ tester. Plan: `docs/architecture/demo-plan.md`.
 1. Send the first invite links (`npm run invite -- --remote`).
 2. Check the near-miss location fix (PR #32) in the next daily emails. Every
    wrong location label becomes a test in `tests/test_location_label.py`.
-3. Check the daily trigger (ADR 0015): the run starts shortly after 10:37
-   UTC, and the guard stops the 15:37 UTC fallback.
+3. Stop a late fallback run from taking the next day's run (roadmap
+   follow-up): GitHub's 15:37 UTC schedule started after midnight UTC on
+   2026-12-07 and 2026-12-08, so the guard let it collect as the next
+   day's run and stopped the trigger's on-time run.
 4. Check the run summary after the place-table fix (PR #50) and the
    25-page limit: the `Unclear because` counts and `Himalayas queries cut
    off at the page limit`, which should be `0`.

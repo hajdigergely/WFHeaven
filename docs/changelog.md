@@ -7,6 +7,8 @@ All notable changes are listed here, newest first. The format follows
 
 ### Changed
 
+- The daily trigger is deployed. Since 2026-12-08, it starts the daily
+  run at 10:37 UTC.
 - Himalayas queries read up to 25 pages, 500 postings, instead of 10. On
   2026-12-06 and 2026-12-07, four of six country queries stopped at the
   old limit while their jobs were still recent. A query that still reaches
