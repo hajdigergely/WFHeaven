@@ -9,6 +9,7 @@ All notable changes are listed here, newest first. The format follows
 
 - SEO: set `site_url` so the sitemap lists all pages; add Search Console
   verification.
+- Moved Search Console verification to the owner's personal account.
 
 ## 1.0.0 - 2026-12-09
 
