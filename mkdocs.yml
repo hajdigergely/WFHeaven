@@ -1,10 +1,12 @@
 site_name: WFHeaven
+site_url: https://hajdigergely.github.io/WFHeaven/
 site_description: Daily remote job picks that match your CV and where you can work from.
 repo_url: https://github.com/hajdigergely/WFHeaven
 edit_uri: edit/main/docs/
 
 theme:
   name: material
+  custom_dir: overrides
   features:
     - navigation.sections
     - navigation.top

@@ -3,6 +3,13 @@
 All notable changes are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.0.1 - 2026-12-17
+
+### Fixed
+
+- SEO: set `site_url` so the sitemap lists all pages; add Search Console
+  verification.
+
 ## 1.0.0 - 2026-12-09
 
 The first release, and the last planned one: WFHeaven is frozen as a
