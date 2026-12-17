@@ -8,3 +8,6 @@ MD046: false
 # Inline HTML only for a sized image, such as the README's sample email.
 MD033:
   allowed_elements: [img]
+# Keep a Changelog repeats "Added", "Changed", and "Fixed" under each version.
+MD024:
+  siblings_only: true
