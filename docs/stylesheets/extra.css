@@ -11,3 +11,17 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Footer: "Made with Material for MkDocs" was 45% white on #171717, a
+   contrast of 4.47:1. 50% white gives 5.3:1, above WCAG AA's 4.5:1. */
+.md-copyright {
+  color: #ffffff80;
+}
+
+/* Underline links in page content, so they don't rely on colour alone.
+   Navigation, header, tabs, and the footer are outside .md-typeset.
+   Buttons, the edit button, and heading anchors (¶) stay as they are. */
+.md-typeset a:not(.md-button):not(.md-content__button):not(.headerlink) {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
