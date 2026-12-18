@@ -10,6 +10,11 @@
  * - POST /api/signup, /api/resend, /api/confirm, /api/leave, and POST /leave:
  *   sign-up and unsubscribing (Phase 2, see signup.ts)
  *
+ * Every response, static pages included, carries X-Robots-Tag: noindex,
+ * nofollow, so search engines never index invite links or tester pages.
+ * Static files that Cloudflare serves without the Worker get it from
+ * public/_headers.
+ *
  * The CV exists only in the memory of one /api/draft request. Logs show
  * counts and error codes only: never a CV, a profile, an email address, a
  * token, or an invite code.
@@ -30,35 +35,57 @@ export interface Deps {
 
 const REFUSAL_STATUS: Record<string, number> = { invite: 403, daily: 429, ip: 429, config: 503 };
 
+/** Keeps every response out of search engines: invite links and tester pages must never be indexed. */
+export const ROBOTS_HEADER = "noindex, nofollow";
+
 export function createApp(deps: Deps) {
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
-      const url = new URL(request.url);
-      if (url.pathname === "/api/access" && request.method === "POST") return access(request, env);
-      if (url.pathname === "/api/draft" && request.method === "POST") return draft(request, env, deps);
-      if (url.pathname === "/api/chat" && request.method === "POST") return chat(request, env, deps);
-      if (request.method === "POST") {
-        const ip = request.headers.get("cf-connecting-ip") ?? "";
-        switch (url.pathname) {
-          case "/api/signup":
-            return step("signup", env, true, async () => ({ ok: true, ...(await signup(request, env, deps, ip)) }));
-          case "/api/resend":
-            return step("resend", env, true, async () => (await resendConfirmation(request, env, deps, ip), { ok: true }));
-          case "/api/confirm":
-            return step("confirm", env, false, async () => (await confirm(request, env), { ok: true }));
-          case "/api/leave": {
-            const body = (await request.json().catch(() => ({}))) as { token?: unknown };
-            return step("leave", env, false, async () => (await leave(env, String(body.token ?? "")), { ok: true }));
-          }
-          case "/leave":
-            // The one-click unsubscribe that mail apps send (RFC 8058): the token is in the address.
-            return step("leave", env, false, async () => (await leave(env, url.searchParams.get("t") ?? ""), { ok: true }));
-        }
+      let response: Response;
+      try {
+        response = await route(request, env, deps);
+      } catch {
+        // Every handler catches its own errors; this is the last net, so even a crash gets the header.
+        log({ event: "request", ok: false, error: "failed" });
+        response = json({ error: "failed" }, 500);
       }
-      if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
-      return env.ASSETS.fetch(request);
+      return noIndex(response);
     },
   };
+}
+
+/** A copy of the response with X-Robots-Tag set. Responses from ASSETS have read-only headers, so it copies. */
+function noIndex(response: Response): Response {
+  const copy = new Response(response.body, response);
+  copy.headers.set("X-Robots-Tag", ROBOTS_HEADER);
+  return copy;
+}
+
+async function route(request: Request, env: Env, deps: Deps): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/access" && request.method === "POST") return access(request, env);
+  if (url.pathname === "/api/draft" && request.method === "POST") return draft(request, env, deps);
+  if (url.pathname === "/api/chat" && request.method === "POST") return chat(request, env, deps);
+  if (request.method === "POST") {
+    const ip = request.headers.get("cf-connecting-ip") ?? "";
+    switch (url.pathname) {
+      case "/api/signup":
+        return step("signup", env, true, async () => ({ ok: true, ...(await signup(request, env, deps, ip)) }));
+      case "/api/resend":
+        return step("resend", env, true, async () => (await resendConfirmation(request, env, deps, ip), { ok: true }));
+      case "/api/confirm":
+        return step("confirm", env, false, async () => (await confirm(request, env), { ok: true }));
+      case "/api/leave": {
+        const body = (await request.json().catch(() => ({}))) as { token?: unknown };
+        return step("leave", env, false, async () => (await leave(env, String(body.token ?? "")), { ok: true }));
+      }
+      case "/leave":
+        // The one-click unsubscribe that mail apps send (RFC 8058): the token is in the address.
+        return step("leave", env, false, async () => (await leave(env, url.searchParams.get("t") ?? ""), { ok: true }));
+    }
+  }
+  if (url.pathname.startsWith("/api/")) return json({ error: "not_found" }, 404);
+  return env.ASSETS.fetch(request);
 }
 
 async function access(request: Request, env: Env): Promise<Response> {
