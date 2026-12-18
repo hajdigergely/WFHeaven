@@ -4,6 +4,11 @@ site_description: Daily remote job picks that match your CV and where you can wo
 repo_url: https://github.com/hajdigergely/WFHeaven
 edit_uri: edit/main/docs/
 
+# Keep the KB article template out of the site and the sitemap.
+# It's linked on GitHub instead.
+exclude_docs: |
+  kb/_template.md
+
 theme:
   name: material
   custom_dir: overrides
@@ -22,6 +27,9 @@ theme:
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
+
+extra_css:
+  - stylesheets/extra.css
 
 markdown_extensions:
   - admonition
@@ -46,7 +54,7 @@ nav:
       - Overview: architecture/overview.md
       - Demo site plan: architecture/demo-plan.md
   - Decisions:
-      - decisions/index.md
+      - Decisions: decisions/index.md
       - "0001 Record architecture decisions": decisions/0001-record-architecture-decisions.md
       - "0002 Use job feeds, not scraping": decisions/0002-job-feeds-not-scraping.md
       - "0003 Label where a job can be done": decisions/0003-location-eligibility.md
@@ -64,7 +72,6 @@ nav:
       - "0015 Start the daily run from a Cloudflare Cron Trigger": decisions/0015-trigger-the-daily-run.md
   - Knowledge base:
       - kb/index.md
-      - Article template: kb/_template.md
       - "A source returns no jobs": kb/source-returns-no-jobs.md
       - "The daily run didn't start": kb/daily-run-didnt-start.md
       - "The daily collection didn't run on time": kb/daily-collection-late.md

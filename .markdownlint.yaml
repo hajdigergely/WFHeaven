@@ -11,3 +11,7 @@ MD033:
 # Keep a Changelog repeats "Added", "Changed", and "Fixed" under each version.
 MD024:
   siblings_only: true
+# A front matter title is the page's browser and search title, not a
+# heading, so the H1 in the body is still the only top-level heading.
+MD025:
+  front_matter_title: ""

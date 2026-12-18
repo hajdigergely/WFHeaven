@@ -10,7 +10,7 @@ Articles are written while solving a problem, not afterwards, and are improved
 each time someone uses them.
 
 - **Capture.** When a new problem comes up, start an article from the
-  [template](_template.md) using the words of the person who hit the problem.
+  [template](https://github.com/hajdigergely/WFHeaven/blob/main/docs/kb/_template.md) using the words of the person who hit the problem.
 - **Reuse and improve.** Before writing, search for an existing article. If one
   is close, fix it instead of writing a new one.
 - **Article state.** Each article shows its state:
