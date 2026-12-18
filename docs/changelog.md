@@ -10,6 +10,9 @@ All notable changes are listed here, newest first. The format follows
 - SEO: set `site_url` so the sitemap lists all pages; add Search Console
   verification.
 - Moved Search Console verification to the owner's personal account.
+- SEO: unique titles and meta descriptions for the case study, a KB article
+  and the decisions index; KB template removed from the published site; logo
+  link text fixed.
 
 ## 1.0.0 - 2026-12-09
 

@@ -1,3 +1,8 @@
+---
+title: "Job feed API returns no jobs: causes and fixes"
+description: "A job source (Remote OK, Jobicy or Himalayas) returns zero jobs in the daily collection? How to check the feed, find the cause and fix it."
+---
+
 # A job source returns no jobs
 
 - **State:** Not validated

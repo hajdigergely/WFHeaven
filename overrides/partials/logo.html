@@ -1,0 +1,12 @@
+{#-
+  Material's logo partial, plus the site name as visually hidden text.
+  Without it, the logo link holds only an SVG icon, and crawlers that read
+  link text, not aria-label, show the link as its href: ".".
+-#}
+{% if config.theme.logo %}
+  <img src="{{ config.theme.logo | url }}" alt="">
+{% else %}
+  {% set icon = config.theme.icon.logo or "material/library" %}
+  {% include ".icons/" ~ icon ~ ".svg" %}
+{% endif %}
+<span class="wfh-visually-hidden">{{ config.site_name }}</span>

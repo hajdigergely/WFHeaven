@@ -1,3 +1,8 @@
+---
+title: "Docs-as-code case study: how WFHeaven was built"
+description: "A 15-step docs-as-code case study: building WFHeaven with MkDocs, Vale, GitHub Actions and Claude Code, the problems solved along the way, and what I learned."
+---
+
 # How WFHeaven was built
 
 WFHeaven emails a short daily list of remote jobs that match a profile and

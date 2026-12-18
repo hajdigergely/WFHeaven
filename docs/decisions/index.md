@@ -1,3 +1,8 @@
+---
+title: "Architecture decision records: 15 real examples"
+description: "15 architecture decision records (ADRs) from WFHeaven, a small docs-as-code project: job feeds, email, hosting, privacy and AI, each with options and consequences."
+---
+
 # Decisions
 
 Architecture decision records (ADRs) explain why WFHeaven is built the way
