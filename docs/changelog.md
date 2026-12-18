@@ -13,6 +13,8 @@ All notable changes are listed here, newest first. The format follows
 - SEO: unique titles and meta descriptions for the case study, a KB article
   and the decisions index; KB template removed from the published site; logo
   link text fixed.
+- SEO: a page title that already names WFHeaven no longer gets the
+  ` - WFHeaven` suffix.
 
 ## 1.0.0 - 2026-12-09
 
