@@ -17,6 +17,11 @@ pages, in the `demo/` folder
     Claude's questions and tunes the profile before signing up
     ([ADR 0014](../decisions/0014-follow-up-chat.md)).
 
+Every response from `wfheaven.app`, static files included, carries the
+`X-Robots-Tag: noindex, nofollow` header, which keeps the demo out of search
+engines, because its pages hold personal invite links and testers' email
+links.
+
 ## What's in the folder
 
 | Path | What it does |

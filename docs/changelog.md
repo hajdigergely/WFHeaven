@@ -15,6 +15,8 @@ All notable changes are listed here, newest first. The format follows
   link text fixed.
 - SEO: a page title that already names WFHeaven no longer ends with the
   site name a second time.
+- The demo at `wfheaven.app` sends `X-Robots-Tag: noindex, nofollow` with
+  every response, so search engines don't index invite or email link pages.
 
 ## 1.0.0 - 2026-12-09
 
