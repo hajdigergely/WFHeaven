@@ -1,5 +1,19 @@
 {% extends "base.html" %}
 
+{#-
+  Drop the " - WFHeaven" suffix when the page title already names the site,
+  so the title doesn't say WFHeaven twice. Every other page keeps the
+  theme's own title block.
+-#}
+{% block htmltitle %}
+  {% set title = page.meta.title if page.meta and page.meta.title else (page.title | striptags if page.title else "") %}
+  {% if title and config.site_name in title and not page.is_homepage %}
+    <title>{{ title }}</title>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
 {% block extrahead %}
   {{ super() }}
   <meta name="google-site-verification" content="rfiSJHpF68ggthS5wOc4GQ9qPaAGasa-qlb-HOPk2CM" />
