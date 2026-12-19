@@ -12,8 +12,9 @@ article:
     "@type": "Person"
     name: "Gergely Hajdi"
     url: "https://www.linkedin.com/in/gergely-hajdi-639624207/"
-  datePublished: "2026-12-05"
-  dateModified: "2026-12-18"
+  # Merge times on main, in Budapest time: PR #25 (published), PR #62 (byline).
+  datePublished: "2026-12-05T12:48:25+01:00"
+  dateModified: "2026-12-19T14:58:33+01:00"
   image:
     - "https://hajdigergely.github.io/WFHeaven/assets/screenshots/feedback.png"
 ---
@@ -21,7 +22,7 @@ article:
 # How WFHeaven was built
 
 By [Gergely Hajdi](https://www.linkedin.com/in/gergely-hajdi-639624207/)
-· Published December 5, 2026 · Updated December 18, 2026
+· Published December 5, 2026 · Updated December 19, 2026
 
 WFHeaven emails a short daily list of remote jobs that match a profile and
 the countries the person can work from. It's a docs-as-code portfolio
