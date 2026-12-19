@@ -1,9 +1,27 @@
 ---
-title: "Docs-as-code case study: how WFHeaven was built"
+title: &title "Docs-as-code case study: how WFHeaven was built"
 description: "A 15-step docs-as-code case study: building WFHeaven with MkDocs, Vale, GitHub Actions and Claude Code, the problems solved along the way, and what I learned."
+# Article structured data (JSON-LD), written into the page head by
+# overrides/main.html. It must match what the page shows: the headline is
+# the title above (*title), and the author and dates are in the byline.
+article:
+  "@context": "https://schema.org"
+  "@type": "Article"
+  headline: *title
+  author:
+    "@type": "Person"
+    name: "Gergely Hajdi"
+    url: "https://www.linkedin.com/in/gergely-hajdi-639624207/"
+  datePublished: "2026-12-05"
+  dateModified: "2026-12-18"
+  image:
+    - "https://hajdigergely.github.io/WFHeaven/assets/screenshots/feedback.png"
 ---
 
 # How WFHeaven was built
+
+By [Gergely Hajdi](https://www.linkedin.com/in/gergely-hajdi-639624207/)
+· Published December 5, 2026 · Updated December 18, 2026
 
 WFHeaven emails a short daily list of remote jobs that match a profile and
 the countries the person can work from. It's a docs-as-code portfolio
