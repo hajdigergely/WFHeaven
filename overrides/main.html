@@ -17,4 +17,8 @@
 {% block extrahead %}
   {{ super() }}
   <meta name="google-site-verification" content="rfiSJHpF68ggthS5wOc4GQ9qPaAGasa-qlb-HOPk2CM" />
+  {#- Structured data for a page whose front matter has an `article` key. -#}
+  {% if page.meta and page.meta.article %}
+    <script type="application/ld+json">{{ page.meta.article | tojson }}</script>
+  {% endif %}
 {% endblock %}

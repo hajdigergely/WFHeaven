@@ -2,3 +2,6 @@
 # The Workers' installed packages hold thousands of Markdown files that
 # aren't part of this project.
 exclude_path = ["demo/node_modules", "trigger/node_modules"]
+# LinkedIn answers link checkers with status 999, even for a profile that
+# exists, so its links can't be checked automatically.
+exclude = ['^https://www\.linkedin\.com/']

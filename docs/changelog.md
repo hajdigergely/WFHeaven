@@ -20,6 +20,7 @@ All notable changes are listed here, newest first. The format follows
 - Accessibility: the search dialog has a name, the footer text has enough
   contrast, and links in page text are underlined. The case study's
   screenshots have a width and height and load only when scrolled to.
+- SEO: Article structured data and a visible byline on the case study.
 
 ## 1.0.0 - 2026-12-09
 
