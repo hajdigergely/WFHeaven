@@ -22,6 +22,8 @@ All notable changes are listed here, newest first. The format follows
   screenshots have a width and height and load only when scrolled to.
 - SEO: Article structured data and a visible byline on the case study, with
   full ISO 8601 dates and times.
+- The case study gets an SEO lesson in "What I learned" and a line on the
+  v1.0.1 SEO patch under Results.
 
 ## 1.0.0 - 2026-12-09
 
