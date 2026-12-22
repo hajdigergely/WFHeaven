@@ -12,9 +12,10 @@ article:
     "@type": "Person"
     name: "Gergely Hajdi"
     url: "https://www.linkedin.com/in/gergely-hajdi-639624207/"
-  # Merge times on main, in Budapest time: PR #25 (published), PR #62 (byline).
+  # Budapest time. Published: the merge of PR #25. Modified: when the SEO
+  # section was written; update it with every content change.
   datePublished: "2026-12-05T12:48:25+01:00"
-  dateModified: "2026-12-19T14:58:33+01:00"
+  dateModified: "2026-12-22T08:54:43+01:00"
   image:
     - "https://hajdigergely.github.io/WFHeaven/assets/screenshots/feedback.png"
 ---
@@ -22,7 +23,7 @@ article:
 # How WFHeaven was built
 
 By [Gergely Hajdi](https://www.linkedin.com/in/gergely-hajdi-639624207/)
-· Published December 5, 2026 · Updated December 19, 2026
+· Published December 5, 2026 · Updated December 22, 2026
 
 WFHeaven emails a short daily list of remote jobs that match a profile and
 the countries the person can work from. It's a docs-as-code portfolio
@@ -314,6 +315,12 @@ As of December 9, 2026, six days after the first commit:
 | Testers | 5 |
 | Days of automatic daily emails | 2 in a row by the freeze, December 8 and 9, since the daily trigger was deployed. Before that, most daily runs were started by hand. They continue every day until 2027-03-31. |
 
+After the freeze, in December 2026, an SEO patch (v1.0.1) added Search
+Console verification, a complete sitemap, unique titles and descriptions,
+Article structured data, and `noindex` for the demo. Accessibility fixes
+brought the Lighthouse accessibility score of the home page and this page
+to 100.
+
 ## What I learned
 
 - **Working closely with AI is a skill in itself.** I learned to work alongside Claude and Claude Code: building a GitHub repository, shipping changes through pull requests, and documenting every step for future reference and improvement. The work was far smoother and faster than I expected.
@@ -322,6 +329,7 @@ As of December 9, 2026, six days after the first commit:
 - **Knowledge management skills transfer directly.** My KM background helped me structure the workflow, keep decisions and changes on record in chronological order, and write clear, efficient prompts for both agents. I also kept a private log of the whole process to learn the coding side and deepen my KCS knowledge.
 - **Real data beats assumptions.** More than half of one job pool turned out to be AI-training gigs, a market signal no plan predicted. Building from real data, not guesses, shaped most of the project's decisions.
 - **Golden rule: nothing merges unread.** Reading every change before merging keeps me aware of what's happening behind the scenes, makes documentation easier, and keeps both agents in sync with each other's work.
+- **SEO.** After the build, I spent a week optimising this docs site for search. What makes SEO exciting for me is that it's a contest of wit and creativity for two audiences at once: the algorithm and the people reading. It isn't harder or easier than I expected, just more detail-oriented: titles, descriptions, sitemaps, structured data and accessibility all have to work together before anything shows up. That orchestration is what makes it fun. My advice to anyone starting: be genuine and don't oversell, but be creative. Write for a real audience you want to hook from the first line, because that's exactly what Google's systems are built to reward.
 
 ## Explore further
 
